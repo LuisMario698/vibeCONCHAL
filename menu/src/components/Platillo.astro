@@ -1,0 +1,66 @@
+---
+/**
+ * Un renglón de la carta impresa: nombre, puntos guía y precio a la derecha (solo si hay precio),
+ * una línea de qué es y etiquetas. Abajo, "Anotar" o los palitos, el "−" y "Ver más".
+ */
+import T from './T.astro';
+import { menu } from '../data/index.ts';
+import type { Platillo } from '../data/esquema.ts';
+import { formatoPrecio } from '../scripts/logica/comanda.ts';
+import { normalizar } from '../scripts/logica/busqueda.ts';
+import { CLAVES_DIA } from '../scripts/logica/tiempo.ts';
+
+interface Props {
+  platillo: Platillo;
+  /** sección donde se pinta (un platillo puede salir también en "Lo de la casa") */
+  ctx: string;
+  /** días (0-6) en que este renglón se muestra; sin valor, siempre */
+  soloDias?: string;
+}
+const { platillo: p, ctx, soloDias } = Astro.props;
+
+const promos = menu.promos
+  .filter((x) => x.platillo === p.id)
+  .map((x) => ({ ...x, num: (CLAVES_DIA as readonly string[]).indexOf(x.dia) }));
+const etiquetas = p.etiquetas.map((k) => ({ k, e: menu.etiquetas[k] }));
+const busqueda = normalizar(
+  [p.nombre.es, p.nombre.en, p.descripcion.es, p.descripcion.en, ...etiquetas.flatMap(({ e }) => (e ? [e.texto.es, e.texto.en] : []))].join(' '),
+);
+const diasPromo = promos.map((x) => x.num).join(' ');
+---
+<div class="dish" data-id={p.id} data-key={`${ctx}-${p.id}`} data-search={busqueda} data-promo-dias={soloDias}>
+  <button class="dish-add" type="button">
+    <span class="sr"><T k="addPrefix" /></span>
+    <span class="dish-top">
+      <span class="dish-name"><T b={p.nombre} /></span>
+      {p.precio !== null && <><span class="lead" aria-hidden="true"></span><span class="price">{formatoPrecio(p.precio)}</span></>}
+    </span>
+    <span class="dish-desc"><T b={p.descripcion} /></span>
+    {(etiquetas.length > 0 || promos.length > 0) && (
+      <span class="tags" data-promo-dias={etiquetas.length ? undefined : diasPromo}>
+        {promos.map((x) => <span class="tag tag-promo" data-promo-dias={String(x.num)}><T b={x.etiqueta} /></span>)}
+        {etiquetas.map(({ k, e }) => e && <span class={`tag tag-${k}`}><T b={e.texto} /></span>)}
+      </span>
+    )}
+  </button>
+  <div class="dish-foot">
+    <span class="qty"><span class="cue" aria-hidden="true"><T k="cue" /></span></span>
+    <button class="minus" type="button" hidden>−</button>
+    <button class="more" type="button"><T k="more" /><span class="sr">: <T b={p.nombre} /></span></button>
+  </div>
+</div>
+
+<style>
+  .dish { border-bottom: 1.5px solid var(--line); }
+  .dish-add { display: block; text-align: left; border: 0; background: transparent; padding: .85rem .4rem .35rem; margin: 0 -.4rem; width: calc(100% + .8rem); border-radius: 8px; }
+  .dish-add:active { background: var(--press); }
+  @media (hover: hover) { .dish-add:hover { background: var(--press); } }
+  .dish-top { display: flex; align-items: baseline; align-items: last baseline; gap: .4rem; }
+  .dish-name { font-family: var(--font-display); font-weight: 600; font-size: 1.22rem; line-height: 1.25; flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .dish-desc { display: block; color: var(--muted); margin-top: .2rem; line-height: 1.4; }
+  .tags { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .45rem; }
+  .dish-foot { display: flex; align-items: center; gap: .5rem; min-height: var(--tap); padding-bottom: .35rem; cursor: pointer; }
+  .dish:has(.dish-add:active) .cue { background: var(--press); }
+  .minus { width: var(--tap); height: var(--tap); flex: none; border: 1.5px solid var(--edge); border-radius: 10px; background: transparent; font-size: 1.6rem; line-height: 1; display: grid; place-items: center; font-weight: 700; }
+  .more { margin-left: auto; min-height: var(--tap); padding: 0 .1rem 0 .7rem; border: 0; background: transparent; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: .95rem; }
+</style>

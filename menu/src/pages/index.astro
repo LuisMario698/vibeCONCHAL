@@ -1,0 +1,82 @@
+---
+import Base from '../layouts/Base.astro';
+import Encabezado from '../components/Encabezado.astro';
+import Buscador from '../components/Buscador.astro';
+import Secciones from '../components/Secciones.astro';
+import Platillo from '../components/Platillo.astro';
+import Ficha from '../components/Ficha.astro';
+import Comanda from '../components/Comanda.astro';
+import Mesero from '../components/Mesero.astro';
+import Visita from '../components/Visita.astro';
+import T from '../components/T.astro';
+import { menu, platillo, datosCliente } from '../data/index.ts';
+import { CLAVES_DIA } from '../scripts/logica/tiempo.ts';
+
+const diaNum = (d: string) => String((CLAVES_DIA as readonly string[]).indexOf(d));
+// promos agrupadas por platillo: en "Lo de la casa" cada platillo en promo sale una vez, solo su día
+const promoPorPlatillo = new Map<string, string[]>();
+for (const p of menu.promos) promoPorPlatillo.set(p.platillo, [...(promoPorPlatillo.get(p.platillo) ?? []), diaNum(p.dia)]);
+const diasConPromo = [...new Set(menu.promos.map((p) => diaNum(p.dia)))].join(' ');
+const diasSinPromo = ['0', '1', '2', '3', '4', '5', '6'].filter((d) => !diasConPromo.split(' ').includes(d)).join(' ');
+const resumen = (l: 'es' | 'en') => [...menu.promos.map((p) => p.resumen[l]), menu.textos[l].noPromoD].join('. ');
+const datos = JSON.stringify(datosCliente()).replace(/</g, '\\u003c');
+---
+<Base>
+  <div class="app" id="app">
+    <Encabezado />
+    <Buscador />
+    <Secciones />
+    <main class="menu" id="menu">
+      {menu.secciones.map((s) => (
+        <section class="sec" id={`sec-${s.id}`} data-sec={s.id} aria-labelledby={`h-${s.id}`}>
+          <h2 class="sec-title" id={`h-${s.id}`} tabindex="-1" data-key={`h-${s.id}`}><T b={s.nombre} /></h2>
+          {s.nota && <p class="sec-note"><T b={s.nota} /></p>}
+          {s.id === 'casa' ? (
+            <>
+              {menu.casa.map((id) => <Platillo platillo={platillo(id)} ctx="casa" />)}
+              {diasConPromo && <h3 class="sub" data-promo-dias={diasConPromo}><T k="promoToday" /></h3>}
+              {[...promoPorPlatillo.entries()].map(([id, dias]) => <Platillo platillo={platillo(id)} ctx="casa" soloDias={dias.join(' ')} />)}
+              {diasSinPromo && menu.promos.length > 0 && (
+                <p class="nopromo" data-promo-dias={diasSinPromo}><T k="noPromoT" />. <T b={{ es: resumen('es'), en: resumen('en') }} /></p>
+              )}
+            </>
+          ) : (
+            menu.platillos.filter((p) => p.seccion === s.id).map((p) => <Platillo platillo={p} ctx={s.id} />)
+          )}
+        </section>
+      ))}
+      <div class="noresults" id="noRes" role="status" hidden>
+        <p id="noResT"></p>
+        <p><T k="noResD" /></p>
+        <button class="btn btn-line" type="button" id="seeAll"><T k="seeAll" /></button>
+      </div>
+    </main>
+    <Visita />
+  </div>
+
+  <Comanda />
+  <Ficha />
+  <Mesero />
+  <p class="sr" id="live" aria-live="polite"></p>
+
+  <script type="application/json" id="datos" set:html={datos} />
+  <script>
+    import '../scripts/app.ts';
+  </script>
+</Base>
+
+<style>
+  .menu { padding: 0 var(--gutter-r) 2.5rem var(--gutter); }
+  .sec { scroll-margin-top: -1rem; padding-top: 2.1rem; }
+  .sec:first-child { padding-top: 1.5rem; }
+  .sec-title { font-family: var(--font-display); font-weight: 700; font-size: 1.7rem; line-height: 1.1; padding-bottom: .4rem; border-bottom: 2px solid var(--ink); }
+  .sec-title:focus { outline: none; }
+  .sec-title:focus-visible { outline: 3px solid var(--focus); }
+  .sec-note { font-family: var(--font-hand); font-weight: 600; font-size: 1.35rem; line-height: 1.15; color: var(--hand); margin-top: .5rem; margin-bottom: -.2rem; }
+  /* "Promo de hoy": subrayado con marcador amarillo, como el mesero marca la carta; no parece botón */
+  .sub { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; line-height: 1.3; margin-top: 1.4rem; color: var(--ink); text-decoration: underline; text-decoration-color: var(--promo); text-decoration-thickness: .3em; text-underline-offset: .06em; text-decoration-skip-ink: none; }
+  .nopromo { margin-top: 1rem; color: var(--muted); font-size: .95rem; border-top: 1.5px dashed var(--line); padding-top: .8rem; }
+  .noresults { padding: 1.5rem 0; display: flex; flex-direction: column; gap: .75rem; align-items: flex-start; }
+  .noresults p:first-child { font-family: var(--font-display); font-weight: 600; font-size: 1.3rem; }
+  .noresults .btn { width: auto; }
+</style>

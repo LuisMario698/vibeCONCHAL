@@ -1,0 +1,49 @@
+---
+/**
+ * Franja de hoy, como un talón impreso: horario de hoy (el script dice si está abierto),
+ * formas de pago si se conocen y la promo del día (el CSS muestra la de hoy según html[data-dia]).
+ */
+import T from './T.astro';
+import { menu, negocio, textos } from '../data/index.ts';
+import { CLAVES_DIA, formatoHora, gruposHorario, textoGrupoDias, type Idioma } from '../scripts/logica/tiempo.ts';
+
+const resumenHorario = (l: Idioma) =>
+  gruposHorario(negocio.horario)
+    .map((g) => `${textoGrupoDias(g, l)} ${g.horas ? textos[l].hoursRange.replace('{a}', formatoHora(g.horas.abre, l)).replace('{c}', formatoHora(g.horas.cierra, l)) : textos[l].closedDay}`)
+    .join('; ');
+
+const diaNum = (d: string) => (CLAVES_DIA as readonly string[]).indexOf(d);
+const diasConPromo = new Set(menu.promos.map((p) => diaNum(p.dia)));
+const diasSinPromo = [0, 1, 2, 3, 4, 5, 6].filter((d) => !diasConPromo.has(d)).join(' ');
+const resumenPromos = (l: Idioma) => [...menu.promos.map((p) => p.resumen[l]), textos[l].noPromoD].join('. ').replace(/\.\./g, '.');
+---
+<div class="today" id="today">
+  <div class="today-row">
+    <p id="hoyHorario"><span class="lbl"><T k="hoursToday" /></span> <span id="hoyEstado"><T b={{ es: resumenHorario('es'), en: resumenHorario('en') }} /></span></p>
+    {negocio.pagos && <p><span class="lbl"><T k="pay" /></span> <T b={negocio.pagos} /></p>}
+  </div>
+  {menu.promos.map((p) => (
+    <button class="today-row promo" type="button" data-goto={p.platillo} data-promo-dias={String(diaNum(p.dia))}>
+      <span class="promo-title"><T b={p.titulo} /></span>
+      <span><T b={p.condiciones} /> <span class="promo-go"><T b={p.ver} /></span></span>
+    </button>
+  ))}
+  {diasSinPromo && (
+    <div class="today-row" data-promo-dias={diasSinPromo}>
+      <p class="nopromo-title"><T k="noPromoT" /></p>
+      <p><T b={{ es: resumenPromos('es'), en: resumenPromos('en') }} /></p>
+    </div>
+  )}
+</div>
+
+<style>
+  .today { margin-top: 1rem; border: 1.5px solid var(--edge); border-radius: 6px; overflow: hidden; background: var(--bg); }
+  .today-row { padding: .6rem .85rem; display: flex; flex-direction: column; gap: .15rem; line-height: 1.35; }
+  .today-row + .today-row { border-top: 1.5px dashed var(--edge); }
+  .lbl { font-weight: 700; }
+  .promo { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; background: var(--promo); color: var(--on-promo); }
+  .promo:focus-visible { outline-offset: -4px; border-radius: 0; outline-color: var(--on-promo); }
+  .promo-title { display: block; font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; line-height: 1.2; }
+  .promo-go { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+  .nopromo-title { font-weight: 700; }
+</style>

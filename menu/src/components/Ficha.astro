@@ -1,0 +1,14 @@
+---
+/** Ficha del platillo. Es parte de la carta impresa: fondo crema y sin margen rosa. El script la llena. */
+import T from './T.astro';
+---
+<div class="sheet ficha" id="ficha" role="dialog" aria-modal="true" aria-labelledby="fichaTitle" hidden>
+  <div class="sheet-head"><h2 id="fichaTitle" tabindex="-1"></h2><button class="close" type="button" data-close><T k="close" /></button></div>
+  <div class="sheet-body" id="fichaBody"></div>
+</div>
+
+<style>
+  .sheet.ficha { --pad-l: var(--gutter); --pad-r: var(--gutter-r); background: var(--bg); border-top: 2px solid var(--ink); }
+  .sheet.ficha::before { display: none; }
+  .ficha .sheet-head { border-bottom-color: var(--line); }
+</style>

@@ -1,0 +1,31 @@
+{
+  "nombre": "Conchal Sea Food & Drinks",
+  "nombreCorto": "Conchal",
+  "zonaHoraria": "America/Hermosillo",
+  "horario": {
+    "domingo": { "abre": "12:00", "cierra": "22:00" },
+    "lunes": { "abre": "12:00", "cierra": "22:00" },
+    "martes": { "abre": "12:00", "cierra": "22:00" },
+    "miercoles": { "abre": "12:00", "cierra": "22:00" },
+    "jueves": { "abre": "12:00", "cierra": "22:00" },
+    "viernes": { "abre": "12:00", "cierra": "23:00" },
+    "sabado": { "abre": "12:00", "cierra": "23:00" }
+  },
+  "telefono": "638 383 8173",
+  "direccion": {
+    "calle": "Blvd. Benito Juárez García s/n",
+    "colonia": "Centro",
+    "codigoPostal": "83550",
+    "ciudad": "Puerto Peñasco",
+    "estado": "Son.",
+    "pais": "MX"
+  },
+  "redes": {
+    "instagram": "conchalseafoodanddrinks",
+    "facebook": "mariscoselconchalmx"
+  },
+  "cocina": ["Mariscos", "Seafood", "Sushi", "Hamburguesas", "Alitas"],
+  "whatsapp": null,
+  "pagos": null,
+  "wifi": null
+}

@@ -1,0 +1,49 @@
+---
+import T from './T.astro';
+import Hoy from './Hoy.astro';
+import { textos } from '../data/index.ts';
+---
+<header class="head">
+  <div class="head-tools">
+    <button class="toggle lang-t" type="button" id="langBtn">
+      <span data-l="es" lang="en">{textos.es.langBtn}</span><span data-l="en" lang="es">{textos.en.langBtn}</span>
+    </button>
+    <button class="toggle large-t" type="button" id="largeBtn" aria-pressed="false">
+      <span class="box" aria-hidden="true"></span><span><T k="large" /></span>
+    </button>
+  </div>
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 80 80" role="img" aria-label="Conchal">
+      <circle cx="40" cy="40" r="38" fill="var(--disc)" stroke="#1B2538" stroke-width="2"></circle>
+      <path id="arc" d="M15 41 A25 25 0 0 1 65 41" fill="none"></path>
+      <text font-family="Jost, Futura, sans-serif" font-weight="700" font-size="10.5" letter-spacing="1.2" fill="#1B2538"><textPath href="#arc" startOffset="50%" text-anchor="middle">CONCHAL</textPath></text>
+      <g fill="none" stroke="#1B2538" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M40 64 C28 62 22 54 24 46 C27 40 34 38 40 38 C46 38 53 40 56 46 C58 54 52 62 40 64 Z"></path>
+        <path d="M40 64 L33 41 M40 64 L40 38.5 M40 64 L47 41 M40 64 L27 45 M40 64 L53 45"></path>
+        <path d="M36 64 h8"></path>
+      </g>
+    </svg>
+    <div>
+      <h1>Conchal</h1>
+      <p><T k="tagline" /><br /><T k="place" /></p>
+    </div>
+  </div>
+  <Hoy />
+</header>
+
+<style>
+  .head { background: var(--band); padding: calc(env(safe-area-inset-top, 0px) + .75rem) var(--gutter-r) 1.1rem var(--gutter); }
+  .head-tools { display: flex; justify-content: flex-end; align-items: center; gap: .5rem; margin-bottom: .75rem; flex-wrap: wrap; }
+  /* los ajustes no crecen con "Letra grande" para que siempre quepan en un renglón */
+  .toggle { display: inline-flex; align-items: center; gap: 10px; min-height: var(--tap); padding: 0 16px 0 13px; border: 1.5px solid var(--edge); background: transparent; border-radius: 999px; font-weight: 700; font-size: min(.95rem, 17.5px); }
+  .toggle.lang-t { padding: 0 16px; }
+  .box { width: 20px; height: 20px; border: 2px solid currentColor; border-radius: 4px; display: grid; place-items: center; flex: none; }
+  /* :root[data-large] lo pone el script del <head>: el botón sale marcado desde el primer pintado */
+  .toggle[aria-pressed="true"], :global(:root[data-large]) .large-t { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .toggle[aria-pressed="true"] .box::after, :global(:root[data-large]) .large-t .box::after { content: ""; width: .32rem; height: .6rem; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
+  .brand { display: flex; align-items: center; gap: .9rem; }
+  /* el encabezado crece poco con "Letra grande": lo que importa leer es la carta */
+  .logo { width: min(4rem, 76px); height: min(4rem, 76px); flex: none; }
+  h1 { font-family: var(--font-display); font-weight: 700; font-size: min(1.9rem, 36px); line-height: 1; }
+  .brand p { font-size: min(.95rem, 18px); line-height: 1.35; color: var(--muted); margin-top: .3rem; }
+</style>

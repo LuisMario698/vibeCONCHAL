@@ -1,0 +1,1134 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FFF7F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141B2B" media="(prefers-color-scheme: dark)">
+<title>Comanda Conchal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Caveat:wght@600;700&family=Jost:wght@500;600;700&display=swap">
+<style>
+/*
+  Layout: una sola columna de ancho de teléfono (máx. 430 px) centrada sobre el rosa del salón.
+  De arriba abajo: encabezado con logo y "Letra grande", franja de "Hoy", buscador,
+  barra fija de secciones (con English/Español), la carta impresa, la información de visita
+  y, fija abajo, la hoja de libreta "Tu comanda". Capas: hoja de comanda, ficha del platillo
+  y vista para el mesero. 1rem = 18 px (o 22 px con Letra grande); todo se mide en rem.
+*/
+:root{
+  --scale:1;
+  /* marca */
+  --crema:#FFF7F2; --marino:#1B2538; --rosa:#E8B3A8; --aguachile:#C2410C; --margarita:#F2C14E; --limon:#2F6B4F;
+  /* superficies */
+  --page:#E8B3A8;            /* fondo detrás de la columna en escritorio */
+  --bg:#FFF7F2;              /* la carta */
+  --band:#F6DCD5;            /* rosa claro del salón para encabezado y franja */
+  --paper:#FFFFFF;           /* hoja de libreta */
+  --ink:#1B2538;             /* texto */
+  --muted:#4B556A;           /* texto secundario, 7:1 sobre crema */
+  --line:rgba(27,37,56,.14); /* separadores */
+  --rule:rgba(27,37,56,.32); /* puntos guía, renglones */
+  --edge:rgba(27,37,56,.55); /* borde de controles secundarios */
+  --ruling:rgba(34,64,154,.2); /* renglones azules de la libreta */
+  --margin-line:#E8B3A8;     /* margen de la libreta */
+  --hand:#22409A;            /* tinta de pluma del mesero */
+  --mark:#1B2538;            /* sección activa */
+  --press:#F6DCD5;
+  --accent:#C2410C; --on-accent:#FFFFFF; --accent-text:#AE3A0B;
+  --promo:#F2C14E; --on-promo:#1B2538;
+  --ok:#2F6B4F; --on-ok:#FFFFFF; --ok-text:#2F6B4F;
+  --btn2:#1B2538; --on-btn2:#FFF7F2;
+  --focus:#1B2538;
+  --chip:rgba(27,37,56,.08); --chip-warn:rgba(194,65,12,.1);
+  --scrim:rgba(20,27,43,.5);
+  --disc:#FFFFFF;
+  /* tipografía */
+  --font-body:"Atkinson Hyperlegible","Segoe UI",system-ui,-apple-system,sans-serif;
+  --font-display:"Jost","Futura","Avenir Next",system-ui,sans-serif;
+  --font-hand:"Caveat","Bradley Hand","Segoe Print",cursive;
+  /* medidas */
+  --col:430px;
+  --gutter:max(1rem, env(safe-area-inset-left, 0px));
+  --gutter-r:max(1rem, env(safe-area-inset-right, 0px));
+  --tap:2.75rem;             /* 49.5 px: objetivo táctil mínimo */
+  --bar-h:3.5rem;            /* lo actualiza el script */
+  --peek-h:5rem;             /* lo actualiza el script */
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --page:#0C111C; --bg:#141B2B; --band:#1E2740; --paper:#1E2740; --ink:#FFF7F2; --muted:#C3C9D6;
+    --line:rgba(255,247,242,.14); --rule:rgba(255,247,242,.36); --margin-line:#8C5B53; --hand:#AFC4FF;
+    --edge:rgba(255,247,242,.55); --ruling:rgba(175,196,255,.2);
+    --mark:#E8B3A8; --press:#26304C; --accent:#C2410C; --on-accent:#FFFFFF; --accent-text:#FFA27A;
+    --ok:#2F6B4F; --on-ok:#FFFFFF; --ok-text:#93D3B0; --btn2:#E8B3A8; --on-btn2:#141B2B;
+    --focus:#F2C14E; --scrim:rgba(0,0,0,.62); --disc:#FFF7F2; color-scheme:dark;
+    --chip:rgba(255,247,242,.12); --chip-warn:rgba(255,162,122,.14);
+  }
+}
+:root[data-theme="dark"]{
+  --page:#0C111C; --bg:#141B2B; --band:#1E2740; --paper:#1E2740; --ink:#FFF7F2; --muted:#C3C9D6;
+  --line:rgba(255,247,242,.14); --rule:rgba(255,247,242,.36); --margin-line:#8C5B53; --hand:#AFC4FF;
+  --edge:rgba(255,247,242,.55); --ruling:rgba(175,196,255,.2);
+  --mark:#E8B3A8; --press:#26304C; --accent:#C2410C; --on-accent:#FFFFFF; --accent-text:#FFA27A;
+  --ok:#2F6B4F; --on-ok:#FFFFFF; --ok-text:#93D3B0; --btn2:#E8B3A8; --on-btn2:#141B2B;
+  --focus:#F2C14E; --scrim:rgba(0,0,0,.62); --disc:#FFF7F2; color-scheme:dark;
+  --chip:rgba(255,247,242,.12); --chip-warn:rgba(255,162,122,.14);
+}
+:root[data-large]{--scale:1.22}
+
+*,*::before,*::after{box-sizing:border-box}
+html{font-size:calc(18px * var(--scale));-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--bar-h) + 8px);scroll-padding-bottom:calc(var(--peek-h) + 8px)}
+html.locked{overflow:hidden}
+body{margin:0;background:var(--page);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.5;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+[hidden]{display:none !important}
+
+.app{max-width:var(--col);margin:0 auto;background:var(--bg);min-height:100vh;min-height:100dvh;overflow-x:clip}
+
+/* ---------- encabezado ---------- */
+.head{background:var(--band);padding:calc(env(safe-area-inset-top,0px) + .75rem) var(--gutter-r) 1.1rem var(--gutter)}
+.head-tools{display:flex;justify-content:flex-end;align-items:center;gap:.5rem;margin-bottom:.75rem;flex-wrap:wrap}
+.back{min-height:var(--tap);padding:0 .2rem;border:0;background:transparent;font-size:.92rem;font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px;align-self:flex-start}
+.btn-mini{min-height:var(--tap);padding:0 .85rem;border:1.5px solid var(--edge);background:transparent;border-radius:999px;font-size:.89rem;font-weight:700}
+/* los ajustes no crecen con "Letra grande" para que siempre quepan en un renglón */
+.toggle{display:inline-flex;align-items:center;gap:10px;min-height:var(--tap);padding:0 16px 0 13px;border:1.5px solid var(--edge);background:transparent;border-radius:999px;font-weight:700;font-size:min(.95rem, 17.5px)}
+.toggle.lang-t{padding:0 16px}
+.toggle .box{width:20px;height:20px;border:2px solid currentColor;border-radius:4px;display:grid;place-items:center;flex:none}
+.toggle[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.toggle[aria-pressed="true"] .box::after{content:"";width:.32rem;height:.6rem;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.brand{display:flex;align-items:center;gap:.9rem}
+/* el encabezado crece poco con "Letra grande": lo que importa leer es la carta */
+.logo{width:min(4rem, 76px);height:min(4rem, 76px);flex:none}
+.brand h1{font-family:var(--font-display);font-weight:700;font-size:min(1.9rem, 36px);line-height:1}
+.brand p{font-size:min(.95rem, 18px);line-height:1.35;color:var(--muted);margin-top:.3rem}
+
+/* ---------- franja de hoy: un talón impreso, sin adornos ---------- */
+.today{margin-top:1rem;border:1.5px solid var(--edge);border-radius:6px;overflow:hidden;background:var(--bg)}
+.today-row{padding:.6rem .85rem;display:flex;flex-direction:column;gap:.15rem;line-height:1.35}
+.today-row + .today-row{border-top:1.5px dashed var(--edge)}
+.today .lbl{font-weight:700}
+.promo{display:block;width:100%;text-align:left;border:0;border-radius:0;background:var(--promo);color:var(--on-promo)}
+.promo:focus-visible{outline-offset:-4px;border-radius:0;outline-color:var(--on-promo)}
+.promo-title{display:block;font-family:var(--font-display);font-weight:700;font-size:1.25rem;line-height:1.2}
+.promo-go{font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.nopromo-title{font-weight:700}
+
+/* ---------- buscador ---------- */
+.search{padding:.9rem var(--gutter-r) .6rem var(--gutter)}
+.search-box{display:flex;gap:.5rem}
+.search input{flex:1;min-width:0;min-height:var(--tap);padding:0 .85rem;border:2px solid var(--edge);border-radius:10px;background:var(--paper);font-size:1rem}
+.search input:focus-visible{outline-offset:0;border-color:var(--ink)}
+.search input::-webkit-search-cancel-button{display:none}
+.search input::placeholder{color:var(--muted);opacity:1}
+.search-clear{min-height:var(--tap);padding:0 .9rem;border:2px solid var(--edge);border-radius:10px;background:transparent;font-weight:700}
+.search-status{margin-top:.35rem;color:var(--muted);font-size:.95rem}
+.search-status:empty{display:none}
+
+/* ---------- barra de secciones ---------- */
+/* todas las secciones a la vista, sin scroll lateral escondido: se acomodan en dos renglones */
+.bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1.5px solid var(--line);padding:env(safe-area-inset-top,0px) calc(var(--gutter-r) - .45rem) 0 calc(var(--gutter) - .45rem);display:flex;flex-wrap:wrap;align-items:stretch}
+.tabs{display:contents}
+.tab{flex:none;min-height:var(--tap);padding:0 8px;border:0;background:transparent;font-family:var(--font-display);font-weight:600;font-size:min(1rem, 19.5px);white-space:nowrap;border-bottom:3px solid transparent;color:var(--muted)}
+.tab[aria-current="true"]{color:var(--ink);border-bottom-color:var(--mark)}
+.tab[aria-disabled="true"]{opacity:.45}
+
+/* ---------- carta ---------- */
+.menu{padding:0 var(--gutter-r) 2.5rem var(--gutter)}
+.sec{scroll-margin-top:-1rem;padding-top:2.1rem}
+.sec:first-child{padding-top:1.5rem}
+.sec-title{font-family:var(--font-display);font-weight:700;font-size:1.7rem;line-height:1.1;padding-bottom:.4rem;border-bottom:2px solid var(--ink)}
+.sec-title:focus{outline:none}
+.sec-title:focus-visible{outline:3px solid var(--focus)}
+.sec-note{font-family:var(--font-hand);font-weight:600;font-size:1.35rem;line-height:1.15;color:var(--hand);margin-top:.5rem;margin-bottom:-.2rem}
+/* "Promo de hoy": subrayado con marcador amarillo, como el mesero marca la carta; no parece botón */
+.sub{font-family:var(--font-display);font-weight:600;font-size:1.15rem;line-height:1.3;margin-top:1.4rem;color:var(--ink);text-decoration:underline;text-decoration-color:var(--promo);text-decoration-thickness:.3em;text-underline-offset:.06em;text-decoration-skip-ink:none}
+.nopromo{margin-top:1rem;color:var(--muted);font-size:.95rem;border-top:1.5px dashed var(--line);padding-top:.8rem}
+
+.dish{border-bottom:1.5px solid var(--line)}
+.dish-add{display:block;width:100%;text-align:left;border:0;background:transparent;padding:.85rem .4rem .35rem;margin:0 -.4rem;width:calc(100% + .8rem);border-radius:8px}
+.dish-add:active{background:var(--press)}
+@media (hover:hover){.dish-add:hover{background:var(--press)}}
+.dish-top{display:flex;align-items:baseline;align-items:last baseline;gap:.4rem}
+.dish-name{font-family:var(--font-display);font-weight:600;font-size:1.22rem;line-height:1.25;flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+/* puntos guía: redondos, casi en la línea base, como en la carta impresa */
+.lead{flex:1 1 1.25rem;min-width:1.25rem;border-bottom:3px dotted var(--rule);transform:translateY(-.24em)}
+.price{font-family:var(--font-display);font-weight:600;font-size:1.15rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dish-desc{display:block;color:var(--muted);margin-top:.2rem;line-height:1.4}
+.tags{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.45rem}
+.tags:empty{display:none}
+/* etiquetas planas, sin borde, para que no parezcan botones (el único recuadro tocable es "Anotar") */
+.tag{display:inline-block;font-size:.85rem;font-weight:700;line-height:1.2;padding:.26rem .5rem;border-radius:4px;background:var(--chip);color:var(--ink)}
+.tag-picante,.tag-crudo{background:var(--chip-warn);color:var(--accent-text)}
+.tag-promo{background:var(--promo);color:var(--on-promo)}
+.dish-foot{display:flex;align-items:center;gap:.5rem;min-height:var(--tap);padding-bottom:.35rem;cursor:pointer}
+/* la cantidad ocupa siempre el mismo ancho para que el "−" no brinque de lugar */
+.qty{display:inline-flex;align-items:center;color:var(--hand);min-height:var(--tap);min-width:3.75rem}
+.cue{display:inline-flex;align-items:center;min-height:2.2rem;padding:0 .6rem;border:1.5px dashed var(--edge);border-radius:6px;font-weight:700;font-size:.92rem;color:var(--ink);white-space:nowrap}
+.dish:has(.dish-add:active) .cue{background:var(--press)}
+.tally{display:block;height:2.4rem;width:auto;overflow:visible;margin-right:.35rem}
+.tally path{fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round}
+.tally .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 200ms ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.times{font-family:var(--font-hand);font-weight:700;font-size:2.1rem;line-height:1;margin-right:.45rem}
+.minus{width:var(--tap);height:var(--tap);flex:none;border:1.5px solid var(--edge);border-radius:10px;background:transparent;font-size:1.6rem;line-height:1;display:grid;place-items:center;font-weight:700}
+.more{margin-left:auto;min-height:var(--tap);padding:0 .1rem 0 .7rem;border:0;background:transparent;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:.95rem}
+
+.noresults{padding:1.5rem 0;display:flex;flex-direction:column;gap:.75rem;align-items:flex-start}
+.noresults p:first-child{font-family:var(--font-display);font-weight:600;font-size:1.3rem}
+
+/* ---------- visita y aviso ---------- */
+.visit{padding:2.1rem var(--gutter-r) calc(var(--peek-h) + 2.5rem) var(--gutter);background:var(--band)}
+.visit h2{font-family:var(--font-display);font-weight:700;font-size:1.5rem;line-height:1.1;padding-bottom:.4rem;border-bottom:2px solid var(--ink)}
+.visit dl{margin:0;display:grid}
+.visit dl > div{padding:.8rem 0;border-bottom:1.5px solid var(--line)}
+.visit dt{font-family:var(--font-display);font-weight:600;font-size:1.1rem}
+.visit dd{margin:.1rem 0 0}
+.addr{user-select:text;-webkit-user-select:text}
+.copy-row{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin-top:.4rem}
+.copy-status{color:var(--ok-text);font-weight:700;font-size:.95rem}
+.legal{margin-top:1.25rem;font-size:.92rem;color:var(--muted)}
+.demo{margin-top:1.75rem;padding:.8rem .85rem;border:1.5px dashed var(--edge);border-radius:6px;display:flex;flex-direction:column;gap:.35rem;font-size:.92rem}
+.demo select{min-height:var(--tap);border:1.5px solid var(--edge);border-radius:10px;background:var(--paper);padding:0 .6rem;max-width:100%}
+.credit{margin-top:1.25rem;font-size:.89rem;color:var(--muted)}
+
+/* ---------- botones ---------- */
+.btn{display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;min-height:3.2rem;padding:.55rem 1rem;border-radius:12px;border:2px solid transparent;font-family:var(--font-display);font-weight:600;font-size:1.1rem;text-align:center;text-decoration:none;line-height:1.2}
+.btn-primary{background:var(--accent);color:var(--on-accent)}
+.btn-secondary{background:var(--btn2);color:var(--on-btn2)}
+.btn-ok{background:var(--ok);color:var(--on-ok)}
+.btn-line{background:transparent;border-color:var(--edge);color:var(--ink)}
+.btn-quiet.danger{color:var(--accent-text)}
+.btn-quiet{background:transparent;border:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;min-height:var(--tap);width:auto;padding:0 .2rem;font-family:var(--font-body);font-weight:700;font-size:1rem}
+
+/* ---------- hoja: asoma ---------- */
+/* hoja de libreta: papel liso, borde de arriba picado (donde se arranca), margen rosa a un dedo del borde
+   y renglones azules muy tenues. Nada de texturas. */
+/* medidas en px: el margen no se come el ancho con "Letra grande" en pantallas de 320 px */
+.peek,.sheet{--ml:max(14px, calc(env(safe-area-inset-left,0px) + 8px));--pad-l:calc(var(--ml) + 16px);--pad-r:max(16px, env(safe-area-inset-right,0px))}
+.peek::before,.sheet::before{content:"";position:absolute;top:0;bottom:0;left:var(--ml);width:2px;background:var(--margin-line);pointer-events:none;z-index:1}
+.peek{position:fixed;left:0;right:0;bottom:0;margin-inline:auto;max-width:var(--col);z-index:30;background:var(--paper);border-top:2.5px dashed var(--edge);padding-bottom:env(safe-area-inset-bottom,0px)}
+/* la hoja que asoma tampoco crece de más con "Letra grande": no debe tapar la carta */
+.peek-btn{display:flex;align-items:center;justify-content:space-between;gap:1rem;width:100%;min-height:min(4.2rem, 76px);border:0;background:transparent;text-align:left;padding:.6rem var(--pad-r) .6rem var(--pad-l)}
+.peek-l{display:flex;flex-direction:column;min-width:0}
+.peek-title{font-family:var(--font-display);font-weight:700;font-size:min(1.2rem, 21px);line-height:1.2}
+.peek-sub{color:var(--muted);font-size:min(.95rem, 18px);line-height:1.3}
+.peek-sub.hand{font-family:var(--font-hand);font-weight:700;font-size:min(1.4rem, 24px);color:var(--hand);line-height:1.1}
+.peek-r{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.peek-total{font-family:var(--font-display);font-weight:700;font-size:min(1.15rem, 20px)}
+.peek-open{font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-size:min(.95rem, 18px)}
+
+/* ---------- capas ---------- */
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:40;border:0;padding:0;width:100%}
+.sheet{position:fixed;left:0;right:0;bottom:0;margin-inline:auto;max-width:var(--col);z-index:50;background:var(--paper);border-top:2.5px dashed var(--edge);border-radius:4px 4px 0 0;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 1.25rem);max-height:calc(100vh - env(safe-area-inset-top,0px) - 1.25rem);display:flex;flex-direction:column;transform:translateY(100%);transition:transform 260ms var(--ease)}
+@supports (height:100dvh){.sheet{max-height:calc(100dvh - env(safe-area-inset-top,0px) - 1.25rem)}}
+.sheet.open{transform:none}
+/* la ficha es parte de la carta impresa, no de la libreta: fondo crema y sin margen rosa */
+#ficha{--pad-l:var(--gutter);--pad-r:var(--gutter-r);background:var(--bg);border-top:2px solid var(--ink)}
+#ficha::before{display:none}
+#ficha .sheet-head{border-bottom-color:var(--line)}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.6rem var(--pad-r) .5rem var(--pad-l);border-bottom:1.5px solid var(--ruling)}
+.sheet-head h2{font-family:var(--font-display);font-weight:700;font-size:min(1.45rem, 26px);line-height:1.15}
+.sheet-head h2:focus{outline:none}
+.close{min-height:var(--tap);min-width:var(--tap);padding:0 16px;font-size:min(1rem, 19px);border:1.5px solid var(--edge);border-radius:999px;background:transparent;font-weight:700}
+.sheet-body{overflow-y:auto;overscroll-behavior:contain;padding:1rem var(--pad-r) calc(env(safe-area-inset-bottom,0px) + 1.4rem) var(--pad-l);display:flex;flex-direction:column;gap:.9rem}
+
+.mesa{display:flex;align-items:baseline;gap:.75rem;flex-wrap:wrap}
+.mesa-n{font-family:var(--font-hand);font-weight:700;font-size:2.2rem;line-height:1;color:var(--hand)}
+.mesa small{color:var(--muted);font-size:.89rem}
+.lines{list-style:none;margin:0;padding:0}
+.line{border-bottom:1.5px solid var(--ruling);padding:.6rem 0 .45rem}
+.line:first-child{border-top:1.5px solid var(--ruling)}
+.line:last-child{border-bottom:0}
+.line-top{display:flex;align-items:baseline;align-items:last baseline;gap:.4rem}
+.line-name{font-weight:700;font-size:1.05rem;min-width:0;overflow-wrap:anywhere}
+.line-top .lead{min-width:.6rem}
+.line-tag{margin-top:.3rem}
+.line-note{font-family:var(--font-hand);font-weight:600;font-size:1.4rem;line-height:1.1;color:var(--hand);margin-top:.1rem;overflow-wrap:anywhere}
+.line-ctrl{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.3rem;flex-wrap:wrap}
+.stepper{display:inline-flex;align-items:center;border:1.5px solid var(--edge);border-radius:10px}
+.stepper button{width:var(--tap);height:var(--tap);border:0;background:transparent;font-size:1.5rem;font-weight:700;line-height:1}
+.stepper output{min-width:2rem;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.note-edit{margin-top:.45rem;display:flex;flex-direction:column;gap:.35rem}
+.note-edit label{font-weight:700;font-size:.95rem}
+.note-edit .row{display:flex;gap:.5rem}
+.note-edit input{flex:1;min-width:0;min-height:var(--tap);border:2px solid var(--edge);border-radius:10px;padding:0 .7rem;background:var(--bg)}
+.note-edit .btn{width:auto;min-height:var(--tap);font-size:1rem;padding:0 .9rem}
+/* el total se cierra con doble raya, como en la cuenta escrita a mano */
+.total{display:flex;align-items:baseline;gap:.4rem;font-family:var(--font-display);font-weight:700;font-size:1.35rem;border-top:4px double var(--ink);padding-top:.5rem;margin-top:-.4rem}
+.total-note{color:var(--muted);font-size:.92rem;margin-top:-.6rem}
+.fine{font-size:.92rem;color:var(--muted)}
+.fine.strong{color:var(--ink);font-weight:700;border-left:4px solid var(--ok-text);padding-left:.65rem}
+.btn-quiet[data-act="note"]{color:var(--muted);font-size:.95rem}
+.actions{display:flex;flex-direction:column;gap:.6rem}
+.confirm{border:2px solid var(--accent);border-radius:12px;padding:.85rem;display:flex;flex-direction:column;gap:.6rem}
+.confirm p{font-weight:700}
+.confirm .two{display:flex;gap:.5rem}
+.confirm .two .btn{font-size:1rem}
+.empty{display:flex;flex-direction:column;gap:.9rem}
+.empty p{font-size:1.05rem}
+.empty .hand{font-family:var(--font-hand);font-weight:700;font-size:1.6rem;color:var(--hand);line-height:1.15}
+
+/* ficha */
+.art{width:7rem;height:7rem;flex:none;border-radius:50%;background:var(--rosa);color:#1B2538;display:grid;place-items:center;align-self:center}
+.art svg{width:5.2rem;height:auto;overflow:visible}
+.art svg *{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.f-en{font-style:italic;color:var(--muted)}
+.f-desc{font-size:1.08rem}
+.f-price{display:flex;align-items:baseline;gap:.4rem;font-family:var(--font-display);font-weight:600;font-size:1.2rem}
+.avisos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem}
+.avisos li{border-left:4px solid var(--rule);padding:.15rem 0 .15rem .65rem}
+.avisos li.warn{border-left-color:var(--accent)}
+.avisos li.promo-a{border-left-color:var(--promo)}
+.avisos b{display:block}
+.f-qty{display:flex;align-items:center;gap:.6rem;min-height:var(--tap)}
+.f-qty .lbl{color:var(--muted)}
+
+/* mesero */
+.waiter{position:fixed;inset:0;margin-inline:auto;max-width:var(--col);z-index:60;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+.w-body{flex:1;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 1.25rem) var(--gutter-r) 1rem var(--gutter)}
+.w-mesa{font-family:var(--font-display);font-weight:700;font-size:3rem;line-height:1}
+.w-sub{color:var(--muted);margin-top:.35rem}
+.w-lines{list-style:none;margin:1.25rem 0 0;padding:0}
+.w-lines li{border-top:2px solid var(--ink);padding:.7rem 0;font-family:var(--font-display);font-weight:600;font-size:2rem;line-height:1.15;overflow-wrap:anywhere}
+.w-lines li:last-child{border-bottom:2px solid var(--ink)}
+.w-q{font-weight:700;color:var(--accent-text);margin-right:.25rem}
+.w-promo{display:table;font-family:var(--font-body);font-weight:700;font-size:1.1rem;line-height:1.3;margin-top:.35rem;padding:.1rem .45rem;border-radius:4px;background:var(--promo);color:var(--on-promo)}
+.w-note{display:block;font-family:var(--font-hand);font-weight:700;font-size:1.9rem;color:var(--hand);line-height:1.05;margin-top:.15rem}
+.w-total{margin-top:1rem;font-size:1.1rem;font-weight:700}
+.w-foot{padding:.75rem var(--gutter-r) calc(env(safe-area-inset-bottom,0px) + .9rem) var(--gutter);border-top:1.5px solid var(--line)}
+.w-foot .btn{min-height:4rem;font-size:1.35rem}
+
+@media (prefers-reduced-motion: reduce){
+  .sheet{transition:none}
+  .tally .draw{animation:none;stroke-dashoffset:0}
+}
+@media (min-width:431px){
+  .app{border-inline:1.5px solid var(--rule)}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="head">
+    <div class="head-tools">
+      <button class="toggle lang-t" type="button" id="langBtn" lang="en">English</button>
+      <button class="toggle" type="button" id="largeBtn" aria-pressed="false"><span class="box" aria-hidden="true"></span><span data-t="large">Letra grande</span></button>
+    </div>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 80 80" role="img" aria-label="Conchal">
+        <circle cx="40" cy="40" r="38" fill="var(--disc)" stroke="#1B2538" stroke-width="2"/>
+        <path id="arc" d="M15 41 A25 25 0 0 1 65 41" fill="none"/>
+        <text font-family="Jost, Futura, sans-serif" font-weight="700" font-size="10.5" letter-spacing="1.2" fill="#1B2538"><textPath href="#arc" startOffset="50%" text-anchor="middle">CONCHAL</textPath></text>
+        <g fill="none" stroke="#1B2538" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M40 64 C28 62 22 54 24 46 C27 40 34 38 40 38 C46 38 53 40 56 46 C58 54 52 62 40 64 Z"/>
+          <path d="M40 64 L33 41 M40 64 L40 38.5 M40 64 L47 41 M40 64 L27 45 M40 64 L53 45"/>
+          <path d="M36 64 h8"/>
+        </g>
+      </svg>
+      <div>
+        <h1>Conchal</h1>
+        <p><span data-t="tagline">Sea Food &amp; Drinks</span><br><span data-t="place">Puerto Peñasco, Sonora</span></p>
+      </div>
+    </div>
+    <div class="today" id="today" aria-live="polite"></div>
+  </header>
+
+  <div class="search" role="search">
+    <label for="q" class="sr" data-t="searchLabel">Buscar en la carta</label>
+    <div class="search-box">
+      <input id="q" type="search" autocomplete="off" enterkeyhint="search" data-tph="searchPh" placeholder="Buscar en la carta">
+      <button class="search-clear" type="button" id="qClear" hidden data-t="clear">Borrar</button>
+    </div>
+    <p class="search-status" id="qStatus" aria-live="polite"></p>
+  </div>
+
+  <nav class="bar" id="bar" aria-label="Secciones de la carta">
+    <div class="tabs" id="tabs"></div>
+  </nav>
+
+  <main class="menu" id="menu"></main>
+
+  <footer class="visit" id="visit">
+    <h2 data-t="visitTitle">Para tu visita</h2>
+    <dl>
+      <div><dt data-t="hoursT">Horario</dt><dd data-t="hoursD">Por confirmar.</dd></div>
+      <div><dt data-t="payT">Cómo pagar</dt><dd data-t="payD">Formas de pago: por confirmar.</dd></div>
+      <div><dt data-t="whereT">Ubicación</dt><dd>
+        <span class="addr" id="addr">Blvd. Benito Juárez s/n, Centro, Puerto Peñasco, Son.</span>
+        <div class="copy-row"><button class="btn-mini" type="button" id="copyBtn" data-t="copy">Copiar dirección</button><span class="copy-status" id="copyStatus" aria-live="polite"></span></div>
+      </dd></div>
+      <div><dt>WiFi</dt><dd data-t="wifiD">Red y contraseña por confirmar.</dd></div>
+    </dl>
+    <p class="legal" id="legal"></p>
+    <div class="demo">
+      <label for="simDay" data-t="simLabel">Simular día (para la demo)</label>
+      <select id="simDay"></select>
+      <button class="back" type="button" id="backBtn" data-t="back">Ver otros diseños</button>
+    </div>
+    <p class="credit" data-t="credit">Prototipo de ViBE. Precios e información por confirmar con Conchal.</p>
+  </footer>
+</div>
+
+<div class="peek" id="peek">
+  <button class="peek-btn" type="button" id="peekBtn" aria-haspopup="dialog" aria-controls="sheet" aria-expanded="false">
+    <span class="peek-l"><span class="peek-title" id="peekTitle">Tu comanda</span><span class="peek-sub" id="peekSub"></span></span>
+    <span class="peek-r" id="peekR"><span class="peek-total" id="peekTotal">$000</span><span class="peek-open" id="peekOpen">Ver</span></span>
+  </button>
+</div>
+
+<button class="scrim" id="scrim" type="button" tabindex="-1" aria-hidden="true" hidden></button>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="sheet-head"><h2 id="sheetTitle" tabindex="-1" data-t="sheetTitle">Tu comanda</h2><button class="close" type="button" data-close data-t="close">Cerrar</button></div>
+  <div class="sheet-body" id="sheetBody"></div>
+</div>
+
+<div class="sheet" id="ficha" role="dialog" aria-modal="true" aria-labelledby="fichaTitle" hidden>
+  <div class="sheet-head"><h2 id="fichaTitle" tabindex="-1"></h2><button class="close" type="button" data-close data-t="close">Cerrar</button></div>
+  <div class="sheet-body" id="fichaBody"></div>
+</div>
+
+<div class="waiter" id="waiter" role="dialog" aria-modal="true" aria-labelledby="waiterTitle" hidden>
+  <div class="w-body" id="waiterBody"></div>
+  <div class="w-foot"><button class="btn btn-secondary" type="button" data-close id="waiterClose">Cerrar</button></div>
+</div>
+
+<p class="sr" id="live" aria-live="polite"></p>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= contenido ================= */
+var SECTIONS = [
+  {id:'casa',    es:'Lo de la casa',    en:'House favorites'},
+  {id:'mar',     es:'Del mar',          en:'From the sea'},
+  {id:'sushi',   es:'Sushi',            en:'Sushi'},
+  {id:'burgers', es:'Burgers y alitas', en:'Burgers & wings'},
+  {id:'tomar',   es:'Para tomar',       en:'Drinks'}
+];
+var SEC_NOTE = {
+  casa:   {es:'Los que más piden en las reseñas', en:'The ones reviews rave about'},
+  burgers:{es:'Sin mariscos, menos la de salmón: esa lleva pescado.', en:'No shellfish here. The salmon burger does have fish.'}
+};
+var FAVS = ['gobernador','atun','aguachile'];
+var DISHES = {
+  gobernador:{sec:'mar', art:'taco', tags:[],
+    es:{n:'Taco gobernador', d:'Camarón, queso fundido y chile poblano.'},
+    en:{n:'Taco gobernador', d:'A shrimp taco with melted cheese and poblano pepper.'}},
+  atun:{sec:'mar', art:'tostada', tags:['crudo'],
+    es:{n:'Tostada de atún', d:'Atún crudo sobre tostada.'},
+    en:{n:'Tuna tostada', d:'Raw tuna on a crispy tostada.'}},
+  aguachile:{sec:'mar', art:'bowl', tags:['crudo','picante'],
+    es:{n:'Aguachile rojo', d:'Camarón curado en limón con chile rojo.'},
+    en:{n:'Aguachile rojo', d:'Mexican-style shrimp, cured in lime with red chile.'}},
+  ceviche:{sec:'mar', art:'bowl', tags:['crudo'],
+    es:{n:'Ceviche', d:'Curado en limón. Pregunta al mesero cómo lo hay hoy.'},
+    en:{n:'Ceviche', d:'Seafood cured in lime juice. Ask your server about today’s.'}},
+  burrito:{sec:'mar', art:'burrito', tags:[],
+    es:{n:'Burrito de camarón', d:'Burrito relleno de camarón.'},
+    en:{n:'Shrimp burrito', d:'A burrito filled with shrimp.'}},
+  rollo:{sec:'sushi', art:'roll', tags:[],
+    es:{n:'Rollo de aguacate', d:'Rollo de sushi con aguacate.'},
+    en:{n:'Avocado roll', d:'Sushi roll with avocado.'}},
+  charola:{sec:'sushi', art:'tray', tags:['encargo'],
+    es:{n:'Charola de sushi', d:'Para compartir en grupo. Se pide con anticipación.'},
+    en:{n:'Sushi party tray', d:'To share with your group. Order ahead.'}},
+  salmon:{sec:'burgers', art:'burger', tags:['pescado'],
+    es:{n:'Hamburguesa de salmón', d:'La carne es de salmón.'},
+    en:{n:'Salmon burger', d:'The patty is made of salmon.'}},
+  smash:{sec:'burgers', art:'burger', tags:[],
+    es:{n:'Smash burger', d:'Hamburguesa estilo smash, dorada en la plancha.'},
+    en:{n:'Smash burger', d:'Smashed-style burger, seared on the griddle.'}},
+  alitas:{sec:'burgers', art:'wings', tags:[],
+    es:{n:'Alitas', d:'Alitas de pollo.'},
+    en:{n:'Wings', d:'Chicken wings.'}},
+  margarita:{sec:'tomar', art:'margarita', tags:['alcohol'],
+    es:{n:'Margarita', d:'Coctel clásico de tequila con limón.'},
+    en:{n:'Margarita', d:'Classic tequila and lime cocktail.'}},
+  michelada:{sec:'tomar', art:'beer', tags:['alcohol'],
+    es:{n:'Michelada', d:'Cerveza preparada con limón.'},
+    en:{n:'Michelada', d:'Beer served Mexican-style, with lime.'}}
+};
+var TAGS = {
+  crudo:  {es:'Crudo', en:'Raw'},
+  picante:{es:'Picante', en:'Spicy'},
+  encargo:{es:'Por encargo', en:'Pre-order'},
+  pescado:{es:'Lleva pescado', en:'Contains fish'},
+  alcohol:{es:'Con alcohol, 18+', en:'Alcohol, 18+'},
+  promo:  {es:'2×1 hoy', en:'2-for-1 today'}
+};
+var AVISOS = {
+  crudo:  {w:1, es:['Platillo crudo','Comer mariscos o pescado crudos puede aumentar el riesgo de enfermedades transmitidas por alimentos.'], en:['Served raw','Eating raw seafood may increase your risk of foodborne illness.']},
+  picante:{w:1, es:['Pica','Pregunta al mesero qué tanto pica hoy.'], en:['Spicy','Ask your server how hot it is today.']},
+  encargo:{w:0, es:['Por encargo','Se pide con anticipación. Pregunta con cuánto tiempo.'], en:['Pre-order','Needs to be ordered ahead. Ask how much notice they need.']},
+  pescado:{w:1, es:['Lleva pescado','Es de salmón. No es para quien evita el pescado.'], en:['Contains fish','Made with salmon. Not for anyone avoiding fish.']},
+  alcohol:{w:0, es:['Con alcohol','Venta solo a mayores de 18 años con identificación.'], en:['Contains alcohol','Sold only to adults 18+ with ID.']},
+  promo:  {p:1, es:['2×1 solo hoy','Promoción válida solo hoy y para consumo en el local.'], en:['2-for-1 today only','Valid today only, dining in.']}
+};
+var PROMO = {1:'alitas', 4:'margarita'};
+var DAYS = {es:['domingo','lunes','martes','miércoles','jueves','viernes','sábado'], en:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']};
+var ADDRESS = 'Blvd. Benito Juárez s/n, Centro, Puerto Peñasco, Son.';
+
+var T = {
+  es:{
+    back:'Ver otros diseños', large:'Letra grande', tagline:'Sea Food & Drinks', place:'Puerto Peñasco, Sonora',
+    searchLabel:'Buscar en la carta', searchPh:'Buscar en la carta', clear:'Borrar',
+    navLabel:'Secciones de la carta', langBtn:'English', langCode:'en',
+    cue:'Anotar',
+    hours:'Horario de hoy:', hoursV:'por confirmar', pay:'Formas de pago:', payV:'por confirmar',
+    promoMon:'Lunes de alitas 2×1', promoThu:'Jueves de margaritas 2×1',
+    promoCond:'Solo hoy, para consumo en el local.', promoCondAlc:'Solo hoy, para consumo en el local. Mayores de 18 años.',
+    seeAlitas:'Ver alitas', seeMarg:'Ver margarita',
+    noPromoT:'Hoy no hay promo', noPromoD:'Lunes: alitas 2×1. Jueves: margaritas 2×1. Solo en el local.',
+    promoToday:'Promo de hoy',
+    addPrefix:'Anotar: ', more:'Ver más', minus:'Quitar uno: ', inOrder:'{n} en tu comanda',
+    results:'{n} con «{q}»', noResT:'No encontramos «{q}» en la carta.', noResD:'Prueba con otra palabra, como camarón, sushi, alitas o margarita.', seeAll:'Ver toda la carta',
+    plato1:'platillo', platoN:'platillos',
+    peekEmpty:'Tu comanda está vacía', peekEmptySub:'toca un platillo para anotarlo', peekTitle:'Tu comanda', open:'Ver', total:'Total',
+    sheetTitle:'Tu comanda', close:'Cerrar',
+    mesa:'Mesa {m}', mesaNote:'si estás en el local',
+    promoLine:'2×1 hoy, solo en el local', waiterPromo:'2×1 de hoy',
+    encargoAsk:'La charola de sushi es por encargo: ¿con cuánto tiempo la pido?', encargoShort:'pídela con anticipación',
+    dec:'Quitar uno de ', inc:'Uno más de ', qtyOf:'Cantidad de ',
+    addNote:'Agregar nota', editNote:'Cambiar nota', noteLabel:'Nota para la cocina', notePh:'Ej. sin cebolla', save:'Guardar',
+    pricesTbc:'Precios por confirmar.',
+    waiterBtn:'Enseñar al mesero', waBtn:'Pedir para recoger por WhatsApp',
+    waNote:'El número de WhatsApp de Conchal está por confirmar. Por ahora, WhatsApp te deja elegir a quién mandarlo.',
+    notCharge:'Este pedido se confirma con el personal; no es un cobro.',
+    clearBtn:'Borrar comanda', clearQ:'¿Borrar {n} de tu comanda? No se puede deshacer.', clearYes:'Sí, borrar', clearNo:'No, dejarla',
+    cleared:'Comanda borrada.',
+    emptyHand:'Todavía no anotas nada.', emptyD:'Toca cualquier platillo de la carta y aquí aparece, con su cantidad.', backMenu:'Volver a la carta',
+    waiterSub:'Comanda para el mesero', waiterEn:'', waiterClose:'Listo, cerrar',
+    waiterTotal:'{n} en total. Precios por confirmar.',
+    fAdd:'Anotar en mi comanda', fAddMore:'Anotar otro', fQty:'En tu comanda:', fNone:'Aún no está en tu comanda.',
+    added:'Anotado: {d}. Llevas {n}.', removed:'Quitado: {d}. Quedan {n}.', removedAll:'{d} ya no está en tu comanda.',
+    visitTitle:'Para tu visita', hoursT:'Horario', hoursD:'Por confirmar.', payT:'Cómo pagar', payD:'Formas de pago: por confirmar.',
+    whereT:'Ubicación', copy:'Copiar dirección', copied:'Dirección copiada.', copyFail:'Selecciona el texto para copiarlo.',
+    wifiD:'Red y contraseña por confirmar.',
+    legal:'Precios en pesos mexicanos (MXN), IVA incluido. La propina es voluntaria y no está incluida. Formas de pago: por confirmar. Venta de alcohol solo a mayores de 18 años con identificación.',
+    simLabel:'Simular día (para la demo)', simReal:'Hoy de verdad ({d})',
+    credit:'Prototipo de ViBE. Precios e información por confirmar con Conchal.',
+    waHello:'Hola, Conchal. Quiero pedir para recoger:', waTotal:'Total: me lo confirman, por favor.', waAsk:'¿A qué hora puedo pasar? Gracias.'
+  },
+  en:{
+    back:'See other designs', large:'Large text', tagline:'Sea Food & Drinks', place:'Puerto Peñasco (Rocky Point), Sonora',
+    searchLabel:'Search the menu', searchPh:'Search the menu', clear:'Clear',
+    navLabel:'Menu sections', langBtn:'Español', langCode:'es',
+    cue:'Add',
+    hours:'Hours today:', hoursV:'to be confirmed', pay:'Payment:', payV:'to be confirmed',
+    promoMon:'Monday wings, 2-for-1', promoThu:'Thursday margaritas, 2-for-1',
+    promoCond:'Today only, dining in.', promoCondAlc:'Today only, dining in. Adults 18+.',
+    seeAlitas:'See wings', seeMarg:'See margarita',
+    noPromoT:'No deal today', noPromoD:'Mondays: wings 2-for-1. Thursdays: margaritas 2-for-1. Dining in only.',
+    promoToday:'Today’s deal',
+    addPrefix:'Add: ', more:'More', minus:'Remove one: ', inOrder:'{n} on your order',
+    results:'{n} for “{q}”', noResT:'Nothing on the menu matches “{q}”.', noResD:'Try another word, like shrimp, sushi, wings or margarita.', seeAll:'Show the whole menu',
+    plato1:'item', platoN:'items',
+    peekEmpty:'Your order is empty', peekEmptySub:'tap a dish to add it', peekTitle:'Your order', open:'View', total:'Total',
+    sheetTitle:'Your order', close:'Close',
+    mesa:'Table {m}', mesaNote:'if you’re dining in',
+    promoLine:'2-for-1 today, dining in only', waiterPromo:'2×1 de hoy',
+    encargoAsk:'The sushi party tray is pre-order: how much notice do you need?', encargoShort:'order it ahead',
+    dec:'One less ', inc:'One more ', qtyOf:'Quantity of ',
+    addNote:'Add a note', editNote:'Change note', noteLabel:'Note for the kitchen', notePh:'e.g. no onion', save:'Save',
+    pricesTbc:'Prices to be confirmed.',
+    waiterBtn:'Show it to your server', waBtn:'Order for pickup on WhatsApp',
+    waNote:'Conchal’s WhatsApp number is to be confirmed. For now, WhatsApp lets you choose who to send it to.',
+    notCharge:'Staff will confirm this order; it is not a charge.',
+    clearBtn:'Clear order', clearQ:'Clear {n} from your order? This can’t be undone.', clearYes:'Yes, clear', clearNo:'No, keep it',
+    cleared:'Order cleared.',
+    emptyHand:'Nothing jotted down yet.', emptyD:'Tap any dish on the menu and it shows up here, with how many.', backMenu:'Back to the menu',
+    waiterSub:'Order for your server', waiterEn:'Shown in Spanish so your server can read it.', waiterClose:'Done, close',
+    waiterTotal:'{n} en total. Precios por confirmar.',
+    fAdd:'Add to my order', fAddMore:'Add another', fQty:'On your order:', fNone:'Not on your order yet.',
+    added:'Added: {d}. You have {n}.', removed:'Removed: {d}. {n} left.', removedAll:'{d} is off your order.',
+    visitTitle:'For your visit', hoursT:'Hours', hoursD:'To be confirmed.', payT:'How to pay', payD:'Payment methods: to be confirmed.',
+    whereT:'Location', copy:'Copy address', copied:'Address copied.', copyFail:'Select the text to copy it.',
+    wifiD:'Network and password to be confirmed.',
+    legal:'Prices in Mexican pesos (MXN), VAT included. Tipping is voluntary and not included. Payment methods: to be confirmed. Alcohol sold only to adults 18 and over with ID.',
+    simLabel:'Simulate a day (demo)', simReal:'Actual today ({d})',
+    credit:'A ViBE prototype. Prices and details to be confirmed with Conchal.',
+    waHello:'Hi Conchal, I’d like to order for pickup:', waTotal:'Total: please confirm it for me.', waAsk:'What time can I pick it up? Thanks.'
+  }
+};
+
+/* ================= estado ================= */
+var KEY = 'conchal-comanda-v1', PREFS = 'conchal-prefs-v1';
+var S = {lang:'es', large:false, items:{}, order:[], sim:null, q:'', editing:null, confirmClear:false};
+var mesa = (function(){ try{ var m = new URLSearchParams(location.search).get('mesa'); m = (m||'').replace(/\D/g,'').slice(0,3); return m || '12'; }catch(e){ return '12'; } })();
+var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function load(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw){
+      var o = JSON.parse(raw);
+      if(o && o.items && Array.isArray(o.order)){
+        o.order.forEach(function(id){
+          var it = o.items[id];
+          if(DISHES[id] && it && it.q > 0){
+            S.items[id] = {q: Math.min(99, Math.floor(it.q)), note: String(it.note||'').slice(0,80)};
+            S.order.push(id);
+          }
+        });
+      }
+    }
+  }catch(e){}
+  try{
+    var p = JSON.parse(localStorage.getItem(PREFS) || 'null');
+    if(p){ if(p.lang === 'en' || p.lang === 'es') S.lang = p.lang; S.large = !!p.large; }
+  }catch(e){}
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify({items:S.items, order:S.order})); }catch(e){} }
+function savePrefs(){ try{ localStorage.setItem(PREFS, JSON.stringify({lang:S.lang, large:S.large})); }catch(e){} }
+
+/* ================= utilidades ================= */
+function $(s, r){ return (r||document).querySelector(s); }
+function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+function t(k, v){ var s = (T[S.lang][k] != null ? T[S.lang][k] : T.es[k]) || ''; if(v) for(var x in v) s = s.split('{'+x+'}').join(v[x]); return s; }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function norm(s){ return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(); }
+function name(id, lang){ return DISHES[id][lang||S.lang].n; }
+function count(){ return S.order.reduce(function(a, id){ return a + S.items[id].q; }, 0); }
+function platos(n){ return n + ' ' + (n === 1 ? t('plato1') : t('platoN')); }
+function announce(msg){ var l = $('#live'); l.textContent = ''; setTimeout(function(){ l.textContent = msg; }, 30); }
+
+function realDay(){
+  try{
+    var w = new Intl.DateTimeFormat('en-US', {timeZone:'America/Hermosillo', weekday:'short'}).format(new Date());
+    return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(w);
+  }catch(e){ return new Date().getDay(); }
+}
+function today(){ return S.sim == null ? realDay() : S.sim; }
+function promoId(){ return PROMO[today()] || null; }
+
+/* ================= ilustraciones ================= */
+var ART = {
+  taco:'<path d="M14 66 A46 46 0 0 1 106 66 Z"/><path d="M24 52 q8 -9 16 0 t16 0 t16 0 t16 0 t10 -2"/><path d="M40 42 q4 -6 9 -2 M62 38 q5 -5 9 0"/>',
+  tostada:'<ellipse cx="60" cy="60" rx="46" ry="14"/><path d="M26 54 q14 -14 30 -5 q16 -12 36 3"/><path d="M40 47 l6 -3 l4 5 l-6 3 z M64 43 l6 -2 l3 5 l-6 2 z"/>',
+  bowl:'<path d="M14 44 h92 a46 32 0 0 1 -92 0 z"/><path d="M38 40 c-8 -12 8 -20 14 -8 M64 40 c-6 -12 10 -18 14 -6"/><circle cx="90" cy="30" r="9"/><path d="M90 21 v18 M81 30 h18"/>',
+  burrito:'<rect x="16" y="32" width="88" height="32" rx="16"/><path d="M40 33 l-8 30 M62 33 l-8 30 M84 33 l-8 30"/>',
+  roll:'<circle cx="32" cy="52" r="16"/><circle cx="32" cy="52" r="7"/><circle cx="62" cy="52" r="16"/><circle cx="62" cy="52" r="7"/><circle cx="92" cy="52" r="16"/><circle cx="92" cy="52" r="7"/>',
+  tray:'<rect x="8" y="38" width="104" height="34" rx="6"/><circle cx="28" cy="55" r="8"/><circle cx="48" cy="55" r="8"/><circle cx="68" cy="55" r="8"/><circle cx="90" cy="55" r="8"/>',
+  burger:'<path d="M24 44 a36 22 0 0 1 72 0 z"/><rect x="20" y="49" width="80" height="10" rx="5"/><path d="M22 64 q8 6 16 0 t16 0 t16 0 t16 0 t12 0"/><rect x="24" y="68" width="72" height="10" rx="5"/>',
+  wings:'<path d="M26 66 c-10 -20 8 -40 28 -30 c10 6 8 20 -2 26 l-8 12 c-4 6 -14 2 -18 -8 z"/><path d="M68 62 c-6 -22 16 -36 32 -24 c8 8 4 20 -6 24 l-10 10 c-6 4 -14 0 -16 -10 z"/>',
+  margarita:'<path d="M28 24 H92 L66 50 H54 Z"/><path d="M60 50 V76 M46 78 H74"/><circle cx="92" cy="24" r="10"/><path d="M92 14 v20"/>',
+  beer:'<rect x="36" y="30" width="38" height="48" rx="4"/><path d="M74 40 h8 a8 8 0 0 1 8 8 v12 a8 8 0 0 1 -8 8 h-8"/><path d="M36 32 q6 -10 13 0 q6 -10 12 0 q7 -10 13 0"/><path d="M46 44 v24 M56 44 v24 M66 44 v24"/>'
+};
+function artSvg(k){ return '<svg viewBox="0 0 120 90" aria-hidden="true">' + ART[k] + '</svg>'; }
+
+/* ================= palitos ================= */
+var STROKES = ['M5 4 q1.5 11 -.5 24','M14 3.5 q-1 12 .5 24.5','M23 4.5 q1.2 11 -.3 23.5','M32 3.5 q-.8 12 .6 24','M-1 21 Q16 15 38 8'];
+function tallyHtml(q, animate){
+  if(!q) return '';
+  if(q > 5) return '<span class="times" aria-hidden="true">×' + q + '</span>';
+  var p = '';
+  for(var i = 0; i < q; i++){
+    p += '<path pathLength="1" d="' + STROKES[i] + '"' + (animate && i === q - 1 ? ' class="draw"' : '') + '/>';
+  }
+  return '<svg class="tally" viewBox="-3 0 44 32" aria-hidden="true">' + p + '</svg>';
+}
+
+/* ================= render: textos fijos ================= */
+function renderStatic(){
+  document.documentElement.lang = S.lang;
+  $$('[data-t]').forEach(function(el){ el.textContent = t(el.getAttribute('data-t')); });
+  $$('[data-tph]').forEach(function(el){ el.placeholder = t(el.getAttribute('data-tph')); });
+  var lb = $('#langBtn'); lb.textContent = t('langBtn'); lb.lang = t('langCode');
+  $('#bar').setAttribute('aria-label', t('navLabel'));
+  $('#legal').textContent = t('legal');
+  var lg = $('#largeBtn'); lg.setAttribute('aria-pressed', S.large ? 'true' : 'false');
+  var sel = $('#simDay'), real = realDay(), cur = S.sim == null ? '' : String(S.sim);
+  sel.innerHTML = '<option value="">' + esc(t('simReal', {d: DAYS[S.lang][real]})) + '</option>' +
+    DAYS[S.lang].map(function(d, i){ return '<option value="' + i + '">' + esc(d.charAt(0).toUpperCase() + d.slice(1)) + '</option>'; }).join('');
+  sel.value = cur;
+  $('#waiterClose').textContent = t('waiterClose');
+}
+
+function renderToday(){
+  var d = today(), p = promoId(), h = '';
+  h += '<div class="today-row"><p><span class="lbl">' + esc(t('hours', {d: DAYS[S.lang][d]})) + '</span> ' + esc(t('hoursV')) + '</p>' +
+       '<p><span class="lbl">' + esc(t('pay')) + '</span> ' + esc(t('payV')) + '</p></div>';
+  if(p){
+    var isM = p === 'margarita';
+    h += '<button class="today-row promo" type="button" data-goto="' + p + '"><span class="promo-title">' + esc(t(isM ? 'promoThu' : 'promoMon')) + '</span>' +
+         '<span>' + esc(t(isM ? 'promoCondAlc' : 'promoCond')) + ' <span class="promo-go">' + esc(t(isM ? 'seeMarg' : 'seeAlitas')) + '</span></span></button>';
+  } else {
+    h += '<div class="today-row"><p class="nopromo-title">' + esc(t('noPromoT')) + '</p><p>' + esc(t('noPromoD')) + '</p></div>';
+  }
+  $('#today').innerHTML = h;
+}
+
+function renderTabs(){
+  $('#tabs').innerHTML = SECTIONS.map(function(s){
+    return '<button class="tab" type="button" data-tab="' + s.id + '">' + esc(s[S.lang]) + '</button>';
+  }).join('');
+  spy(true);
+}
+
+/* ================= render: carta ================= */
+function dishHtml(id, ctx){
+  var d = DISHES[id], L = d[S.lang], p = promoId();
+  var tags = d.tags.slice(); if(p === id) tags.unshift('promo');
+  var tg = tags.map(function(k){ return '<span class="tag tag-' + k + '">' + esc(TAGS[k][S.lang]) + '</span>'; }).join('');
+  var search = norm([d.es.n, d.en.n, d.es.d, d.en.d].concat(tags.map(function(k){ return TAGS[k].es + ' ' + TAGS[k].en; })).join(' '));
+  return '<div class="dish" data-id="' + id + '" data-key="' + ctx + '-' + id + '" data-search="' + esc(search) + '">' +
+    '<button class="dish-add" type="button"><span class="sr">' + esc(t('addPrefix')) + '</span>' +
+      '<span class="dish-top"><span class="dish-name">' + esc(L.n) + '</span><span class="lead" aria-hidden="true"></span><span class="price">$000</span></span>' +
+      '<span class="dish-desc">' + esc(L.d) + '</span><span class="tags">' + tg + '</span></button>' +
+    '<div class="dish-foot"><span class="qty"></span>' +
+      '<button class="minus" type="button" hidden aria-label="' + esc(t('minus') + L.n) + '">−</button>' +
+      '<button class="more" type="button">' + esc(t('more')) + '<span class="sr">: ' + esc(L.n) + '</span></button></div></div>';
+}
+function renderMenu(){
+  var p = promoId(), h = '';
+  SECTIONS.forEach(function(s){
+    h += '<section class="sec" id="sec-' + s.id + '" data-sec="' + s.id + '" aria-labelledby="h-' + s.id + '">' +
+         '<h2 class="sec-title" id="h-' + s.id + '" tabindex="-1" data-key="h-' + s.id + '">' + esc(s[S.lang]) + '</h2>';
+    if(SEC_NOTE[s.id]) h += '<p class="sec-note">' + esc(SEC_NOTE[s.id][S.lang]) + '</p>';
+    if(s.id === 'casa'){
+      FAVS.forEach(function(id){ h += dishHtml(id, 'casa'); });
+      if(p){ h += '<h3 class="sub">' + esc(t('promoToday')) + '</h3>' + dishHtml(p, 'casa'); }
+      else h += '<p class="nopromo">' + esc(t('noPromoT')) + '. ' + esc(t('noPromoD')) + '</p>';
+    } else {
+      Object.keys(DISHES).forEach(function(id){ if(DISHES[id].sec === s.id) h += dishHtml(id, s.id); });
+    }
+    h += '</section>';
+  });
+  h += '<div class="noresults" id="noRes" role="status" hidden><p id="noResT"></p><p>' + esc(t('noResD')) + '</p>' +
+       '<button class="btn btn-line" type="button" id="seeAll" style="width:auto">' + esc(t('seeAll')) + '</button></div>';
+  $('#menu').innerHTML = h;
+  Object.keys(DISHES).forEach(function(id){ updateDish(id, false); });
+  applySearch(false);
+}
+
+function updateDish(id, animate){
+  var it = S.items[id], q = it ? it.q : 0, L = DISHES[id][S.lang];
+  $$('.dish[data-id="' + id + '"]').forEach(function(row){
+    var qty = $('.qty', row), minus = $('.minus', row);
+    qty.innerHTML = q ? tallyHtml(q, animate) + '<span class="sr">' + esc(t('inOrder', {n:q})) + '</span>'
+                      : '<span class="cue" aria-hidden="true">' + esc(t('cue')) + '</span>';
+    if(!q && document.activeElement === minus) $('.dish-add', row).focus();
+    minus.hidden = !q;
+    minus.setAttribute('aria-label', t('minus') + L.n);
+  });
+}
+
+/* ================= búsqueda ================= */
+function applySearch(announceIt){
+  var q = norm(S.q.trim()), n = 0;
+  var casa = $('#sec-casa');
+  $('#qClear').hidden = !S.q;
+  if(!q){
+    $$('.dish').forEach(function(r){ r.hidden = false; });
+    $$('.sec').forEach(function(s){ s.hidden = false; });
+    $('#noRes').hidden = true;
+    $('#qStatus').textContent = '';
+    $$('.tab').forEach(function(b){ b.removeAttribute('aria-disabled'); });
+    spy(true);
+    return;
+  }
+  casa.hidden = true;
+  var words = q.split(/\s+/);
+  $$('.sec').forEach(function(s){
+    if(s === casa) return;
+    var any = false;
+    $$('.dish', s).forEach(function(r){
+      var hay = r.getAttribute('data-search');
+      var ok = words.every(function(w){ return hay.indexOf(w) !== -1; });
+      r.hidden = !ok; if(ok){ any = true; n++; }
+    });
+    s.hidden = !any;
+  });
+  $$('.tab').forEach(function(b){
+    var sec = $('#sec-' + b.getAttribute('data-tab'));
+    if(sec.hidden) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+  });
+  var raw = S.q.trim();
+  $('#noRes').hidden = n > 0;
+  $('#noResT').textContent = t('noResT', {q: raw});
+  $('#qStatus').textContent = n ? t('results', {n: platos(n), q: raw}) : '';
+  spy(true);
+}
+
+/* ================= comanda ================= */
+function add(id){
+  var it = S.items[id];
+  if(!it){ it = S.items[id] = {q:0, note:''}; S.order.push(id); }
+  if(it.q >= 99) return;
+  it.q++;
+  save(); updateDish(id, true); renderPeek();
+  if(isOpen('sheet')) renderSheet();
+  if(isOpen('ficha') && fichaId === id) renderFicha(true);
+  announce(t('added', {d: name(id), n: it.q}));
+}
+function removeOne(id){
+  var it = S.items[id]; if(!it) return;
+  it.q--;
+  if(it.q <= 0){ delete S.items[id]; S.order = S.order.filter(function(x){ return x !== id; }); if(S.editing === id) S.editing = null; announce(t('removedAll', {d: name(id)})); }
+  else announce(t('removed', {d: name(id), n: it.q}));
+  save(); updateDish(id, false); renderPeek();
+  if(isOpen('sheet')) renderSheet();
+  if(isOpen('ficha') && fichaId === id) renderFicha(false);
+}
+function renderPeek(){
+  var n = count();
+  $('#peekTitle').textContent = n ? t('peekTitle') : t('peekEmpty');
+  var sub = $('#peekSub');
+  sub.textContent = n ? platos(n) : t('peekEmptySub');
+  sub.className = 'peek-sub' + (n ? '' : ' hand');
+  $('#peekR').hidden = !n;
+  $('#peekTotal').textContent = t('total') + ' $000';
+  $('#peekOpen').textContent = t('open');
+}
+
+function waText(){
+  var lines = [t('waHello')];
+  S.order.forEach(function(id){
+    var it = S.items[id];
+    lines.push('- ' + it.q + ' × ' + name(id, 'es') + (it.note ? ' (' + it.note + ')' : ''));
+  });
+  lines.push('');
+  if(S.items.charola) lines.push(t('encargoAsk'));
+  lines.push(t('waTotal'), t('waAsk'));
+  return lines.join('\n');
+}
+function waHref(){ return 'https://wa.me/?text=' + encodeURIComponent(waText()); }
+
+function renderSheet(){
+  var body = $('#sheetBody'), n = count();
+  var f = document.activeElement, fAct = f && body.contains(f) ? f.getAttribute('data-act') : null;
+  var focusId = fAct && f.closest('[data-line]') ? f.closest('[data-line]').getAttribute('data-line') : null;
+  if(!n){
+    body.innerHTML = '<div class="empty"><p class="hand">' + esc(t('emptyHand')) + '</p><p>' + esc(t('emptyD')) + '</p>' +
+      '<button class="btn btn-secondary" type="button" data-close>' + esc(t('backMenu')) + '</button></div>';
+    S.confirmClear = false;
+    if(fAct) $('#sheetTitle').focus();
+    return;
+  }
+  var h = '<p class="mesa"><span class="mesa-n">' + esc(t('mesa', {m: mesa})) + '</span><small>' + esc(t('mesaNote')) + '</small></p><ol class="lines">';
+  S.order.forEach(function(id){
+    var it = S.items[id], nm = name(id);
+    h += '<li class="line" data-line="' + id + '"><div class="line-top">' +
+         '<span class="line-name"><span class="sr">' + it.q + ' </span>' + esc(nm) + '</span><span class="lead" aria-hidden="true"></span><span class="price">$000</span></div>';
+    if(promoId() === id) h += '<p class="line-tag"><span class="tag tag-promo">' + esc(t('promoLine')) + '</span></p>';
+    if(DISHES[id].tags.indexOf('encargo') !== -1) h += '<p class="line-tag"><span class="tag">' + esc(AVISOS.encargo[S.lang][0] + ': ' + T[S.lang].encargoShort) + '</span></p>';
+    if(it.note && S.editing !== id) h += '<p class="line-note">' + esc(it.note) + '</p>';
+    if(S.editing === id){
+      h += '<div class="note-edit"><label for="noteIn">' + esc(t('noteLabel')) + '</label><div class="row">' +
+           '<input id="noteIn" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="' + esc(t('notePh')) + '" value="' + esc(it.note) + '">' +
+           '<button class="btn btn-ok" type="button" data-act="save-note">' + esc(t('save')) + '</button></div></div>';
+    }
+    h += '<div class="line-ctrl"><div class="stepper" role="group" aria-label="' + esc(t('qtyOf') + nm) + '">' +
+         '<button type="button" data-act="dec" aria-label="' + esc(t('dec') + nm) + '">−</button><output aria-live="polite">' + it.q + '</output>' +
+         '<button type="button" data-act="inc" aria-label="' + esc(t('inc') + nm) + '">+</button></div>' +
+         (S.editing === id ? '' : '<button class="btn-quiet" type="button" data-act="note">' + esc(it.note ? t('editNote') : t('addNote')) + '<span class="sr">: ' + esc(nm) + '</span></button>') +
+         '</div></li>';
+  });
+  h += '</ol><div class="total"><span>' + esc(t('total')) + '</span><span class="lead" aria-hidden="true"></span><span>$000</span></div>' +
+       '<p class="total-note">' + esc(platos(n)) + '. ' + esc(t('pricesTbc')) + '</p>' +
+       '<div class="actions"><button class="btn btn-primary" type="button" data-act="waiter">' + esc(t('waiterBtn')) + '</button>' +
+       '<a class="btn btn-secondary" id="waLink" target="_blank" rel="noopener" href="' + esc(waHref()) + '">' + esc(t('waBtn')) + '</a></div>' +
+       '<p class="fine">' + esc(t('waNote')) + '</p>' +
+       '<p class="fine strong">' + esc(t('notCharge')) + '</p>';
+  if(S.confirmClear){
+    h += '<div class="confirm" role="group" aria-labelledby="clearQ"><p id="clearQ">' + esc(t('clearQ', {n: platos(n)})) + '</p><div class="two">' +
+         '<button class="btn btn-primary" type="button" data-act="clear-yes">' + esc(t('clearYes')) + '</button>' +
+         '<button class="btn btn-line" type="button" data-act="clear-no">' + esc(t('clearNo')) + '</button></div></div>';
+  } else {
+    h += '<div><button class="btn-quiet danger" type="button" data-act="clear">' + esc(t('clearBtn')) + '</button></div>';
+  }
+  body.innerHTML = h;
+  // devolver el foco a donde estaba
+  var target = null;
+  if(fAct === 'dec' || fAct === 'inc' || fAct === 'note' || fAct === 'save-note'){
+    var li = focusId && $('[data-line="' + focusId + '"]', body);
+    if(li) target = fAct === 'save-note' ? $('[data-act="note"]', li) : $('[data-act="' + fAct + '"]', li);
+    if(!target && li) target = $('[data-act="inc"]', li);
+    if(!target) target = $('#sheetTitle');
+  } else if(fAct === 'clear'){ target = $('[data-act="clear-no"]', body); }
+  else if(fAct === 'clear-no'){ target = $('[data-act="clear"]', body); }
+  if(S.editing){ var inp = $('#noteIn'); if(inp){ inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); target = null; } }
+  if(target) target.focus();
+}
+
+function renderWaiter(){
+  var n = count();
+  var h = '<h2 class="w-mesa" id="waiterTitle" tabindex="-1" lang="es">Mesa ' + esc(mesa) + '</h2>' +
+          '<p class="w-sub">' + esc(t('waiterSub')) + (t('waiterEn') ? '. ' + esc(t('waiterEn')) : '') + '</p>' +
+          '<ol class="w-lines" lang="es">';
+  S.order.forEach(function(id){
+    var it = S.items[id];
+    h += '<li><span class="w-q">' + it.q + ' ×</span> ' + esc(name(id, 'es')) +
+         (promoId() === id ? '<span class="w-promo">' + esc(T.es.waiterPromo) + '</span>' : '') +
+         (it.note ? '<span class="w-note">' + esc(it.note) + '</span>' : '') + '</li>';
+  });
+  h += '</ol><p class="w-total" lang="es">' + esc(T.es.waiterTotal.replace('{n}', n + ' ' + (n === 1 ? 'platillo' : 'platillos'))) + '</p>';
+  $('#waiterBody').innerHTML = h;
+}
+
+/* ================= ficha ================= */
+var fichaId = null;
+function renderFicha(animate){
+  var id = fichaId, d = DISHES[id], L = d[S.lang], it = S.items[id], q = it ? it.q : 0, p = promoId();
+  $('#fichaTitle').textContent = L.n;
+  var tags = d.tags.slice(); if(p === id) tags.unshift('promo');
+  var h = '<div class="art">' + artSvg(d.art) + '</div>';
+  if(S.lang === 'en' && d.es.n !== L.n) h += '<p class="f-en">' + esc(d.es.n) + ' <span class="sr">(in Spanish)</span></p>';
+  if(S.lang === 'es' && d.en.n !== L.n) h += '<p class="f-en" lang="en">' + esc(d.en.n) + '</p>';
+  h += '<p class="f-desc">' + esc(L.d) + '</p>' +
+       '<p class="f-price"><span>' + (S.lang === 'en' ? 'Price' : 'Precio') + '</span><span class="lead" aria-hidden="true"></span><span>$000</span></p>' +
+       '<p class="fine">' + esc(t('pricesTbc')) + '</p>';
+  if(tags.length){
+    h += '<ul class="avisos">' + tags.map(function(k){
+      var a = AVISOS[k], c = a.p ? 'promo-a' : (a.w ? 'warn' : '');
+      return '<li class="' + c + '"><b>' + esc(a[S.lang][0]) + '</b>' + esc(a[S.lang][1]) + '</li>';
+    }).join('') + '</ul>';
+  }
+  h += '<div class="f-qty"><span class="lbl">' + esc(q ? t('fQty') : t('fNone')) + '</span><span class="qty" style="color:var(--hand)">' + tallyHtml(q, animate) + (q ? '<span class="sr">' + q + '</span>' : '') + '</span></div>' +
+       '<button class="btn btn-primary" type="button" data-act="f-add">' + esc(q ? t('fAddMore') : t('fAdd')) + '</button>';
+  var body = $('#fichaBody'), f = document.activeElement, fAct = f && body.contains(f) ? f.getAttribute('data-act') : null;
+  body.innerHTML = h;
+  if(fAct){ var tg = $('[data-act="' + fAct + '"]', body) || $('[data-act="f-add"]', body); tg.focus(); }
+}
+function openFicha(id, opener){ fichaId = id; renderFicha(false); openLayer('ficha', opener, '#fichaTitle'); }
+
+/* ================= capas ================= */
+var stack = [], LAYERS = ['sheet','ficha','waiter'];
+function isOpen(id){ return stack.some(function(l){ return l.id === id; }); }
+function applyInert(){
+  var top = stack.length ? stack[stack.length - 1].id : null;
+  ['app','peek'].concat(LAYERS).forEach(function(id){
+    var el = document.getElementById(id);
+    var on = !!top && id !== top;
+    if(on) el.setAttribute('inert', ''); else el.removeAttribute('inert');
+    if(on) el.setAttribute('aria-hidden', 'true'); else el.removeAttribute('aria-hidden');
+  });
+  var scrim = $('#scrim');
+  scrim.hidden = !top || top === 'waiter';
+  document.documentElement.classList.toggle('locked', !!top);
+  $('#peekBtn').setAttribute('aria-expanded', isOpen('sheet') ? 'true' : 'false');
+}
+function openLayer(id, opener, focusSel){
+  var el = document.getElementById(id);
+  stack.push({id:id, opener:opener || document.activeElement});
+  el.hidden = false;
+  applyInert();
+  void el.offsetHeight;
+  el.classList.add('open');
+  var f = focusSel ? $(focusSel) : el;
+  if(f) f.focus({preventScroll:true});
+}
+function closeTop(){
+  var L = stack.pop(); if(!L) return;
+  var el = document.getElementById(L.id);
+  el.classList.remove('open');
+  var done = function(){ if(!isOpen(L.id)) el.hidden = true; };
+  if(L.id === 'waiter' || reduced) done(); else setTimeout(done, 280);
+  if(L.id === 'sheet'){ S.confirmClear = false; S.editing = null; }
+  applyInert();
+  var o = L.opener;
+  if(o && document.contains(o) && !o.closest('[hidden]')) o.focus({preventScroll:true});
+  else if(stack.length){ var t2 = document.getElementById(stack[stack.length - 1].id); var h = $('h2', t2); if(h) h.focus(); }
+}
+
+/* ================= navegación ================= */
+var spyRaf = 0, currentSec = null;
+function barH(){ return $('#bar').getBoundingClientRect().height; }
+function spy(force){
+  var secs = $$('.sec').filter(function(s){ return !s.hidden; });
+  if(!secs.length){ currentSec = null; $$('.tab').forEach(function(b){ b.removeAttribute('aria-current'); }); return; }
+  var limit = barH() + 24, cur = secs[0];
+  secs.forEach(function(s){ if(s.getBoundingClientRect().top <= limit) cur = s; });
+  var doc = document.documentElement;
+  if(window.innerHeight + window.scrollY >= doc.scrollHeight - 4 && $('#visit').getBoundingClientRect().top > window.innerHeight) cur = secs[secs.length - 1];
+  var id = cur.getAttribute('data-sec');
+  if(id === currentSec && !force) return;
+  currentSec = id;
+  $$('.tab').forEach(function(b){
+    var on = b.getAttribute('data-tab') === id;
+    if(on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    if(on){
+      var tabs = $('#tabs'), l = b.offsetLeft - tabs.offsetLeft, r = l + b.offsetWidth;
+      if(l < tabs.scrollLeft + 16 || r > tabs.scrollLeft + tabs.clientWidth - 16) tabs.scrollLeft = Math.max(0, l - 24);
+    }
+  });
+}
+function jumpTo(el){
+  el.scrollIntoView({block:'start', behavior:'auto'});
+}
+
+/* conservar posición al cambiar idioma o tamaño de letra */
+function keepPosition(fn){
+  var lim = barH(), anchor = null, off = 0;
+  var cands = $$('[data-key]').filter(function(e){ return e.offsetParent !== null; });
+  for(var i = 0; i < cands.length; i++){
+    var r = cands[i].getBoundingClientRect();
+    if(r.bottom > lim + 4){ anchor = cands[i].getAttribute('data-key'); off = r.top; break; }
+  }
+  var atTop = window.scrollY < 4;
+  fn();
+  if(atTop){ window.scrollTo(0, 0); return; }
+  if(anchor){
+    var el = $('[data-key="' + anchor + '"]');
+    if(el) window.scrollBy(0, el.getBoundingClientRect().top - off);
+  }
+}
+
+/* ================= eventos ================= */
+function setup(){
+  $('#menu').addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if(!b){
+      // tocar el espacio de abajo del platillo (o la palabra "Anotar") también lo anota
+      var foot = e.target.closest('.dish-foot');
+      if(foot) add(foot.closest('.dish').getAttribute('data-id'));
+      return;
+    }
+    if(b.id === 'seeAll'){ S.q = ''; $('#q').value = ''; applySearch(); $('#q').focus(); return; }
+    var row = b.closest('.dish'); if(!row) return;
+    var id = row.getAttribute('data-id');
+    if(b.classList.contains('dish-add')) add(id);
+    else if(b.classList.contains('minus')) removeOne(id);
+    else if(b.classList.contains('more')) openFicha(id, b);
+  });
+  $('#tabs').addEventListener('click', function(e){
+    var b = e.target.closest('.tab'); if(!b) return;
+    var sec = $('#sec-' + b.getAttribute('data-tab'));
+    if(!sec || sec.hidden) return;
+    jumpTo(sec);
+    currentSec = null;
+    $$('.tab').forEach(function(x){ if(x === b) x.setAttribute('aria-current','true'); else x.removeAttribute('aria-current'); });
+    currentSec = b.getAttribute('data-tab');
+    var hd = $('.sec-title', sec); hd.focus({preventScroll:true});
+  });
+  $('#today').addEventListener('click', function(e){
+    var b = e.target.closest('[data-goto]'); if(!b) return;
+    var id = b.getAttribute('data-goto');
+    if(S.q){ S.q = ''; $('#q').value = ''; applySearch(); }
+    var row = $('.dish[data-key="' + DISHES[id].sec + '-' + id + '"]');
+    if(row){ jumpTo(row); $('.dish-add', row).focus({preventScroll:true}); }
+  });
+  var qIn = $('#q');
+  qIn.addEventListener('input', function(){ S.q = qIn.value; applySearch(); });
+  qIn.addEventListener('keydown', function(e){ if(e.key === 'Escape' && qIn.value){ e.preventDefault(); S.q = ''; qIn.value = ''; applySearch(); } if(e.key === 'Enter'){ qIn.blur(); } });
+  $('#qClear').addEventListener('click', function(){ S.q = ''; qIn.value = ''; applySearch(); qIn.focus(); });
+
+  $('#langBtn').addEventListener('click', function(){
+    keepPosition(function(){ S.lang = S.lang === 'es' ? 'en' : 'es'; savePrefs(); renderAll(); });
+  });
+  $('#largeBtn').addEventListener('click', function(){
+    keepPosition(function(){
+      S.large = !S.large; savePrefs();
+      if(S.large) document.documentElement.setAttribute('data-large', ''); else document.documentElement.removeAttribute('data-large');
+      $('#largeBtn').setAttribute('aria-pressed', S.large ? 'true' : 'false');
+    });
+    measure();
+  });
+  $('#backBtn').addEventListener('click', function(){
+    if(history.length > 1) history.back(); else location.href = 'galeria.html';
+  });
+  $('#simDay').addEventListener('change', function(e){
+    var v = e.target.value; S.sim = v === '' ? null : Number(v);
+    keepPosition(function(){ renderToday(); renderMenu(); });
+    if(isOpen('ficha')) renderFicha(false);
+  });
+  $('#copyBtn').addEventListener('click', function(){
+    var st = $('#copyStatus');
+    function ok(){ st.textContent = t('copied'); }
+    function fallback(){
+      try{
+        var r = document.createRange(); r.selectNodeContents($('#addr'));
+        var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        if(document.execCommand && document.execCommand('copy')) ok(); else st.textContent = t('copyFail');
+      }catch(e){ st.textContent = t('copyFail'); }
+    }
+    if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ADDRESS).then(ok, fallback); else fallback();
+  });
+
+  $('#peekBtn').addEventListener('click', function(){ renderSheet(); openLayer('sheet', $('#peekBtn'), '#sheetTitle'); });
+  $('#scrim').addEventListener('click', closeTop);
+
+  LAYERS.forEach(function(id){
+    document.getElementById(id).addEventListener('click', function(e){
+      if(e.target.closest('[data-close]')){ closeTop(); }
+    });
+  });
+
+  $('#sheetBody').addEventListener('click', function(e){
+    var b = e.target.closest('[data-act]'); if(!b) return;
+    var act = b.getAttribute('data-act'), li = b.closest('[data-line]'), id = li && li.getAttribute('data-line');
+    if(act === 'inc') add(id);
+    else if(act === 'dec') removeOne(id);
+    else if(act === 'note'){ S.editing = id; renderSheet(); }
+    else if(act === 'save-note'){ saveNote(); }
+    else if(act === 'waiter'){ renderWaiter(); openLayer('waiter', b, '#waiterTitle'); }
+    else if(act === 'clear'){ S.confirmClear = true; renderSheet(); }
+    else if(act === 'clear-no'){ S.confirmClear = false; renderSheet(); }
+    else if(act === 'clear-yes'){
+      var ids = S.order.slice();
+      S.items = {}; S.order = []; S.confirmClear = false; S.editing = null; save();
+      ids.forEach(function(x){ updateDish(x, false); });
+      renderPeek(); renderSheet(); $('#sheetTitle').focus(); announce(t('cleared'));
+    }
+  });
+  $('#sheetBody').addEventListener('keydown', function(e){
+    if(e.target.id !== 'noteIn') return;
+    if(e.key === 'Enter'){ e.preventDefault(); saveNote(); }
+    if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); var id = S.editing; S.editing = null; renderSheet(); var b = $('[data-line="' + id + '"] [data-act="note"]'); if(b) b.focus(); }
+  });
+  $('#fichaBody').addEventListener('click', function(e){
+    var b = e.target.closest('[data-act]'); if(!b) return;
+    // anotar desde la ficha la cierra: regresas a la carta y ves los palitos en el platillo
+    if(b.getAttribute('data-act') === 'f-add'){ add(fichaId); closeTop(); }
+  });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && stack.length && !e.defaultPrevented){ e.preventDefault(); closeTop(); }
+  });
+  window.addEventListener('scroll', function(){
+    if(spyRaf) return;
+    spyRaf = requestAnimationFrame(function(){ spyRaf = 0; spy(false); });
+  }, {passive:true});
+  window.addEventListener('resize', measure);
+  window.addEventListener('storage', function(e){ if(e.key === KEY){ S.items = {}; S.order = []; load(); renderMenu(); renderPeek(); } });
+}
+function saveNote(){
+  var inp = $('#noteIn'), id = S.editing;
+  if(inp && id && S.items[id]){ S.items[id].note = inp.value.trim().slice(0, 80); save(); }
+  S.editing = null;
+  renderSheet();
+  var b = $('[data-line="' + id + '"] [data-act="note"]'); if(b) b.focus();
+}
+function measure(){
+  var r = document.documentElement.style;
+  r.setProperty('--bar-h', barH() + 'px');
+  r.setProperty('--peek-h', $('#peek').getBoundingClientRect().height + 'px');
+}
+function renderAll(){
+  renderStatic(); renderToday(); renderTabs(); renderMenu(); renderPeek();
+  if(isOpen('sheet')) renderSheet();
+  if(isOpen('ficha')) renderFicha(false);
+  if(isOpen('waiter')) renderWaiter();
+  measure();
+}
+
+load();
+if(S.large) document.documentElement.setAttribute('data-large', '');
+setup();
+renderAll();
+if(window.ResizeObserver){ new ResizeObserver(measure).observe($('#peek')); new ResizeObserver(measure).observe($('#bar')); }
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ measure(); spy(true); });
+})();
+</script>
+</body>
+</html>
