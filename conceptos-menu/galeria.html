@@ -1,0 +1,102 @@
+<title>Menús Conchal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Jost:wght@500;700;800&display=swap">
+<style>
+/* Layout: una sola fila de tres teléfonos que se apila en móvil; cada concepto es una columna con captura, idea, gesto y botón para abrirlo. */
+:root{
+  --bg:#F7E4DF; --fg:#1B2538; --muted:#5E4038; --surface:#FFFFFF; --line:rgba(27,37,56,.16);
+  --btn:#1B2538; --btn-fg:#FFF7F2; --focus:#1B2538; --frame:#1B2538;
+  --display:"Jost","Avenir Next","Futura",system-ui,sans-serif;
+  --body:"Figtree","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141B2B; --fg:#FFF7F2; --muted:#C3C9D6; --surface:#1E2740; --line:rgba(255,247,242,.18);
+    --btn:#E8B3A8; --btn-fg:#141B2B; --focus:#F2C14E; --frame:#0B101C; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141B2B; --fg:#FFF7F2; --muted:#C3C9D6; --surface:#1E2740; --line:rgba(255,247,242,.18);
+  --btn:#E8B3A8; --btn-fg:#141B2B; --focus:#F2C14E; --frame:#0B101C; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px;line-height:1.55;margin:0}
+.wrap{max-width:1140px;margin:0 auto;padding-block:44px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:40px}
+header{display:flex;flex-direction:column;gap:12px;max-width:62ch}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(2rem,6vw,3.2rem);line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-family:var(--display);font-weight:800;font-size:1.7rem;line-height:1.1;margin:0}
+p{margin:0}
+.lead{font-size:1.1rem}
+.muted{color:var(--muted)}
+.small{font-size:15px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,232px),1fr));gap:36px 28px;align-items:start}
+.new{display:inline-block;font-family:var(--body);font-weight:700;font-size:13px;background:var(--btn);color:var(--btn-fg);padding:2px 10px;border-radius:99px;vertical-align:.3em;margin-left:6px}
+.c{display:flex;flex-direction:column;gap:14px;min-width:0}
+.shot{display:block;border:9px solid var(--frame);border-radius:34px;overflow:hidden;aspect-ratio:375/812;max-width:300px;width:100%;background:var(--surface)}
+.shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.c dl{margin:0;display:grid;gap:8px}
+.c dt{font-weight:700;font-size:15px}
+.c dd{margin:0;font-size:15.5px}
+.open{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:99px;background:var(--btn);color:var(--btn-fg);font-family:var(--display);font-weight:700;font-size:16px;text-decoration:none;align-self:flex-start}
+a:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:12px}
+.note{border-top:1px solid var(--line);padding-top:18px;display:flex;flex-direction:column;gap:8px;max-width:70ch}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Cuatro formas de abrir la carta de Conchal</h1>
+    <p class="lead">Comanda es la más clara y la más completa: está pensada para que nadie se agobie. Las otras tres apuestan por un gesto llamativo. Ábrelas en el teléfono: agrega platillos, cambia a inglés y toca «Enseñar al mesero».</p>
+    <p class="small muted">Son prototipos para elegir dirección. Los precios dicen $000 porque aún no tenemos la carta, y las imágenes son ilustraciones en lugar de fotos.</p>
+  </header>
+
+  <div class="row">
+    <article class="c">
+      <a class="shot" href="comanda.html" aria-label="Abrir Comanda"><img src="img/comanda.jpg" alt="Comanda: carta en una sola columna con letra grande, franja con horario, pago y la promo del día, y abajo la hoja de Tu comanda" width="375" height="812"></a>
+      <h2>Comanda <span class="new">Nueva</span></h2>
+      <dl>
+        <dt>La idea</dt><dd>Se lee como una carta impresa bien hecha y lo que pides se anota como en la libreta del mesero, con palitos. Una columna, letra grande, nada que aprender.</dd>
+        <dt>Cómo se usa</dt><dd>Tocas «Anotar» en el platillo y aparece el palito; «−» quita. Abajo asoma tu comanda con el total; al abrirla, «Enseñar al mesero» o «Pedir para recoger por WhatsApp».</dd>
+        <dt>Qué trae funcionando</dt><dd>Buscador, secciones, «Letra grande», español e inglés, modo oscuro, notas por platillo, promo del día y la comanda guardada aunque recargues. Se probó con cinco personas típicas, de una señora sin lentes a un turista que no lee español.</dd>
+      </dl>
+      <a class="open" href="comanda.html">Abrir Comanda</a>
+    </article>
+
+    <article class="c">
+      <a class="shot" href="marea.html" aria-label="Abrir Marea"><img src="img/marea.jpg" alt="Portada de Marea: el logo de Conchal se hunde en agua rosa y a la derecha un profundímetro marca las zonas de la carta" width="375" height="812"></a>
+      <h2>Marea</h2>
+      <dl>
+        <dt>La idea</dt><dd>Hacer scroll es echarse un clavado: el agua pasa del rosa del salón al azul marino y la carta se ordena por profundidad, de las bebidas en la superficie a las burgers «mar adentro».</dd>
+        <dt>Cómo se usa</dt><dd>Bajas con el dedo o tocas la sonda de la derecha para saltar de zona. «Pescar» manda el platillo a la boya, que es tu lista.</dd>
+        <dt>Lo que hay que cuidar</dt><dd>El agua animada es la parte más pesada de las tres; hay que probarla en teléfonos de gama baja.</dd>
+      </dl>
+      <a class="open" href="marea.html">Abrir Marea</a>
+    </article>
+
+    <article class="c">
+      <a class="shot" href="loteria.html" aria-label="Abrir Lotería"><img src="img/loteria.jpg" alt="Lotería: carta ilustrada de Las Alitas con sello 2×1 y abajo una tabla de lotería de doce casillas que es la lista del pedido" width="375" height="812"></a>
+      <h2>Lotería</h2>
+      <dl>
+        <dt>La idea</dt><dd>Cada platillo es una carta de lotería propia de Conchal, con número, ilustración y su verso de gritón. Tu pedido es tu tabla: se va llenando con frijolitos.</dd>
+        <dt>Cómo se usa</dt><dd>Deslizas el mazo, volteas la carta para ver qué es y al agregarla vuela a su casilla. También puedes ver todas en cuadrícula.</dd>
+        <dt>Lo que hay que cuidar</dt><dd>Las doce cartas son ilustraciones: si la carta real crece a 60 platillos, hace falta ilustrador o fotos con marco de carta.</dd>
+      </dl>
+      <a class="open" href="loteria.html">Abrir Lotería</a>
+    </article>
+
+    <article class="c">
+      <a class="shot" href="concha.html" aria-label="Abrir Concha"><img src="img/concha.jpg" alt="Concha: el Taco gobernador enorme con su nombre en arco y abajo una rueda en forma de concha con un platillo en cada costilla" width="375" height="812"></a>
+      <h2>Concha</h2>
+      <dl>
+        <dt>La idea</dt><dd>La concha del logo se vuelve una rueda bajo el pulgar. Cada costilla es un platillo y arriba aparece enorme, con su nombre en arco como el logo.</dd>
+        <dt>Cómo se usa</dt><dd>Giras la concha con una mano, cambias de categoría en el borde y tocas el centro para guardar el platillo como una perla. Hay una vista de la carta en texto para quien no quiera girar.</dd>
+        <dt>Lo que hay que cuidar</dt><dd>Girar funciona bien con pocos platillos por categoría; con muchos, la rueda se vuelve lenta y conviene partir categorías.</dd>
+      </dl>
+      <a class="open" href="concha.html">Abrir Concha</a>
+    </article>
+  </div>
+
+  <div class="note">
+    <p><b>Lo que no cambia, elijas la que elijas:</b> precio a la vista sin abrir nada, español e inglés con un toque, lista para enseñar al mesero con la mesa incluida, promo del día automática y avisos legales.</p>
+    <p class="small muted">Se pueden mezclar. Por ejemplo, Comanda como base y la concha que se abre o los versos de Lotería como un solo detalle de marca.</p>
+  </div>
+</div>

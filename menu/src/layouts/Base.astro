@@ -1,0 +1,84 @@
+---
+import '../styles/global.css';
+import atkinson400 from '../fuentes/atkinson-400.woff2?url';
+import atkinson400i from '../fuentes/atkinson-400-italic.woff2?url';
+import atkinson700 from '../fuentes/atkinson-700.woff2?url';
+import jost from '../fuentes/jost-600-700.woff2?url';
+import caveat600 from '../fuentes/caveat-600.woff2?url';
+import caveat700 from '../fuentes/caveat-700.woff2?url';
+import { CARACTERES_MANO, unicodeRange } from '../fuentes/conjunto.ts';
+import { negocio, textos } from '../data/index.ts';
+import { datosEstructurados } from '../data/seo.ts';
+
+const url = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+
+// Fuentes recortadas por scripts/fuentes.ts: solo los caracteres de la carta y solo los pesos que se usan.
+// `inicial`: la usa lo que se ve al abrir la carta; se precarga y cuenta en el presupuesto de la primera carga
+// (npm run size). Las demás (cursiva de la ficha, Caveat gruesa de la comanda) se bajan cuando se necesitan.
+const TEXTO = unicodeRange();
+const MANO = unicodeRange(CARACTERES_MANO);
+const caras: { familia: string; peso: string; estilo: string; src: string; rango: string; inicial: boolean }[] = [
+  { familia: 'Atkinson Hyperlegible', peso: '400', estilo: 'normal', src: atkinson400, rango: TEXTO, inicial: true },
+  { familia: 'Atkinson Hyperlegible', peso: '700', estilo: 'normal', src: atkinson700, rango: TEXTO, inicial: true },
+  { familia: 'Atkinson Hyperlegible', peso: '400', estilo: 'italic', src: atkinson400i, rango: TEXTO, inicial: false },
+  { familia: 'Jost', peso: '600 700', estilo: 'normal', src: jost, rango: TEXTO, inicial: true },
+  { familia: 'Caveat', peso: '600', estilo: 'normal', src: caveat600, rango: MANO, inicial: true },
+  { familia: 'Caveat', peso: '700', estilo: 'normal', src: caveat700, rango: MANO, inicial: false },
+];
+const fuentes = caras
+  .map((c) => `@font-face{font-family:"${c.familia}";font-style:${c.estilo};font-weight:${c.peso};font-display:swap;src:url(${c.src}) format("woff2");unicode-range:${c.rango}}`)
+  .join('');
+const precargas = caras.filter((c) => c.inicial).map((c) => c.src);
+const jsonLd = JSON.stringify(datosEstructurados(url)).replace(/</g, '\\u003c');
+const zona = negocio.zonaHoraria;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F6DCD5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1E2740" media="(prefers-color-scheme: dark)" />
+    <title>{textos.es.metaTitle}</title>
+    <meta name="description" content={textos.es.metaDesc} />
+    {url && <link rel="canonical" href={url} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {precargas.map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+    <meta property="og:type" content="restaurant" />
+    <meta property="og:site_name" content={negocio.nombre} />
+    <meta property="og:title" content={textos.es.metaTitle} />
+    <meta property="og:description" content={textos.es.metaDesc} />
+    <meta property="og:locale" content="es_MX" />
+    <meta property="og:locale:alternate" content="en_US" />
+    {url && <meta property="og:url" content={url} />}
+    <meta name="twitter:card" content="summary" />
+    <Fragment set:html={`<style>${fuentes}</style>`} />
+    <script type="application/ld+json" set:html={jsonLd} />
+    <!-- Antes de pintar: idioma (guardado o del teléfono), "Letra grande" y día de la promo en Hermosillo.
+         El cálculo del día es el mismo de src/scripts/logica/promo.ts. -->
+    <script is:inline define:vars={{ zona }}>
+      var d = document.documentElement, p = null, l = '';
+      try { p = JSON.parse(localStorage.getItem('conchal-prefs-v1') || 'null'); } catch (e) {}
+      if (p && (p.lang === 'es' || p.lang === 'en')) l = p.lang;
+      if (!l) {
+        var ls = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+        for (var i = 0; i < ls.length; i++) { var c = String(ls[i]).slice(0, 2).toLowerCase(); if (c === 'es' || c === 'en') { l = c; break; } }
+      }
+      d.lang = l || 'es';
+      if (p && p.large) d.setAttribute('data-large', '');
+      var f = '';
+      try { f = (new URLSearchParams(location.search).get('dia') || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); } catch (e) {}
+      var n = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'].indexOf(f);
+      if (n < 0) n = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].indexOf(f);
+      if (n < 0) {
+        try { n = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { timeZone: zona, weekday: 'short' }).format(new Date())); } catch (e) { n = -1; }
+        if (n < 0) n = new Date().getDay();
+      }
+      d.setAttribute('data-dia', String(n));
+    </script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

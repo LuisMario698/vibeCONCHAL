@@ -1,0 +1,75 @@
+---
+/** "Para tu visita": horario, pago (si se sabe), ubicación, teléfono, WiFi (si se sabe) y redes. */
+import T from './T.astro';
+import Pie from './Pie.astro';
+import { negocio, textos } from '../data/index.ts';
+import { formatoHora, gruposHorario, textoGrupoDias, type Idioma } from '../scripts/logica/tiempo.ts';
+
+const d = negocio.direccion;
+const direccion = `${d.calle}, ${d.colonia}, ${d.codigoPostal} ${d.ciudad}, ${d.estado}`;
+const grupos = gruposHorario(negocio.horario);
+const linea = (g: (typeof grupos)[number], l: Idioma) =>
+  `${textoGrupoDias(g, l)}: ${g.horas ? textos[l].hoursRange.replace('{a}', formatoHora(g.horas.abre, l)).replace('{c}', formatoHora(g.horas.cierra, l)) : textos[l].closedDay}`;
+const { instagram, facebook } = negocio.redes;
+---
+<footer class="visit" id="visit">
+  <h2><T k="visitTitle" /></h2>
+  <dl>
+    <div>
+      <dt><T k="hoursT" /></dt>
+      <dd><ul class="hours">{grupos.map((g) => <li><T b={{ es: linea(g, 'es'), en: linea(g, 'en') }} /></li>)}</ul></dd>
+    </div>
+    {negocio.pagos && (
+      <div><dt><T k="payT" /></dt><dd><T b={negocio.pagos} /></dd></div>
+    )}
+    <div>
+      <dt><T k="whereT" /></dt>
+      <dd>
+        <span class="sel" id="addr">{direccion}</span>
+        <div class="copy-row"><button class="btn-mini" type="button" data-copiar="addr"><T k="copyAddr" /></button><span class="copy-status" aria-live="polite"></span></div>
+      </dd>
+    </div>
+    <div>
+      <dt><T k="phoneT" /></dt>
+      <dd>
+        <span class="sel tel" id="tel">{negocio.telefono}</span>
+        <div class="copy-row"><button class="btn-mini" type="button" data-copiar="tel"><T k="copyPhone" /></button><span class="copy-status" aria-live="polite"></span></div>
+      </dd>
+    </div>
+    {negocio.wifi && (
+      <div>
+        <dt><T k="wifiT" /></dt>
+        <dd>
+          <T k="wifiNet" /> <span class="sel">{negocio.wifi.red}</span>
+          {negocio.wifi.clave && <><br /><T k="wifiPass" /> <span class="sel">{negocio.wifi.clave}</span></>}
+        </dd>
+      </div>
+    )}
+    {(instagram || facebook) && (
+      <div>
+        <dt><T k="socialT" /></dt>
+        <dd class="social">
+          {instagram && <a href={`https://www.instagram.com/${instagram}/`} rel="noopener" target="_blank">Instagram @{instagram}</a>}
+          {facebook && <a href={`https://www.facebook.com/${facebook}`} rel="noopener" target="_blank">Facebook /{facebook}</a>}
+        </dd>
+      </div>
+    )}
+  </dl>
+  <Pie />
+</footer>
+
+<style>
+  .visit { padding: 2.1rem var(--gutter-r) calc(var(--peek-h) + 2.5rem) var(--gutter); background: var(--band); }
+  h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; line-height: 1.1; padding-bottom: .4rem; border-bottom: 2px solid var(--ink); }
+  dl { margin: 0; display: grid; }
+  dl > div { padding: .8rem 0; border-bottom: 1.5px solid var(--line); }
+  dt { font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; }
+  dd { margin: .1rem 0 0; }
+  .hours { list-style: none; margin: 0; padding: 0; }
+  .sel { user-select: text; -webkit-user-select: text; }
+  .tel { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .copy-row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-top: .4rem; }
+  .copy-status { color: var(--ok-text); font-weight: 700; font-size: .95rem; }
+  .social { display: flex; flex-direction: column; align-items: flex-start; }
+  .social a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+</style>

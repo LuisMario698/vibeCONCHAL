@@ -1,0 +1,18 @@
+---
+/**
+ * Texto en los dos idiomas. Se imprimen ambos y el CSS muestra el activo
+ * (html[lang]), así el cambio de idioma es instantáneo y funciona sin conexión.
+ * Usa `k` para un texto de menu.json → textos, o `b` para un par { es, en }.
+ */
+import { textos } from '../data/index.ts';
+import type { Bilingue, ClaveTexto } from '../data/esquema.ts';
+
+interface Props {
+  k?: ClaveTexto;
+  b?: Bilingue;
+}
+const { k, b } = Astro.props;
+const es = k ? textos.es[k] : (b?.es ?? '');
+const en = k ? textos.en[k] : (b?.en ?? '');
+---
+{es === en ? es : <><span data-l="es" lang="es">{es}</span><span data-l="en" lang="en">{en}</span></>}

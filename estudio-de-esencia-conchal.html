@@ -1,0 +1,503 @@
+<title>Esencia Conchal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&family=Parisienne&display=swap">
+<style>
+/* Layout: ficha larga de una columna de lectura con índice fijo a la izquierda en escritorio;
+   el color de la página ES la paleta propuesta para Conchal (concha, marea, rosa, aguachile, margarita). */
+:root{
+  --bg:#FFF7F2; --surface:#F6E3DC; --card:#FFFFFF; --fg:#1B2538; --muted:#6B493F;
+  --rosa:#E8B3A8; --accent:#B8380A; --cta:#C2410C; --cta-fg:#FFFFFF; --marg:#F2C14E; --marg-fg:#1B2538;
+  --ok:#2F6B4F; --line:rgba(27,37,56,.16); --shadow:0 1px 0 rgba(27,37,56,.06);
+  --display:"Montserrat","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --body:"Figtree","Segoe UI",system-ui,-apple-system,sans-serif;
+  --script:"Parisienne","Snell Roundhand","Brush Script MT",cursive;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141B2B; --surface:#1E2740; --card:#1E2740; --fg:#FFF7F2; --muted:#B9C0CF;
+    --rosa:#E8B3A8; --accent:#FF8A5C; --cta:#C2410C; --cta-fg:#FFFFFF; --marg:#F2C14E; --marg-fg:#141B2B;
+    --ok:#7FD1A8; --line:rgba(255,247,242,.18); --shadow:none; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141B2B; --surface:#1E2740; --card:#1E2740; --fg:#FFF7F2; --muted:#B9C0CF;
+  --rosa:#E8B3A8; --accent:#FF8A5C; --cta:#C2410C; --cta-fg:#FFFFFF; --marg:#F2C14E; --marg-fg:#141B2B;
+  --ok:#7FD1A8; --line:rgba(255,247,242,.18); --shadow:none; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px;line-height:1.6;margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:40px}
+@media (min-width:1000px){.wrap{grid-template-columns:200px minmax(0,1fr);gap:56px}}
+nav.idx{display:none}
+@media (min-width:1000px){nav.idx{display:block;position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;font-size:14px}}
+nav.idx ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;counter-reset:n}
+nav.idx li{counter-increment:n}
+nav.idx a{color:var(--muted);text-decoration:none;display:flex;gap:10px}
+nav.idx a::before{content:counter(n);font-variant-numeric:tabular-nums;min-width:1.4em;color:var(--accent);font-weight:700}
+nav.idx a:hover,nav.idx a:focus-visible{color:var(--fg)}
+nav.idx .mark{font-family:var(--display);font-weight:800;letter-spacing:.14em;font-size:13px;margin-bottom:16px;color:var(--fg)}
+main{min-width:0;display:flex;flex-direction:column;gap:64px}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--marg);outline-offset:3px;border-radius:6px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(2.2rem,6vw,3.6rem);font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(1.45rem,3.2vw,1.9rem);font-weight:700}
+h3{font-size:1.05rem;font-weight:700}
+p{margin:0;max-width:66ch}
+ul{margin:0;padding-left:1.15em;max-width:66ch;display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-family:var(--display);font-weight:700;font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.sec{display:flex;flex-direction:column;gap:18px;scroll-margin-top:24px}
+.sec > header{display:flex;flex-direction:column;gap:6px;border-top:2px solid var(--fg);padding-top:14px}
+.num{font-family:var(--display);font-weight:800;font-size:13px;letter-spacing:.14em;color:var(--accent)}
+.pc{display:inline-block;font-size:.72em;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--marg);color:var(--marg-fg);padding:1px 7px;border-radius:99px;vertical-align:.12em;white-space:nowrap}
+.muted{color:var(--muted)}
+.small{font-size:14.5px}
+/* hero */
+.hero{display:flex;flex-direction:column;gap:20px}
+.hero .lead{font-size:1.18rem;line-height:1.5}
+.hero .sub{font-family:var(--display);font-weight:600;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-block:1px solid var(--line)}
+.stat{padding:16px 16px 16px 0;display:flex;flex-direction:column;gap:2px}
+.stat b{font-family:var(--display);font-size:1.7rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-size:13.5px;color:var(--muted)}
+.three{display:grid;gap:14px;counter-reset:l;padding:0;margin:0;list-style:none;max-width:none}
+.three li{counter-increment:l;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:baseline;font-size:1.08rem}
+.three li::before{content:counter(l);font-family:var(--display);font-weight:800;color:var(--accent)}
+/* generic grids */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.box{background:var(--surface);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.box p,.box ul{max-width:none;font-size:15.5px}
+.note{border-left:3px solid var(--cta);padding:4px 0 4px 16px;display:flex;flex-direction:column;gap:6px}
+/* timeline */
+.tl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0;max-width:none}
+.tl li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.tl time{font-family:var(--display);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+@media (max-width:520px){.tl li{grid-template-columns:1fr;gap:2px}}
+/* tables */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;min-width:560px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--display);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* rating bars */
+.bars{display:grid;gap:8px;max-width:560px}
+.bar{display:grid;grid-template-columns:34px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.bar i{display:block;height:14px;border-radius:3px;background:var(--fg)}
+.bar.low i{background:var(--cta)}
+.bar .track{background:var(--surface);border-radius:3px}
+/* palette */
+.pal{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.sw{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;min-width:0}
+.sw .chip{height:92px;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;font-family:var(--display);font-weight:700}
+.sw .chip small{font-family:var(--body);font-weight:600;font-size:12.5px;letter-spacing:.02em}
+.sw .info{padding:12px 14px 14px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.sw .info b{font-family:var(--display);font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.c1{background:#FFF7F2;color:#1B2538}.c2{background:#1B2538;color:#FFF7F2}.c3{background:#E8B3A8;color:#1B2538}
+.c4{background:#C2410C;color:#FFFFFF}.c5{background:#F2C14E;color:#1B2538}.c6{background:#2F6B4F;color:#FFFFFF}
+.samples{display:flex;flex-wrap:wrap;gap:8px}
+.samples span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-variant-numeric:tabular-nums;background:var(--surface);padding:4px 10px 4px 4px;border-radius:99px}
+.samples i{width:18px;height:18px;border-radius:50%;display:block;border:1px solid var(--line)}
+/* type specimen */
+.spec{display:flex;flex-direction:column;gap:14px}
+.spec .row{display:grid;grid-template-columns:130px minmax(0,1fr);gap:16px;align-items:baseline;padding-bottom:14px;border-bottom:1px solid var(--line)}
+@media (max-width:560px){.spec .row{grid-template-columns:1fr;gap:4px}}
+.spec .t1{font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,5vw,2.4rem);letter-spacing:.06em;text-transform:uppercase;line-height:1.1}
+.spec .t2{font-family:var(--body);font-size:1.05rem}
+.spec .t3{font-family:var(--script);font-size:clamp(2rem,6vw,2.8rem);line-height:1;color:var(--accent)}
+/* motion demos */
+.demos{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.demo{background:var(--surface);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.stage{height:120px;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--bg);border-radius:10px;position:relative;overflow:hidden}
+.demo p{font-size:14.5px;max-width:none}
+.btn{font-family:var(--display);font-weight:700;font-size:14px;border:0;border-radius:99px;padding:11px 18px;background:var(--cta);color:var(--cta-fg);cursor:pointer;position:relative;overflow:hidden}
+.btn.ghost{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 2px var(--fg)}
+/* demo 1: 2x1 */
+.glass{width:44px;height:60px;transition:transform .42s cubic-bezier(.34,1.56,.64,1),opacity .2s ease-out}
+.glass.b{position:absolute;opacity:0;transform:translateX(0) scale(.8)}
+.two .glass.a{transform:translateX(-26px) rotate(-6deg)}
+.two .glass.b{opacity:1;transform:translateX(26px) rotate(6deg) scale(1)}
+.tag2{position:absolute;top:10px;right:12px;font-family:var(--display);font-weight:800;font-size:15px;background:var(--marg);color:var(--marg-fg);padding:2px 10px;border-radius:99px;transform:scale(0);transition:transform .3s cubic-bezier(.34,1.56,.64,1) .15s}
+.two .tag2{transform:scale(1)}
+/* demo 2: add ripple */
+.btn .rip{position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.45);transform:translate(-50%,-50%) scale(0);pointer-events:none}
+.btn.go .rip{animation:rip .55s ease-out}
+@keyframes rip{to{transform:translate(-50%,-50%) scale(26);opacity:0}}
+.cart{font-family:var(--display);font-weight:800;min-width:38px;height:38px;border-radius:50%;background:var(--fg);color:var(--bg);display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.cart.pop{animation:pop .38s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.28) translateY(-4px)}100%{transform:scale(1)}}
+/* demo 3: shell */
+.shell{position:relative;width:120px;height:80px;cursor:pointer;background:none;border:0;padding:0}
+.shell .top,.shell .bot{position:absolute;left:0;width:120px;height:40px;background:var(--fg)}
+.shell .top{top:0;border-radius:60px 60px 6px 6px;transform-origin:8% 100%;transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.shell .bot{bottom:0;border-radius:6px 6px 60px 60px}
+.shell .pearl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.4);opacity:0;font-family:var(--display);font-weight:800;font-size:12px;letter-spacing:.08em;color:var(--marg-fg);background:var(--marg);padding:4px 10px;border-radius:99px;white-space:nowrap;transition:transform .35s cubic-bezier(.34,1.56,.64,1) .12s,opacity .2s ease-out .12s;z-index:2}
+.shell.open .top{transform:rotate(-34deg)}
+.shell.open .pearl{opacity:1;transform:translate(-50%,-120%) scale(1)}
+@media (prefers-reduced-motion:reduce){.glass,.tag2,.shell .top,.shell .pearl{transition:opacity .15s linear}.btn.go .rip,.cart.pop{animation:none}}
+/* voice */
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.pair div{padding:16px 18px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.pair div + div{background:var(--surface)}
+.pair b{font-family:var(--display);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.pair q{quotes:none;font-size:1.08rem;line-height:1.45}
+blockquote{margin:0;padding:14px 18px;background:var(--surface);border-radius:14px;font-size:1.05rem;max-width:66ch}
+blockquote cite{display:block;font-style:normal;font-size:13.5px;color:var(--muted);margin-top:6px}
+/* directions */
+.dir{border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.dir p{max-width:none;font-size:15.5px}
+.dir .k{font-family:var(--display);font-weight:800;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.dA{background:#E8B3A8;color:#1B2538}.dB{background:#141B2B;color:#FFF7F2;box-shadow:inset 0 0 0 1px rgba(255,247,242,.2)}.dC{background:#FFF7F2;color:#1B2538;box-shadow:inset 0 0 0 2px #1B2538}
+.dir .mini{display:flex;gap:6px;margin-top:4px}
+.dir .mini i{width:26px;height:26px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.prio{display:flex;flex-direction:column;gap:0;list-style:none;padding:0;margin:0;max-width:none;counter-reset:p}
+.prio li{counter-increment:p;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.prio li::before{content:counter(p);font-family:var(--display);font-weight:800;font-size:1.3rem;color:var(--accent);line-height:1.2}
+.prio p{max-width:70ch;font-size:15.5px}
+.q{columns:2 280px;column-gap:32px;padding-left:1.15em;display:block;max-width:none}
+.q li{break-inside:avoid;margin-bottom:8px}
+.src{font-size:14px;columns:2 280px;column-gap:32px;display:block;max-width:none}
+.src li{break-inside:avoid;margin-bottom:6px;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);padding-top:16px;font-size:13.5px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+<nav class="idx" aria-label="Índice">
+  <div class="mark">CONCHAL</div>
+  <ol>
+    <li><a href="#resumen">Resumen</a></li>
+    <li><a href="#historia">Historia y filosofía</a></li>
+    <li><a href="#producto">Producto y oferta</a></li>
+    <li><a href="#publico">Público</a></li>
+    <li><a href="#visual">Identidad visual</a></li>
+    <li><a href="#movimiento">Movimiento</a></li>
+    <li><a href="#voz">Tono de voz</a></li>
+    <li><a href="#competencia">Competencia local</a></li>
+    <li><a href="#oportunidades">Oportunidades ViBE</a></li>
+    <li><a href="#demo">Ideas para la demo</a></li>
+    <li><a href="#pendientes">Pendientes</a></li>
+  </ol>
+</nav>
+
+<main>
+<section class="hero">
+  <div class="eyebrow">Estudio de esencia · ViBE · 21 de noviembre de 2026</div>
+  <h1>Conchal Sea Food &amp; Drinks</h1>
+  <div class="sub">Marisquería y bar familiar · Blvd. Benito Juárez s/n, Centro, Puerto Peñasco (Rocky Point), Sonora</div>
+  <p class="lead">De palapa de mariscos a bar familiar renovado: comida de mar, sushi, hamburguesas y margaritas en un salón rosa con gabinetes de piel y pantallas para el partido. Tiene clientela, reseñas y fotos buenas, pero ningún sitio propio: su botón de «sitio web» en Google abre Instagram.</p>
+  <div class="stats">
+    <div class="stat"><b>4.1 ★</b><span>Google Maps · 541 reseñas</span></div>
+    <div class="stat"><b>90 %</b><span>lo recomienda en Facebook · 320 opiniones</span></div>
+    <div class="stat"><b>4 mil</b><span>seguidores en Facebook</span></div>
+    <div class="stat"><b>1,373</b><span>seguidores en Instagram</span></div>
+    <div class="stat"><b>2014</b><span>año de su página de Facebook</span></div>
+  </div>
+</section>
+
+<section class="sec" id="resumen">
+  <header><span class="num">01</span><h2>Resumen en 3 líneas</h2></header>
+  <ol class="three">
+    <li>Marisquería con más de una década en el bulevar principal de Peñasco que se renovó: dejó de ser palapa y hoy se presenta como «bar familiar» con deportes, sushi y coctelería.</li>
+    <li>Lo que la gente recuerda son los tacos gobernador, las tostadas de atún y pulpo, los rollos grandes y las margaritas; lo que critica es el precio y que algunos platos salen disparejos.</li>
+    <li>Su diferencia frente a la zona turística: sabe a lugar de locales, limpio y bonito, donde igual caben una familia con niños, un grupo viendo el partido y turistas de Arizona.</li>
+  </ol>
+</section>
+
+<section class="sec" id="historia">
+  <header><span class="num">02</span><h2>Historia y filosofía</h2></header>
+  <p>No hay una historia oficial publicada. Lo que sigue se arma con fechas verificables y con lo que cuentan los clientes; el origen exacto hay que pedírselo al dueño.</p>
+  <ol class="tl">
+    <li><time>c. 2010–2012</time><div>Posible apertura. El directorio Casago habla de «14 años» de trayectoria, sin fecha de publicación. <span class="pc">por confirmar</span></div></li>
+    <li><time>23 ago 2014</time><div>Se crea la página de Facebook. Su dirección sigue siendo <em>mariscoselconchalmx</em>, el nombre original: <strong>Mariscos El Conchal</strong>.</div></li>
+    <li><time>Etapa palapa</time><div>Marisquería tradicional: tostadas de sierra y cochito, tacos de marlín, campechanas, caldo siete mares, manos de cangrejo, micheladas. Un cliente frecuente la recuerda «cuando era solo una palapa».</div></li>
+    <li><time>c. 2023–2024</time><div>Remodelación y cambio de nombre a <strong>Conchal Sea Food &amp; Drinks</strong>. En diciembre de 2024 un Local Guide escribe que «ahora parece un sports bar de categoría», muy limpio y con asientos cómodos. El dueño responde por esas fechas que están actualizando el menú. <span class="pc">fecha exacta por confirmar</span></div></li>
+    <li><time>Jul 2026 →</time><div>Las publicaciones visibles de Instagram empiezan en julio de 2026 con fotografía cuidada y textos con humor: parece un relanzamiento de redes o un nuevo encargado de contenido. <span class="pc">por confirmar</span></div></li>
+  </ol>
+  <div class="grid2">
+    <div class="box"><h3>Qué transmiten</h3><ul>
+      <li><strong>Familia primero.</strong> Se definen como «bar familiar»; en Halloween regalan dulces a los niños disfrazados.</li>
+      <li><strong>Equipo visible.</strong> Meseros y bartender salen en el contenido, maquillados de catrines o bromeando. El personal es parte de la marca.</li>
+      <li><strong>Tradición con ganas de fiesta.</strong> Día de Muertos, jueves de margaritas, lunes de alitas, el partido en pantalla.</li>
+    </ul></div>
+    <div class="box"><h3>Por qué importa para el diseño</h3>
+      <p>El producto digital no debe sentirse ni «mariscos de carreta» ni «restaurante fino». La renovación ya decidió el punto medio: cómodo, limpio, bonito, sin pretensión. Eso justifica una interfaz clara y cálida, con humor en los textos y fotos como protagonistas.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="producto">
+  <header><span class="num">03</span><h2>Producto estrella y oferta</h2></header>
+  <p>El menú completo con precios no está publicado en ningún lado. La tabla sale de lo que mencionan las reseñas de Google (el número es cuántas reseñas contienen la palabra) y de lo que ellos publican.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Producto</th><th>Evidencia</th><th>Lectura</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Tacos gobernador</strong></td><td class="n">«tacos» 27 · «gobernador» 9</td><td>El más recomendado. Conchal mismo reposteó una reseña en inglés que los elogia. Candidato a foto principal.</td></tr>
+      <tr><td><strong>Tostadas</strong> (atún, pulpo, sierra)</td><td class="n">«tuna tostada» 11 · «tostadas» 7</td><td>Herencia de la etapa palapa. La de sierra tiene una queja por venir muy desmenuzada.</td></tr>
+      <tr><td><strong>Ceviche y aguachile</strong></td><td class="n">12 · 5</td><td>Lo fresco. El aguachile rojo ya protagoniza un reel propio.</td></tr>
+      <tr><td><strong>Camarones</strong> (ajillo, burrito)</td><td class="n">9</td><td>El burrito de camarón «bien relleno y bien asado» según un cliente de 2024.</td></tr>
+      <tr><td><strong>Sushi</strong></td><td>Reseñas y Facebook</td><td>«Rollos grandes». Venden <strong>charolas de sushi para reuniones y eventos</strong> (post del 17 nov 2026). Un avocado roll recibió crítica por la salsa.</td></tr>
+      <tr><td><strong>Hamburguesas</strong> (salmón, camarón, smash)</td><td class="n">5</td><td>La oferta «para el que no quiere mariscos». La de salmón sale en el resumen de Google.</td></tr>
+      <tr><td><strong>Alitas</strong></td><td>Instagram</td><td>Lunes 2×1.</td></tr>
+      <tr><td><strong>Margaritas y micheladas</strong></td><td>Instagram y reseñas</td><td>Jueves 2×1 en margaritas. Hasta la reseña más dura dice «la michelada muy rica».</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid3">
+    <div class="box"><h3>Promos recurrentes</h3><ul><li>Lunes: alitas 2×1</li><li>Jueves: margaritas 2×1</li><li>Fechas: 15 % Día del Médico, dulces en Halloween</li></ul></div>
+    <div class="box"><h3>Precio</h3><p>Facebook lo marca «$$». En Google un comensal reporta $300–400 MXN por persona y otro más de $1,000. La queja de «caro» aparece desde antes de la renovación.</p></div>
+    <div class="box"><h3>Servicio</h3><p>Consumo en el lugar, terraza y <strong>retiro en el negocio</strong> (según Facebook). Abre a las 12:00 todos los días. Entrada, estacionamiento y baños accesibles (Google).</p></div>
+  </div>
+  <div>
+    <h3 style="margin-bottom:10px">Cómo califican en Google (541 reseñas)</h3>
+    <div class="bars">
+      <div class="bar"><span>5 ★</span><div class="track"><i style="width:100%"></i></div><span>307 · 56.7 %</span></div>
+      <div class="bar"><span>4 ★</span><div class="track"><i style="width:31.9%"></i></div><span>98 · 18.1 %</span></div>
+      <div class="bar"><span>3 ★</span><div class="track"><i style="width:16.6%"></i></div><span>51 · 9.4 %</span></div>
+      <div class="bar"><span>2 ★</span><div class="track"><i style="width:9.8%"></i></div><span>30 · 5.5 %</span></div>
+      <div class="bar low"><span>1 ★</span><div class="track"><i style="width:17.9%"></i></div><span>55 · 10.2 %</span></div>
+    </div>
+    <p class="small muted" style="margin-top:10px">Una de cada diez reseñas es de 1 estrella. Con lo que pude leer, los motivos son precio, platos disparejos y, en 6 reseñas, el tema «cash only / efectivo».</p>
+  </div>
+</section>
+
+<section class="sec" id="publico">
+  <header><span class="num">04</span><h2>Público</h2></header>
+  <div class="grid2">
+    <div class="box"><h3>Locales y sonorenses</h3><ul>
+      <li>Familias con niños (Halloween, se promocionan como bar familiar).</li>
+      <li>Grupos de 5 a 8 personas, compañeros de trabajo, gremios (promo del Día del Médico).</li>
+      <li>Aficionados que van a ver el partido.</li>
+      <li>Quien necesita botana para evento: charolas de sushi.</li>
+    </ul></div>
+    <div class="box"><h3>Turismo de Arizona</h3><ul>
+      <li>Las reseñas más útiles y con más fotos en Google están en inglés, de Local Guides con cientos de reseñas.</li>
+      <li>Wanderlog (guía en inglés) lo describe como lugar «no turístico» con precios razonables: llegan buscando lo auténtico.</li>
+      <li>Conchal usa #RockyPoint y en Facebook firma «Puerto Peñasco/Rocky Point».</li>
+      <li>Patrocinan o reciben al rally Rocky Point Riders «Rompe Hielo» (cartel en sus fotos). <span class="pc">relación por confirmar</span></li>
+    </ul></div>
+  </div>
+  <div class="note">
+    <h3>Idiomas: español e inglés con el mismo peso</h3>
+    <p>Todo su contenido está en español, pero una parte grande de quien los reseña escribe en inglés. Menú, pedido y página deben ser bilingües de origen, no una traducción escondida. Precios en MXN; mostrar equivalente en USD solo si aceptan dólares. <span class="pc">por confirmar</span></p>
+  </div>
+</section>
+
+<section class="sec" id="visual">
+  <header><span class="num">05</span><h2>Identidad visual</h2></header>
+  <div class="grid2">
+    <div class="box"><h3>Logo actual</h3>
+      <p>Disco blanco con la palabra CONCHAL en arco, en mayúsculas de palo seco geométrico, una concha de ostión dibujada a tinta negra y abajo «SEA FOOD &amp; DRINKS» en mayúsculas pequeñas muy espaciadas. Es un logo en blanco y negro: el color lo pone el lugar, no la marca.</p></div>
+    <div class="box"><h3>El lugar</h3>
+      <p>Paredes rosa palo, gabinetes de piel café, mesas claras, espejos redondos con marco de fibra tejida, lámparas colgantes, celosía blanca en la fachada, letrero de letras blancas corpóreas sobre lambrín de madera, un neón rosa «Beer» y uniformes azul marino.</p>
+      <p class="small muted">En el polo del personal aparece otro logo, con una ola azul. Conviven dos identidades. <span class="pc">cuál es la oficial</span></p></div>
+  </div>
+
+  <h3>Paleta propuesta</h3>
+  <p>Seis colores. Cuatro salen de muestrear sus propias fotos de Instagram; los ajusté lo mínimo para que el texto cumpla contraste AA (4.5:1). La razón de fondo: el logo no trae color, así que la paleta debe venir del salón renovado, que es lo que el dueño acaba de pagar y de lo que está orgulloso.</p>
+  <div class="pal">
+    <div class="sw"><div class="chip c1"><span>Concha</span><small>#FFF7F2</small></div><div class="info"><b>Fondo</b><span>El blanco cálido del disco del logo y de la loza. Más amable con las fotos de comida que un blanco puro.</span><span class="muted small">Texto Marea encima: 14.5:1</span></div></div>
+    <div class="sw"><div class="chip c2"><span>Marea</span><small>#1B2538</small></div><div class="info"><b>Texto y primario</b><span>El azul marino del uniforme (muestra #1A1F2D). Sustituye al negro del logo con algo que ya es suyo, y sirve de fondo para el modo noche.</span><span class="muted small">Sobre Concha: 14.5:1</span></div></div>
+    <div class="sw"><div class="chip c3"><span>Rosa Conchal</span><small>#E8B3A8</small></div><div class="info"><b>Superficie de marca</b><span>La pared del salón (muestra #D89B91). Es el color que hace reconocible el lugar en cualquier foto. Para bandas, tarjetas y fondos de sección, nunca para texto.</span><span class="muted small">Texto Marea encima: 8.4:1</span></div></div>
+    <div class="sw"><div class="chip c4"><span>Aguachile</span><small>#C2410C</small></div><div class="info"><b>Acento, botones y alerta</b><span>El rojo-naranja del aguachile y la salsa de las alitas (muestra #DD4E0D, oscurecida porque con texto blanco daba 4.1:1). Abre el apetito y es el único color «caliente».</span><span class="muted small">Texto blanco encima: 5.2:1</span></div></div>
+    <div class="sw"><div class="chip c5"><span>Margarita</span><small>#F2C14E</small></div><div class="info"><b>Promos y destacados</b><span>La margarita y la rodaja de naranja de sus posts de 2×1 (muestras #E4BF7B y #F7BB42). Etiquetas de promo, precios especiales. Siempre con texto Marea, nunca blanco.</span><span class="muted small">Texto Marea encima: 9.2:1</span></div></div>
+    <div class="sw"><div class="chip c6"><span>Limón</span><small>#2F6B4F</small></div><div class="info"><b>Éxito y confirmación</b><span>Propuesta mía, no sale de una foto: el verde del limón y el cilantro que acompañan cada plato. Para «pedido recibido» y disponibilidad.</span><span class="muted small">Texto blanco encima: 6.3:1</span></div></div>
+  </div>
+  <div>
+    <p class="small muted" style="margin-bottom:8px">Muestras tomadas de sus fotos (promedio de la zona indicada):</p>
+    <div class="samples">
+      <span><i style="background:#D89B91"></i>pared #D89B91</span>
+      <span><i style="background:#6B493F"></i>gabinete #6B493F</span>
+      <span><i style="background:#1A1F2D"></i>uniforme #1A1F2D</span>
+      <span><i style="background:#DD4E0D"></i>aguachile #DD4E0D</span>
+      <span><i style="background:#E4BF7B"></i>margarita #E4BF7B</span>
+      <span><i style="background:#F7BB42"></i>naranja #F7BB42</span>
+      <span><i style="background:#F47164"></i>coctel #F47164</span>
+      <span><i style="background:#FACEC1"></i>neón #FACEC1</span>
+      <span><i style="background:#3C2F25"></i>lambrín #3C2F25</span>
+    </div>
+    <p class="small muted" style="margin-top:8px">Neutro de apoyo: el café del gabinete (#6B493F) funciona para texto secundario sobre Concha, 7.5:1.</p>
+  </div>
+
+  <h3>Tipografías sugeridas (Google Fonts)</h3>
+  <div class="spec">
+    <div class="row"><div><strong>Montserrat</strong><br><span class="small muted">Títulos · 600–800</span></div><div><div class="t1">Taco gobernador</div><p class="small muted" style="margin-top:6px">Geométrica de mayúsculas anchas, la más cercana al logotipo. Usada en mayúsculas espaciadas repite el gesto de «SEA FOOD &amp; DRINKS» sin copiar el logo. <span class="pc">comparar con el archivo original</span></p></div></div>
+    <div class="row"><div><strong>Figtree</strong><br><span class="small muted">Texto y precios · 400–700</span></div><div><div class="t2">Camarón, queso fundido y chile poblano en tortilla de maíz. Shrimp, melted cheese and poblano pepper on a corn tortilla. $000</div><p class="small muted" style="margin-top:6px">Amable y muy legible en celular con poca luz, que es donde se va a leer el menú. Sus números alinean bien en listas de precios.</p></div></div>
+    <div class="row"><div><strong>Parisienne</strong><br><span class="small muted">Solo acento</span></div><div><div class="t3">margaritas</div><p class="small muted" style="margin-top:6px">Ellos ya escriben «margaritas» en caligrafía en su post de jueves 2×1. Una palabra por pantalla como máximo: promos y fechas especiales.</p></div></div>
+  </div>
+
+  <h3>Estilo fotográfico para la sesión</h3>
+  <div class="grid3">
+    <div class="box"><h3>Luz y fondo</h3><p>Luz natural de tarde entrando de lado, sobre sus propias mesas claras y con la pared rosa desenfocada detrás. Es lo que ya hacen bien desde agosto de 2026; la sesión debe continuarlo, no cambiarlo.</p></div>
+    <div class="box"><h3>Encuadre</h3><p>Plato a 45° con poca profundidad de campo para comida; cenital solo para charolas de sushi y mesas completas. Siempre una mano en acción: cuchara sirviendo, brindis, limón exprimiéndose.</p></div>
+    <div class="box"><h3>Qué no hacer</h3><p>Fondo blanco de catálogo, flash directo y platos aislados sin contexto. El valor está en que se vea el lugar. Hacer además una tanda nocturna con el neón encendido para el modo «partido».</p></div>
+  </div>
+</section>
+
+<section class="sec" id="movimiento">
+  <header><span class="num">06</span><h2>Movimiento y animación</h2></header>
+  <p>Conchal es relajado y bromista, no acelerado. El movimiento debe sentirse como agua y como brindis: entradas suaves que frenan al llegar (180–320 ms) y un pequeño rebote solo cuando hay algo que celebrar, como una promo o un platillo agregado. Nada de animaciones largas que estorben a quien tiene hambre. Con «reducir movimiento» activado todo pasa a un fundido simple.</p>
+  <div class="demos">
+    <div class="demo">
+      <div class="stage" id="st1">
+        <span class="tag2">2×1</span>
+        <svg class="glass a" viewBox="0 0 44 60" aria-hidden="true"><path d="M4 6h36L22 30z" fill="#F2C14E" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M22 30v22M12 54h20" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none"/><circle cx="36" cy="8" r="6" fill="#C2410C"/></svg>
+        <svg class="glass b" viewBox="0 0 44 60" aria-hidden="true"><path d="M4 6h36L22 30z" fill="#F2C14E" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M22 30v22M12 54h20" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none"/><circle cx="36" cy="8" r="6" fill="#C2410C"/></svg>
+      </div>
+      <button class="btn ghost" id="b1" type="button">Es jueves</button>
+      <p><strong>La promo se duplica.</strong> En día de 2×1 la copa se desdobla en dos con rebote y aparece la etiqueta. Explica la promo sin leer.</p>
+    </div>
+    <div class="demo">
+      <div class="stage">
+        <button class="btn" id="b2" type="button"><span class="rip"></span>Agregar gobernador</button>
+        <span class="cart" id="cart" aria-live="polite">0</span>
+      </div>
+      <p><strong>Agregar hace olas.</strong> Al tocar, una onda cruza el botón y el contador del pedido brinca como hielo en el vaso. Confirma sin abrir otra pantalla.</p>
+    </div>
+    <div class="demo">
+      <div class="stage">
+        <button class="shell" id="sh" type="button" aria-label="Abrir la concha"><span class="pearl">Hoy: aguachile</span><span class="top"></span><span class="bot"></span></button>
+      </div>
+      <p><strong>La concha se abre.</strong> El ostión del logo como indicador de carga y para revelar el platillo del día. Tócala. Es el único gesto «de marca»; se usa una vez por visita.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="voz">
+  <header><span class="num">07</span><h2>Tono de voz</h2></header>
+  <div class="grid3">
+    <div class="box"><h3>Cotorro</h3><p>Humor de meme y de plática entre amigos. No se toman en serio.</p></div>
+    <div class="box"><h3>Familiar</h3><p>Tutean, invitan («te esperamos», «trae a tus pequeños») y agradecen cada reseña por nombre.</p></div>
+    <div class="box"><h3>Antojable</h3><p>Todo acaba en comida o bebida: el remate del chiste siempre es venir a Conchal.</p></div>
+  </div>
+  <blockquote>«¿Qué es un coffee day cuando puedes tener un marisquito day?»<cite>Instagram de Conchal, 22 de agosto de 2026</cite></blockquote>
+  <blockquote>«Cuando me dicen: "Saca el vicio". Yo automáticamente: 🦐🦪🍤🌮🍺»<cite>Instagram de Conchal, 7 de agosto de 2026</cite></blockquote>
+  <p>Le hablan al cliente de tú, en frases cortas, con pregunta al final y muchos emojis de mar. En el producto digital conviene conservar el tú y el remate con humor, pero bajar los emojis a casi cero: en un menú estorban y en inglés no traducen igual. Al contestar reseñas el dueño es cálido y hasta bromea, aunque con faltas de ortografía; ahí hay una mejora fácil.</p>
+  <h3>Ejemplos para el producto</h3>
+  <div class="pair"><div><b>Español · promo</b><q>Hoy es jueves: pides una margarita y llegan dos. Así de fácil.</q></div><div><b>English</b><q>It's Thursday: order one margarita, get two. That simple.</q></div></div>
+  <div class="pair"><div><b>Español · pedido confirmado</b><q>Tu gobernador ya va para la mesa. Mientras llega, ¿otra michelada?</q></div><div><b>English</b><q>Your gobernador taco is on its way. Another michelada while you wait?</q></div></div>
+</section>
+
+<section class="sec" id="competencia">
+  <header><span class="num">08</span><h2>Competencia local</h2></header>
+  <p>Revisé ocho marisquerías y bares de Peñasco. Ninguna tiene un sitio propio que funcione con menú y precios reales, ni pedidos o reservas en línea. Las calificaciones vienen de agregadores (Wanderlog, Restaurant Guru), no de Google Maps directo, así que pueden variar un poco.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Negocio</th><th>Google</th><th>Qué hace digitalmente</th><th>Frente a Conchal</th></tr></thead>
+    <tbody>
+      <tr><td><strong>El Buzo Seafood &amp; Beer</strong><br><span class="small muted">Blvd. Benito Juárez</span></td><td class="n">4.7 · 687</td><td>Único con sitio (Wix), a medio armar: el título dice «My Site 5» y la página de menú trae platillos de plantilla en dólares. Instagram con 902 seguidores. Reservas por teléfono.</td><td>El más parecido: fusión moderna, cerveza artesanal, área de juegos. Mismo bulevar.</td></tr>
+      <tr><td><strong>Mariscos El Meño</strong></td><td class="n">4.7 · 386 <span class="pc">cifra dudosa</span></td><td>Solo Facebook. Aparece en listados con entrega a domicilio; canal de pedido sin verificar.</td><td>Favorito local de mariscos puros. Gana en reputación, no en experiencia.</td></tr>
+      <tr><td><strong>La Curva Restaurant &amp; Sport Bar</strong><br><span class="small muted">Blvd. Kino</span></td><td class="n">4.5 · 1,850</td><td>Su dominio redirige a un sitio ajeno. Solo Facebook.</td><td>El «sports bar familiar» establecido, con más de 30 años. Rival directo del lado bar.</td></tr>
+      <tr><td><strong>Mariscos Las Plebes</strong></td><td class="n">4.6 · 866</td><td>Dominio caído. Menú solo en agregadores de terceros.</td><td>Palapa local de día (10 a 18 h). Lo que Conchal era antes.</td></tr>
+      <tr><td><strong>Aquí es con Flavio</strong><br><span class="small muted">Malecón</span></td><td class="n">4.1 · 2,230</td><td>Solo Facebook e Instagram (310 seguidores). Acepta tarjeta según directorios.</td><td>Clásico turístico frente al mar. Mucho volumen, misma calificación que Conchal.</td></tr>
+      <tr><td><strong>The Blue Marlin</strong><br><span class="small muted">Puerto Viejo</span></td><td class="n">4.6 · 366</td><td>Solo Facebook. Instagram con 36 seguidores.</td><td>Cena íntima para turista de Arizona. Otro momento de consumo.</td></tr>
+      <tr><td><strong>Chango's</strong><br><span class="small muted">Sandy Beach</span></td><td class="n">4.3 · 538</td><td>Solo Facebook. Acepta tarjeta.</td><td>Bar turístico de palapa con rock en vivo. Otra zona y otro público.</td></tr>
+      <tr><td><strong>Kazoku Sushi and Bar</strong></td><td class="n">sin dato</td><td>El único del rubro con tienda y precios en Uber Eats.</td><td>Compite por el sushi a domicilio y las charolas.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div class="box"><h3>Conchal hoy</h3><ul>
+      <li>Sin sitio. Google y los directorios mandan a Instagram o Facebook.</li>
+      <li>Instagram: 1,373 seguidores, más que los tres competidores con cifra verificada; pero las publicaciones reciben entre 1 y 38 «me gusta» y hubo dos meses sin publicar (26 ago → 29 oct 2026).</li>
+      <li>Facebook: 4 mil seguidores, sin anuncios activos.</li>
+      <li>Responden reseñas de Google, casi siempre agradeciendo por nombre.</li>
+      <li>No aparecen en Uber Eats, la única plataforma de pedidos con presencia comprobable en la ciudad.</li>
+    </ul></div>
+    <div class="box"><h3>El hueco que puede llenar</h3><ul>
+      <li><strong>Ser el primero con menú propio, bilingüe y con precios.</strong> Nadie lo tiene; el turista hoy decide con fotos de reseñas.</li>
+      <li><strong>Decir claro cómo se paga.</strong> Tarjeta, efectivo, dólares: es la duda del visitante y nadie la responde.</li>
+      <li><strong>Pedido para recoger y charolas sin llamar por teléfono.</strong> Todo el mercado sigue en llamadas y mensajes.</li>
+      <li><strong>Llevar la reputación de Google a un canal propio.</strong> El Buzo lo intentó y lo dejó a medias: la vara está baja.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="sec" id="oportunidades">
+  <header><span class="num">09</span><h2>Oportunidades para ViBE</h2></header>
+  <ol class="prio">
+    <li><div><h3>Menú digital bilingüe con pedido y pago</h3><p>Es lo que más duele hoy: no existe menú con precios en línea, la queja de «caro» nace de la sorpresa al ver la cuenta y hay reseñas que mencionan «solo efectivo». Un menú con fotos, precios claros en español e inglés, pedido desde la mesa o para recoger (ya ofrecen retiro) y pago con tarjeta ataca los tres puntos. Las promos por día (lunes, jueves) se activan solas.</p></div></li>
+    <li><div><h3>Página web propia</h3><p>El botón de sitio web en Google Maps manda a Instagram, que pide iniciar sesión para ver casi todo. Una página de una sola vista con menú, horario correcto, ubicación, fotos del salón y reseñas resuelve la primera impresión del turista que busca «seafood Rocky Point» desde Phoenix. También permite unificar el nombre, que hoy aparece escrito de cuatro maneras.</p></div></li>
+    <li><div><h3>Pedido de charolas de sushi para eventos</h3><p>Ya las venden por Facebook y mensaje. Un formulario con tamaños, fecha de entrega y anticipo convierte un post en un canal de venta medible. Es pequeño de construir y fácil de demostrar.</p></div></li>
+    <li><div><h3>Diseño de pantallas</h3><p>Es un bar con televisores. Entre partidos, las pantallas pueden mostrar la promo del día, el platillo destacado y el código QR del menú con la misma identidad. Refuerza el pedido digital dentro del local.</p></div></li>
+    <li><div><h3>Punto de venta</h3><p>Tiene sentido solo si el menú digital se conecta a cocina y caja. Antes hay que saber qué sistema usan y si de verdad cobran solo en efectivo. <span class="pc">por confirmar</span></p></div></li>
+    <li><div><h3>App móvil</h3><p>No por ahora. Con 1,373 seguidores en Instagram y un público que en buena parte viene de visita, una app instalable no se justifica; un menú web rápido cubre lo mismo. Podría venir después como programa de lealtad para locales.</p></div></li>
+  </ol>
+</section>
+
+<section class="sec" id="demo">
+  <header><span class="num">10</span><h2>Ideas para la demo</h2></header>
+  <div class="grid3">
+    <div class="dir dA"><span class="k">Dirección A</span><h3>Salón rosa</h3><p>El menú como extensión del salón renovado: fondo Concha, bandas Rosa Conchal, fotos grandes con luz de tarde y títulos en mayúsculas espaciadas. Tranquilo y apetitoso, pensado para la mesa familiar del mediodía. Es la opción más segura frente al dueño porque se parece a lo que acaba de construir.</p><div class="mini"><i style="background:#FFF7F2"></i><i style="background:#E8B3A8"></i><i style="background:#1B2538"></i><i style="background:#C2410C"></i></div></div>
+    <div class="dir dB"><span class="k">Dirección B</span><h3>Noche de partido</h3><p>Modo oscuro en azul Marea con acentos de neón rosa y Margarita. La portada es un marcador: promo del día, partido de hoy, platillo estrella. Botones grandes para pedir sin soltar la cerveza, y la misma pieza se proyecta en las pantallas del bar. Subraya lo de «tus deportes favoritos» y vende más bebida.</p><div class="mini"><i style="background:#141B2B"></i><i style="background:#FACEC1"></i><i style="background:#F2C14E"></i><i style="background:#FF8A5C"></i></div></div>
+    <div class="dir dC"><span class="k">Dirección C</span><h3>De la palapa</h3><p>Blanco y tinta, como el logo: la concha dibujada a mano se vuelve sistema de ilustraciones (camarón, limón, copa) y sellos tipo «desde 2014». Cuenta la historia local para el turista que busca lo auténtico, en inglés primero. Requiere que el dueño confirme su historia y es la más distinta de la competencia.</p><div class="mini"><i style="background:#FFF7F2"></i><i style="background:#1B2538"></i><i style="background:#F2C14E"></i><i style="background:#2F6B4F"></i></div></div>
+  </div>
+  <p class="muted small">Recomendación: construir la demo en A y enseñar B como «modo noche» de la misma pieza. Así se muestran dos ambientes con un solo sistema de diseño.</p>
+</section>
+
+<section class="sec" id="pendientes">
+  <header><span class="num">11</span><h2>Pendientes</h2></header>
+  <div class="grid2">
+    <div class="box"><h3>Datos por confirmar</h3><ul>
+      <li>Año real de apertura y quién lo fundó.</li>
+      <li>Fecha de la remodelación y del cambio de nombre.</li>
+      <li>Si siguen cobrando solo en efectivo; si aceptan tarjeta y dólares.</li>
+      <li>Horario real: Instagram dice viernes y sábado hasta las 11 p.m.; Google y los directorios dicen 12 a 10 todos los días.</li>
+      <li>Nombre oficial: aparece como «CONCHAL SEA FOOD&amp; DRINKS», «Conchal Seafood &amp; Drinks», «Conchal Sea Food and Drinks» y «Mariscos El Conchal».</li>
+      <li>Cuál logo es el vigente (concha negra o la ola azul del uniforme) y si existe el archivo original.</li>
+      <li>Código postal: 83550 en Google y Facebook, 85550 en otro directorio.</li>
+      <li>Menú completo y precios actuales.</li>
+    </ul></div>
+    <div class="box"><h3>Limitaciones de este estudio</h3><ul>
+      <li>No hubo visita de incógnito ni fotos propias: ambiente, música, uniformes y menú físico se dedujeron de redes.</li>
+      <li>Google Maps solo dejó leer 8 de las 541 reseñas completas; el resto son conteos y resúmenes.</li>
+      <li>Facebook se revisó con tu sesión pero sin poder desplazar la página: perfil, transparencia, primera opinión y primeras fotos.</li>
+      <li>Historias destacadas de Instagram y TripAdvisor no se pudieron abrir.</li>
+      <li>Los colores se muestrearon de capturas comprimidas; afinar con fotos de la visita.</li>
+    </ul></div>
+  </div>
+  <h3>Preguntas para la cita con el dueño</h3>
+  <ol class="q">
+    <li>¿Cómo empezó El Conchal y por qué decidieron remodelar y cambiar el nombre?</li>
+    <li>¿Qué tres platillos no pueden faltar en la portada del menú?</li>
+    <li>De cada diez mesas, ¿cuántas son de turistas? ¿Cambia por temporada?</li>
+    <li>¿Cómo cobran hoy? ¿Tarjeta, dólares, terminal? ¿Qué sistema usan en caja?</li>
+    <li>¿Quién toma los pedidos para llevar y las charolas de sushi, y por dónde llegan?</li>
+    <li>¿Quién maneja las redes desde julio? ¿Tienen manual de marca o archivos del logo?</li>
+    <li>¿Qué pasa en las pantallas cuando no hay partido?</li>
+    <li>¿Les han dicho que son caros? ¿Qué responden?</li>
+    <li>¿El menú cambia seguido? ¿Quién lo actualizaría en digital?</li>
+    <li>¿Qué les gustaría que un cliente pudiera hacer desde su celular antes de llegar?</li>
+  </ol>
+</section>
+
+<section class="sec" id="fuentes">
+  <header><h2>Fuentes</h2></header>
+  <ul class="src">
+    <li><a href="https://www.google.com/maps/place/?q=place_id:ChIJg18Uf-SkK4ER_YhU5qyLDCg">Google Maps: CONCHAL SEA FOOD&amp; DRINKS</a> (calificación, distribución, temas de reseñas, accesibilidad), consultado el 21 nov 2026</li>
+    <li><a href="https://www.instagram.com/conchalseafoodanddrinks/">Instagram @conchalseafoodanddrinks</a> (biografía y 12 publicaciones, jul–nov 2026)</li>
+    <li><a href="https://www.facebook.com/mariscoselconchalmx">Facebook: Conchal Sea Food and Drinks</a> (detalles, transparencia, opiniones, fotos)</li>
+    <li><a href="https://wanderlog.com/place/details/3196989/conchal-sea-food-drinks">Wanderlog: Conchal Sea Food &amp; Drinks</a> (reseñas en inglés, horario, TripAdvisor 4.5 con 25 reseñas)</li>
+    <li><a href="https://casago.com/rocky-point/restaurants/mariscos-el-conchal">Casago: Mariscos El Conchal</a> (menú histórico, «14 años»)</li>
+    <li><a href="https://atmosfy.io/location/puerto-pe-asco/mariscos-el-conchal">Atmosfy: Mariscos El Conchal</a> (dirección alterna)</li>
+    <li><a href="https://www.elbuzonays.com/">Sitio de El Buzo</a> y <a href="https://wanderlog.com/place/details/2807050">su ficha en Wanderlog</a></li>
+    <li><a href="https://wanderlog.com/place/details/2807054/la-curva-restaurant--sport-bar">Wanderlog: La Curva</a> · <a href="https://casago.com/rocky-point/restaurants/la-curva">Casago: La Curva</a></li>
+    <li><a href="https://restaurantguru.com/Mariscos-Las-Plebes-Puerto-Penasco-2">Restaurant Guru: Mariscos Las Plebes</a></li>
+    <li><a href="https://wanderlog.com/place/details/3197019/aquí-es-con-flavio">Wanderlog: Aquí es con Flavio</a> · <a href="https://www.instagram.com/aquiesconflavio/">su Instagram</a></li>
+    <li><a href="https://wanderlog.com/place/details/2807045/the-blue-marlin">Wanderlog: The Blue Marlin</a></li>
+    <li><a href="https://wanderlog.com/place/details/3197003/changos-seafood--beer">Wanderlog: Chango's</a></li>
+    <li><a href="https://pos.do/en/puerto-penasco/restaurant/mariscos-el-meno">pos.do: Mariscos El Meño</a> · <a href="https://www.yelp.com/biz/mariscos-el-me%C3%B1o-puerto-pe%C3%B1asco">Yelp</a></li>
+    <li><a href="https://www.ubereats.com/mx/city/puerto-pe%C3%B1asco-so">Uber Eats: Puerto Peñasco</a></li>
+  </ul>
+</section>
+
+<footer>Estudio de esencia preparado para ViBE. Todo dato sin fuente verificable está marcado «por confirmar». Las citas de clientes están resumidas o traducidas.</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  var st1=document.getElementById('st1'),b1=document.getElementById('b1');
+  b1.addEventListener('click',function(){var on=st1.classList.toggle('two');b1.textContent=on?'Volver a miércoles':'Es jueves';});
+  var b2=document.getElementById('b2'),cart=document.getElementById('cart'),n=0;
+  b2.addEventListener('click',function(){n++;cart.textContent=n;b2.classList.remove('go');cart.classList.remove('pop');void b2.offsetWidth;b2.classList.add('go');cart.classList.add('pop');});
+  var sh=document.getElementById('sh');
+  sh.addEventListener('click',function(){var o=sh.classList.toggle('open');sh.setAttribute('aria-label',o?'Cerrar la concha':'Abrir la concha');});
+})();
+</script>

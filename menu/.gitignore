@@ -1,0 +1,14 @@
+# dependencias
+node_modules/
+
+# build
+dist/
+.astro/
+
+# variables de entorno
+.env
+.env.*
+
+# sistema
+.DS_Store
+npm-debug.log*

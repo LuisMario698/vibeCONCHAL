@@ -1,0 +1,741 @@
+<title>Propuesta Menú Conchal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&family=Parisienne&display=swap">
+<style>
+/* Layout: documento de propuesta en una columna de lectura con índice fijo en escritorio.
+   Misma paleta que el estudio de esencia; la pieza central es una maqueta de teléfono que reacciona a controles. */
+:root{
+  --bg:#FFF7F2; --surface:#F6E3DC; --card:#FFFFFF; --fg:#1B2538; --muted:#6B493F;
+  --rosa:#E8B3A8; --accent:#B8380A; --cta:#C2410C; --cta-fg:#FFFFFF; --marg:#F2C14E; --marg-fg:#1B2538;
+  --ok:#2F6B4F; --warn:#8A5A00; --line:rgba(27,37,56,.16); --focus:#1B2538; --rec-k:#F2C14E;
+  --display:"Montserrat","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --body:"Figtree","Segoe UI",system-ui,-apple-system,sans-serif;
+  --script:"Parisienne","Snell Roundhand","Brush Script MT",cursive;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141B2B; --surface:#1E2740; --card:#1E2740; --fg:#FFF7F2; --muted:#B9C0CF;
+    --rosa:#E8B3A8; --accent:#FF8A5C; --cta:#C2410C; --cta-fg:#FFFFFF; --marg:#F2C14E; --marg-fg:#141B2B;
+    --ok:#7FD1A8; --warn:#F2C14E; --line:rgba(255,247,242,.18); --focus:#F2C14E; --rec-k:#B8380A; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141B2B; --surface:#1E2740; --card:#1E2740; --fg:#FFF7F2; --muted:#B9C0CF;
+  --rosa:#E8B3A8; --accent:#FF8A5C; --cta:#C2410C; --cta-fg:#FFFFFF; --marg:#F2C14E; --marg-fg:#141B2B;
+  --ok:#7FD1A8; --warn:#F2C14E; --line:rgba(255,247,242,.18); --focus:#F2C14E; --rec-k:#B8380A; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px;line-height:1.6;margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:40px}
+@media (min-width:1000px){.wrap{grid-template-columns:200px minmax(0,1fr);gap:56px}}
+nav.idx{display:none}
+@media (min-width:1000px){nav.idx{display:block;position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;font-size:14px}}
+nav.idx ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;counter-reset:n}
+nav.idx li{counter-increment:n}
+nav.idx a{color:var(--muted);text-decoration:none;display:flex;gap:10px}
+nav.idx a::before{content:counter(n);font-variant-numeric:tabular-nums;min-width:1.4em;color:var(--accent);font-weight:700}
+nav.idx a:hover,nav.idx a:focus-visible{color:var(--fg)}
+nav.idx .mark{font-family:var(--display);font-weight:800;letter-spacing:.14em;font-size:13px;margin-bottom:16px;color:var(--fg)}
+main{min-width:0;display:flex;flex-direction:column;gap:64px}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,.scroll:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
+.phone :focus-visible{outline-color:var(--pf)}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(2.1rem,6vw,3.4rem);font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(1.45rem,3.2vw,1.9rem);font-weight:700}
+h3{font-size:1.05rem;font-weight:700}
+p{margin:0;max-width:66ch}
+ul,ol.plain{margin:0;padding-left:1.15em;max-width:66ch;display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-family:var(--display);font-weight:700;font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.sec{display:flex;flex-direction:column;gap:18px;scroll-margin-top:24px}
+.sec > header{display:flex;flex-direction:column;gap:6px;border-top:2px solid var(--fg);padding-top:14px}
+.num{font-family:var(--display);font-weight:800;font-size:13px;letter-spacing:.14em;color:var(--accent)}
+.pc{display:inline-block;font-size:.72em;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--marg);color:var(--marg-fg);padding:1px 7px;border-radius:99px;vertical-align:.12em;white-space:nowrap}
+.muted{color:var(--muted)}
+.small{font-size:14.5px}
+.hero{display:flex;flex-direction:column;gap:20px}
+.hero .lead{font-size:1.18rem;line-height:1.5}
+.hero .sub{font-family:var(--display);font-weight:600;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-block:1px solid var(--line)}
+.stat{padding:16px 16px 16px 0;display:flex;flex-direction:column;gap:2px}
+.stat b{font-family:var(--display);font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-size:13.5px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.box{background:var(--surface);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.box p,.box ul{max-width:none;font-size:15.5px}
+.note{border-left:3px solid var(--cta);padding:4px 0 4px 16px;display:flex;flex-direction:column;gap:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;min-width:620px}
+th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--display);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sev{display:inline-block;font-family:var(--display);font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.sev.a{background:var(--cta);color:var(--cta-fg)}
+.sev.m{background:var(--marg);color:var(--marg-fg)}
+.sev.b{box-shadow:inset 0 0 0 1.5px var(--line);color:var(--muted)}
+/* pasos */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0;counter-reset:s;list-style:none;padding:0;margin:0;max-width:none;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.steps li{counter-increment:s;padding:16px 18px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0;font-size:15px}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:800;font-size:1.4rem;color:var(--accent);line-height:1}
+.steps b{font-family:var(--display)}
+/* maqueta */
+.lab{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
+@media (min-width:760px){.lab{grid-template-columns:340px minmax(0,1fr)}}
+.ctl{display:flex;flex-direction:column;gap:16px;min-width:0}
+.grp{display:flex;flex-direction:column;gap:6px}
+.grp > span{font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font-family:var(--body);font-weight:600;font-size:14.5px;padding:8px 14px;border-radius:99px;border:0;background:var(--surface);color:var(--fg);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.why{background:var(--surface);border-radius:14px;padding:14px 16px;font-size:15px;display:flex;flex-direction:column;gap:4px}
+.why b{font-family:var(--display);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.look{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.sw5{display:flex;gap:6px;margin-top:4px}
+.sw5 i{width:26px;height:26px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px var(--line)}
+@media (min-width:661px){.swipe{display:none}}
+.phone{--pb:#FFF7F2;--pf:#1B2538;--ps:#F6E3DC;--pm:#6B493F;--pl:rgba(27,37,56,.14);--pband:#E8B3A8;--pbandf:#1B2538;
+  width:100%;max-width:340px;margin:0 auto;border-radius:38px;border:10px solid #0D1320;background:var(--pb);color:var(--pf);overflow:hidden;display:flex;flex-direction:column;height:680px;font-family:var(--body);font-size:14px;line-height:1.35;transition:background-color .3s ease-out,color .3s ease-out}
+.phone[data-mode="noche"]{--pb:#141B2B;--pf:#FFF7F2;--ps:#1E2740;--pm:#B9C0CF;--pl:rgba(255,247,242,.16);--pband:#1E2740;--pbandf:#FACEC1}
+.p-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 14px 10px}
+.p-logo{font-family:var(--display);font-weight:800;letter-spacing:.16em;font-size:15px}
+.p-logo,.p-lang{flex:none}
+.p-open{font-size:11.5px;color:var(--pm);display:flex;align-items:center;gap:5px;white-space:nowrap;min-width:0;flex:0 1 auto;overflow:hidden}
+.p-open i{flex:none}
+.p-open span{overflow:hidden;text-overflow:ellipsis}
+.p-pay{margin:0 14px 8px;font-size:11.5px;color:var(--pm)}
+.p-open i{width:7px;height:7px;border-radius:50%;background:#2F9E6B;display:block}
+.p-lang{font-family:var(--display);font-weight:700;font-size:11.5px;border:0;border-radius:99px;padding:0 14px;min-height:44px;background:var(--ps);color:var(--pf);cursor:pointer}
+.p-hint{margin:0 14px 8px;padding:8px 10px;border-radius:10px;background:var(--ps);font-size:12.5px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.p-hint[hidden]{display:none}
+.p-hint button{font-family:var(--display);font-weight:700;font-size:11.5px;border:0;border-radius:99px;padding:0 14px;min-height:44px;background:var(--pf);color:var(--pb);cursor:pointer}
+.p-promo{margin:0 14px;padding:14px 16px;border-radius:18px;background:var(--pband);color:var(--pbandf);display:flex;flex-direction:column;gap:2px;position:relative;overflow:hidden}
+.p-promo small{font-family:var(--display);font-weight:700;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase}
+.p-promo b{font-family:var(--display);font-weight:800;font-size:21px;line-height:1.1}
+.p-promo em{font-family:var(--script);font-style:normal;font-size:30px;line-height:.9}
+.p-promo span{font-size:12.5px}
+.p-promo .x2{position:absolute;right:12px;top:12px;font-family:var(--display);font-weight:800;font-size:13px;background:#F2C14E;color:#1B2538;padding:2px 9px;border-radius:99px}
+.p-cats{display:flex;gap:6px;padding:10px 14px 8px;overflow-x:auto;scrollbar-width:thin;-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-image:linear-gradient(90deg,#000 86%,transparent)}
+.p-cats button{flex:none;font-family:var(--body);font-weight:600;font-size:12.5px;border:0;border-radius:99px;padding:0 14px;min-height:44px;background:transparent;color:var(--pm);box-shadow:inset 0 0 0 1.5px var(--pl);cursor:pointer}
+.p-cats button[aria-pressed="true"]{background:var(--pf);color:var(--pb);box-shadow:none}
+.p-list{flex:1;overflow-y:auto;padding:4px 14px 12px;display:flex;flex-direction:column;gap:10px}
+.p-item{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--ps);border-radius:16px;padding:8px;animation:pin .32s cubic-bezier(.22,1,.36,1) both}
+@keyframes pin{from{opacity:0;transform:translateY(8px)}}
+.p-ph{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#E8B3A8,#F2C14E);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:700;font-size:9.5px;letter-spacing:.12em;color:#1B2538}
+.p-item b{font-family:var(--display);font-weight:700;font-size:13.5px;display:block}
+.p-item .pr{font-size:12.5px;color:var(--pm);font-variant-numeric:tabular-nums}
+.p-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.p-tags span{font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--pl);color:var(--pm)}
+.p-tags span.hot{background:#F2C14E;color:#1B2538;box-shadow:none}
+.p-add{width:44px;height:44px;border-radius:50%;border:0;background:#C2410C;color:#fff;font-size:20px;line-height:1;cursor:pointer;font-family:var(--display);font-weight:700}
+.p-legal{font-size:11px;line-height:1.35;color:var(--pm);padding:2px 2px 0}
+.p-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px 14px;border-top:1px solid var(--pl)}
+.p-bar .cnt{font-family:var(--display);font-weight:700;font-size:13px;display:flex;align-items:center;gap:8px}
+.p-bar .cnt i{font-style:normal;min-width:26px;height:26px;border-radius:50%;background:var(--pf);color:var(--pb);display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.p-bar .cnt i.pop{animation:pop .38s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{40%{transform:scale(1.3) translateY(-3px)}}
+.p-send{font-family:var(--display);font-weight:700;font-size:12.5px;background:#C2410C;color:#fff;border-radius:99px;padding:9px 14px}
+@media (prefers-reduced-motion:reduce){.p-item,.p-bar .cnt i.pop{animation:none}.phone{transition:none}}
+/* enfoques */
+.opt{border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px;min-width:0;background:var(--surface)}
+.opt.rec{background:var(--fg);color:var(--bg)}
+.opt.rec .k{color:var(--rec-k)}
+.opt .k{font-family:var(--display);font-weight:800;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.opt p,.opt ul{max-width:none;font-size:15.5px}
+.arch{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:stretch}
+.arch div{background:var(--surface);border-radius:12px;padding:12px 14px;font-size:14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.arch b{font-family:var(--display);font-size:13.5px}
+.arch .hl{background:var(--fg);color:var(--bg)}
+.budget{display:grid;gap:8px;max-width:620px}
+.budget .r{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 84px;gap:10px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.budget .track{background:var(--surface);border-radius:3px;height:14px}
+.budget i{display:block;height:14px;border-radius:3px;background:var(--fg)}
+.road{list-style:none;padding:0;margin:0;max-width:none;display:flex;flex-direction:column}
+.road li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.road .when{font-family:var(--display);font-weight:700;font-size:14px}
+.road .when span{display:block;font-family:var(--body);font-weight:500;color:var(--muted);font-size:13px}
+.road p{max-width:70ch;font-size:15.5px}
+@media (max-width:560px){.road li{grid-template-columns:1fr;gap:4px}}
+.prio{display:flex;flex-direction:column;list-style:none;padding:0;margin:0;max-width:none;counter-reset:p}
+.prio li{counter-increment:p;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.prio li::before{content:counter(p);font-family:var(--display);font-weight:800;font-size:1.3rem;color:var(--accent);line-height:1.2}
+.prio p{max-width:70ch;font-size:15.5px}
+.q{columns:2 280px;column-gap:32px;padding-left:1.15em;display:block;max-width:none}
+.q li{break-inside:avoid;margin-bottom:8px}
+.src{font-size:14px;columns:2 280px;column-gap:32px;display:block;max-width:none}
+.src li{break-inside:avoid;margin-bottom:6px;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);padding-top:16px;font-size:13.5px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+<nav class="idx" aria-label="Índice">
+  <div class="mark">CONCHAL · MENÚ</div>
+  <ol>
+    <li><a href="#objetivo">Qué se propone</a></li>
+    <li><a href="#problemas">Problemas del local</a></li>
+    <li><a href="#experiencia">La experiencia</a></li>
+    <li><a href="#personal">Personalización</a></li>
+    <li><a href="#enfoques">Tres caminos</a></li>
+    <li><a href="#tecnologia">Tecnología</a></li>
+    <li><a href="#ruta">Etapas y costos</a></li>
+    <li><a href="#mejoras">Mejoras sugeridas</a></li>
+    <li><a href="#riesgos">Riesgos</a></li>
+    <li><a href="#decisiones">Decisiones</a></li>
+  </ol>
+</nav>
+
+<main>
+<section class="hero">
+  <div class="eyebrow">Propuesta · ViBE · 21 de noviembre de 2026, revisada el 27</div>
+  <h1>Menú digital para Conchal</h1>
+  <div class="sub">Conchal Sea Food &amp; Drinks · Puerto Peñasco (Rocky Point), Sonora</div>
+  <p class="lead">Una carta que abre en unos dos segundos con 4G lento y que, con el internet limitado de un turista, enseña primero nombres y precios y deja las fotos para después. Habla español e inglés, muestra sola la promo del día y deja armar el pedido sin instalar nada ni registrarse. Acompaña a la carta impresa; no la sustituye.</p>
+  <div class="stats">
+    <div class="stat"><b>≤ 2 s</b><span>meta: primera pantalla en 4G lento</span></div>
+    <div class="stat"><b>≤ 150 KB</b><span>meta: primera carga, sin fotos</span></div>
+    <div class="stat"><b>2</b><span>idiomas: español e inglés</span></div>
+    <div class="stat"><b>0</b><span>cuentas, apps o registros</span></div>
+  </div>
+  <p class="small muted">Documento interno de ViBE, la agencia que diseñaría y mantendría el menú. Sirve para decidir qué proponer; todavía no es la versión para el dueño. Se apoya en el <a href="https://claude.ai/artifact/NpLjUdcnzKFWksRwtpSdpD">estudio de esencia de Conchal</a>, en la demo de menú digital que ViBE armó para Makizen (otra propuesta de ViBE: es una demo, todavía no opera en un local) y en una investigación hecha para este documento. Donde el texto habla en primera persona, habla Claude, que lo preparó. El dueño no ha sido consultado: lo que depende de él va marcado <span class="pc">por confirmar</span>.</p>
+</section>
+
+<section class="sec" id="objetivo">
+  <header><span class="num">01</span><h2>Qué se propone</h2></header>
+  <p>Un menú web propio para Conchal, hecho a la medida a partir de la demo que ViBE ya armó para Makizen. Atiende tres cosas que aparecen en sus reseñas y redes: el cliente no encuentra precios ni formas de pago antes de sentarse; en línea no hay nada de la carta en inglés (no sabemos si en el local sí la hay, <span class="pc">por confirmar</span>); y las promos de lunes y jueves solo se anuncian en Instagram, así que quien no lo sigue no se entera.</p>
+  <p>El punto de partida es bueno: 4.1 en Google con 541 reseñas, 90 % de recomendación en Facebook, y de ocho marisquerías y bares revisados en Peñasco ninguno tiene menú propio con precios. Conchal sería el primero.</p>
+  <div class="grid3">
+    <div class="box"><h3>Rápido</h3><p>La carta ya está armada de antemano: el teléfono solo la descarga y la muestra. Toda la carta, sin fotos, gasta menos datos que una foto enviada por WhatsApp. Después de la primera visita abre incluso sin señal (en iPhone, mientras no pasen 7 días sin abrirla).</p></div>
+    <div class="box"><h3>Llamativo</h3><p>Los colores, letras y tono del estudio de esencia: salón rosa en tema claro, azul marino y neón en tema oscuro. Tres gestos de marca cortos (la copa que se duplica, la onda al agregar, la concha que se abre), hechos con lo que el navegador ya trae. El detalle está en la sección 03.</p></div>
+    <div class="box"><h3>Fácil</h3><p>Una acción principal por pantalla, botones grandes para el pulgar, precio siempre a la vista, texto que se lee al sol. Sin PDF, sin registro, sin instalar nada.</p></div>
+  </div>
+  <h3>Qué entra en cada etapa</h3>
+  <div class="scroll" role="region" aria-label="Tabla: qué entra en cada etapa" tabindex="0"><table>
+    <thead><tr><th>Etapa</th><th>Qué incluye</th></tr></thead>
+    <tbody>
+      <tr><td><b>1a · Carta en línea</b></td><td>Carta completa en español e inglés con foto, descripción, precio final y etiquetas (picante, crudo, favorito). Promo del día. Formas de pago, horario y ubicación en la primera pantalla. Textos legales. Enlace puesto en Google, Instagram y Facebook.</td></tr>
+      <tr><td><b>1b · Lista y mesas</b></td><td>«Mi lista» para enseñar al mesero. Un QR por mesa. Pedido para recoger y encargo de charolas por WhatsApp, sin cobro. Conteo anónimo de uso.</td></tr>
+      <tr><td><b>1, solo si el dueño lo confirma</b></td><td>Precio de referencia en dólares: hace falta saber si aceptan dólares y quién fija el tipo de cambio.</td></tr>
+      <tr><td><b>Por decidir, 1 o 2</b></td><td>Filtros (picante, crudo, sin mariscos, para niños), repetir lo que pidió antes, etiquetas de alérgenos.</td></tr>
+      <tr><td><b>2 · Panel del dueño</b></td><td>Marcar «agotado» y pausar promos desde su teléfono. Anticipo de charolas con un enlace de pago enviado por WhatsApp. Antes de esta etapa, «agotado» lo dice el mesero.</td></tr>
+      <tr><td><b>3 · Solo si se prueba</b></td><td>Pedido que llega a cocina y pago en línea.</td></tr>
+      <tr><td><b>No entra</b></td><td>Cuentas de cliente, puntos, app de tienda, ni sustituir la carta impresa: según una encuesta de Toast en EE. UU., la mayoría sigue prefiriendo el menú físico (vista solo como fragmento, <span class="pc">por confirmar</span>).</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note">
+    <h3>Supuestos míos, no confirmados</h3>
+    <p>Para escribir esto asumí que: no existe todavía una carta digital con precios; el pedido se seguirá tomando en mesa por el mesero; el negocio tiene un número de WhatsApp que alguien puede atender; y ViBE será quien mantenga el menú al inicio. Si alguno es falso, cambia la propuesta. Están en la lista de decisiones del final.</p>
+  </div>
+</section>
+
+<section class="sec" id="problemas">
+  <header><span class="num">02</span><h2>Problemas probables del establecimiento</h2></header>
+  <p>Salen de las reseñas, las redes y las fichas en línea. Ninguno está confirmado en sitio y varios pueden estar ya resueltos tras la remodelación. El peso refleja qué tan fuerte es la evidencia, no solo qué tan grave sería.</p>
+  <p class="small muted swipe">En teléfono, desliza las tablas hacia los lados para ver todas las columnas.</p>
+  <div class="scroll" role="region" aria-label="Tabla: problemas probables del establecimiento" tabindex="0"><table>
+    <thead><tr><th>Problema</th><th>Evidencia</th><th>Peso</th><th>Qué hace el menú</th></tr></thead>
+    <tbody>
+      <tr><td><b>No hay carta en línea</b></td><td>El campo de sitio web en Google apunta a Instagram. No encontré la carta con precios en ningún lado.</td><td><span class="sev a">Alto</span></td><td>Es la carta. El enlace de Google, Instagram y Facebook pasa a ser el menú.</td></tr>
+      <tr><td><b>Forma de pago poco clara</b></td><td>6 de 541 reseñas de Google mencionan efectivo (sin fecha), 2 de TripAdvisor (2018 y 2021) y Restaurant Guru lo etiqueta «Cash only». Casago dice que aceptan tarjeta. No hay evidencia posterior a 2021. <span class="pc">por confirmar</span></td><td><span class="sev a">Alto si se confirma</span></td><td>Sea cual sea la respuesta, lo dice arriba en los dos idiomas antes de que el cliente pida.</td></tr>
+      <tr><td><b>Percepción de caro</b></td><td>La queja viene desde antes de la renovación. Una reseña de dic. 2021 habla de precios más altos de lo esperado; una de dic. 2024, de 5 estrellas, elogia el local renovado y nota que subieron respecto a la palapa. Un cliente reporta $300–400 por persona y otro más de $1,000.</td><td><span class="sev m">Medio</span></td><td>Precio final a la vista antes de sentarse, porción o piezas por platillo, promos destacadas. Quita la sorpresa, no baja el precio.</td></tr>
+      <tr><td><b>Nada en inglés en línea</b></td><td>Su contenido en redes está solo en español y muchas reseñas llegan en inglés. En spring break 2026, 70 % de los visitantes de la ciudad fueron estadounidenses. No hemos visto la carta impresa ni sabemos cómo se atiende en inglés. <span class="pc">por confirmar</span></td><td><span class="sev m">Medio hasta confirmar</span></td><td>Versión en inglés completa, con una línea que explica cada platillo (qué es, si va crudo, qué tan picante).</td></tr>
+      <tr><td><b>Promos que solo viven en Instagram</b></td><td>12 publicaciones entre julio y noviembre, con un hueco del 26 de agosto al 29 de octubre.</td><td><span class="sev m">Medio</span></td><td>El lunes anuncia alitas y el jueves margaritas sin que nadie tenga que publicar.</td></tr>
+      <tr><td><b>Nombre, horario y logo distintos según dónde mires</b></td><td>El nombre aparece escrito de cuatro formas y hay dos logos. Instagram dice que viernes y sábado cierran a las 11; Google dice 10 todos los días. La ficha de Restaurant Guru tiene la dirección web de otro negocio. Existe un «El Conchal» en Phoenix.</td><td><span class="sev m">Medio</span></td><td>Un solo nombre y un solo horario, escritos de forma que Google los muestre tal cual en el buscador y en Maps. Lo demás es trabajo de fichas (sección 08).</td></tr>
+      <tr><td><b>Internet lento del turista</b></td><td>Cuando al visitante se le acaba el internet rápido de su plan, su teléfono navega muy lento: T-Mobile baja a 128–256 kbps (dato visto solo como fragmento de buscador, <span class="pc">por confirmar</span>) y Verizon a velocidad 3G.</td><td><span class="sev m">Medio</span></td><td>Peso mínimo, precios antes que fotos, copia guardada tras la primera carga y el WiFi del local impreso junto al QR.</td></tr>
+      <tr><td><b>Platillos disparejos</b></td><td>Cuatro quejas sueltas, una de 2016 y una sin fecha: aguachile salado, coctel de otro tamaño, crítica a la salsa del rollo de aguacate, tostada de sierra desmenuzada. Google 4.1 (541 reseñas), TripAdvisor 4.5 (unas 25), Yelp 3.6 (16, <span class="pc">por confirmar</span>).</td><td><span class="sev b">Bajo</span></td><td>Foto real y porción declarada le dicen al cliente qué esperar. Las fotos se toman de platos tal como salen un día normal, para que cocina pueda repetirlos.</td></tr>
+      <tr><td><b>Servicio lento</b></td><td>Dos reseñas de TripAdvisor (sep. 2020 y dic. 2021; una: 30 minutos por bebidas), vistas como fragmentos y anteriores a la remodelación. Ninguna queja de 2025–2026.</td><td><span class="sev b">Bajo</span></td><td>El cliente llega al mesero con la lista hecha. Ojo: si el pedido fuera por WhatsApp y nadie contesta, lo empeora.</td></tr>
+      <tr><td><b>Clientela que cambia por temporada</b></td><td>Spring break 2026: 94 mil visitantes, 70 % de EE. UU. Semana Santa: unos 110 mil, sobre todo nacionales (cifra vista como fragmento, <span class="pc">por confirmar</span>). El rally de motos de noviembre trae más visitantes de EE. UU. (fuente no oficial, <span class="pc">por confirmar</span>).</td><td><span class="sev b">Bajo</span></td><td>Destacados por temporada que se cambian en un archivo, sin rediseñar.</td></tr>
+      <tr><td><b>Cortes de luz o internet</b></td><td>Hubo cortes el 10 de octubre de 2026 por la tormenta Rachel. No encontré que sean frecuentes en el centro.</td><td><span class="sev b">Bajo</span></td><td>El menú ya abierto sigue funcionando en el teléfono. La carta impresa queda de respaldo.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">Límite de esta evidencia: TripAdvisor, Yelp y Foursquare bloquearon la lectura directa, así que de ahí solo hay fragmentos, algunos sin fecha. Varias quejas son anteriores a la remodelación. Antes de cotizar conviene una visita para comprobar pago, servicio y señal en mesa y en terraza.</p>
+</section>
+
+<section class="sec" id="experiencia">
+  <header><span class="num">03</span><h2>La experiencia</h2></header>
+  <p>El cliente no instala nada ni se registra. Escanea, ve y pide. Cada paso tiene una sola acción principal y todo se puede hacer con el pulgar.</p>
+  <ol class="steps">
+    <li><b>Escanea</b><span>El QR de la mesa abre el menú ya con el número de mesa. También se llega desde Google Maps, Instagram o Facebook.</span></li>
+    <li><b>Ve lo de hoy</b><span>Arriba, la promo del día, si está abierto y cómo se paga. Abajo, la carta por categorías con foto, nombre y precio. La primera categoría, «Para ti», junta la promo, lo más recomendado y, si ya vino, lo que pidió antes.</span></li>
+    <li><b>Arma su lista</b><span>Un toque en «+» agrega. La lista se queda en el teléfono aunque cierre la pestaña.</span></li>
+    <li><b>Pide</b><span>En mesa, le enseña la lista al mesero. Para recoger o encargar charolas, la manda por WhatsApp con el mensaje ya escrito.</span></li>
+  </ol>
+
+  <h3>Cómo se ve y cómo se mueve</h3>
+  <div class="look">
+    <div class="box"><h3>Tema claro: salón rosa</h3><p>Lo primero que se ve es comida, no un logo: foto del platillo a 45°, con luz de tarde y la pared rosa desenfocada detrás. Fondo crema, banda de promo en el rosa del salón, texto azul marino, botón color aguachile y etiqueta de promo color margarita.</p><div class="sw5" aria-hidden="true"><i style="background:#FFF7F2"></i><i style="background:#E8B3A8"></i><i style="background:#1B2538"></i><i style="background:#C2410C"></i><i style="background:#F2C14E"></i></div></div>
+    <div class="box"><h3>Tema oscuro: noche de partido</h3><p>La misma pieza sobre azul marino, con acentos de neón rosa y margarita, como el letrero «Beer» del local. Sirve igual para las pantallas del bar entre partidos.</p><div class="sw5" aria-hidden="true"><i style="background:#141B2B"></i><i style="background:#1E2740"></i><i style="background:#FACEC1"></i><i style="background:#F2C14E"></i><i style="background:#C2410C"></i></div></div>
+    <div class="box"><h3>Letra</h3><p>Montserrat en mayúsculas espaciadas para títulos, como el logo. Figtree para texto y precios, que se lee bien con poca luz. Parisienne en una sola palabra por pantalla: el nombre de la promo.</p></div>
+    <div class="box"><h3>Tres gestos de marca</h3><p>Duran entre 180 y 320 milésimas. En día de 2×1 la copa se duplica con un rebote. Al tocar «+», una onda cruza el botón y el contador brinca. La concha del logo se abre para mostrar el platillo del día, una vez por visita.</p></div>
+    <div class="box"><h3>Lo demás que se mueve</h3><p>El detalle del platillo y «Mi lista» suben desde abajo como una hoja, con botón de cerrar. La barra de categorías marca en cuál vas y la banda de promo se encoge al bajar. Esto se valida en el diseño detallado.</p></div>
+    <div class="box"><h3>Lo que no habrá</h3><p>Video o carrusel que arranque solo, animaciones en bucle, ni nada que retrase ver un precio. Con «reducir movimiento» activado, todo pasa a un fundido simple.</p></div>
+  </div>
+
+  <h3>Maqueta: cambia los controles y mira cómo se adapta</h3>
+  <p class="small muted">Es una ilustración del comportamiento, no el producto. Los platillos son reales; los precios dicen «$000» porque todavía no tenemos la carta. En lugar de fotos hay un recuadro y, de los gestos de marca, solo se ve el brinco del contador: los tres están animados en el estudio de esencia.</p>
+  <div class="lab">
+    <div class="phone" id="ph" data-mode="dia" role="group" aria-label="Maqueta del menú en un teléfono">
+      <div class="p-top"><span class="p-logo">CONCHAL</span><span class="p-open"><i></i><span id="pOpen"></span></span><button class="p-lang" id="pLang" type="button"></button></div>
+      <div class="p-pay" id="pPay"></div>
+      <div class="p-hint" id="pHint" lang="en" hidden><span>View the menu in English?</span><button type="button" id="pHintYes">Yes</button></div>
+      <div class="p-promo" id="pPromo"></div>
+      <div class="p-cats" id="pCats"></div>
+      <div class="p-list" id="pList"></div>
+      <div class="p-bar"><span class="cnt"><span id="pMi"></span><i id="pCnt" aria-live="polite">0</i></span><span class="p-send" id="pSend"></span></div>
+    </div>
+    <div class="ctl">
+      <div class="grp" role="group" aria-labelledby="g-day"><span id="g-day">Día de la semana</span><div class="seg" data-k="day"><button type="button" data-v="lun" aria-pressed="false">Lunes</button><button type="button" data-v="jue" aria-pressed="true">Jueves</button><button type="button" data-v="sab" aria-pressed="false">Sábado</button></div></div>
+      <div class="grp" role="group" aria-labelledby="g-time"><span id="g-time">Hora</span><div class="seg" data-k="time"><button type="button" data-v="dia" aria-pressed="true">1:30 p.m.</button><button type="button" data-v="noche" aria-pressed="false">8:40 p.m.</button></div></div>
+      <div class="grp" role="group" aria-labelledby="g-who"><span id="g-who">Quién abre el menú</span><div class="seg" data-k="who"><button type="button" data-v="local" aria-pressed="true">Teléfono en español</button><button type="button" data-v="az" aria-pressed="false">Teléfono en inglés</button></div></div>
+      <div class="grp" role="group" aria-labelledby="g-via"><span id="g-via">Cómo llegó</span><div class="seg" data-k="via"><button type="button" data-v="qr" aria-pressed="true">QR de la mesa 12</button><button type="button" data-v="link" aria-pressed="false">Desde Instagram o Google</button></div></div>
+      <div class="grp" role="group" aria-labelledby="g-theme"><span id="g-theme">Tema del teléfono</span><div class="seg" data-k="theme"><button type="button" data-v="dia" aria-pressed="true">Claro</button><button type="button" data-v="noche" aria-pressed="false">Oscuro</button></div></div>
+      <div class="grp" role="group" aria-labelledby="g-visit"><span id="g-visit">Visita</span><div class="seg" data-k="visit"><button type="button" data-v="first" aria-pressed="true">Primera vez</button><button type="button" data-v="back" aria-pressed="false">Ya vino antes</button></div></div>
+      <div class="why" aria-live="polite"><b>Qué muestra y por qué</b><span id="why"></span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="personal">
+  <header><span class="num">04</span><h2>Personalización sin cuenta</h2></header>
+  <p>La regla es una sola: todos reciben la misma página, que por eso llega rápido, y el teléfono de cada quien la acomoda con lo que ya sabe. No se pide ningún dato. Lo único que sale del teléfono son conteos anónimos de uso, sin cookies, y el pedido por WhatsApp si el cliente decide mandarlo.</p>
+  <div class="scroll" role="region" aria-label="Tabla: personalización" tabindex="0"><table>
+    <thead><tr><th>Lo que el teléfono sabe</th><th>Qué cambia en el menú</th><th>Cuidado</th></tr></thead>
+    <tbody>
+      <tr><td><b>Su idioma</b></td><td>Si está en inglés, ofrece «View in English?» con un toque. La elección se recuerda en ese teléfono y se aplica sin recargar. Precio con referencia en dólares solo si el dueño confirma que los aceptan. <span class="pc">por confirmar</span></td><td>Nunca cambia solo de idioma. Botón «English / Español» con texto completo, sin banderas, arriba y al pie.</td></tr>
+      <tr><td><b>Día y hora</b></td><td>Promo del día en portada, orden de «Para ti», aviso de abierto o cerrado. Un aviso de partido solo saldría los días que el dueño lo cargue.</td><td>Se calcula con la hora de Sonora, que no cambia en verano, no con la del teléfono del visitante.</td></tr>
+      <tr><td><b>La mesa</b>, por el QR</td><td>La lista muestra el número de mesa para el mesero. Permite contar escaneos por zona.</td><td>La mesa se olvida a las pocas horas, para que un pedido posterior no salga con una mesa vieja. Si entra desde Instagram o Google no hay mesa: la lista sirve para recoger o encargar.</td></tr>
+      <tr><td><b>Tema claro u oscuro</b></td><td>Salón rosa en claro; azul marino y neón en oscuro.</td><td>Sigue el ajuste del teléfono, con interruptor a mano. No se fuerza de noche: en pruebas de lectura el modo claro rindió igual o mejor.</td></tr>
+      <tr><td><b>Lo que pidió antes</b></td><td>Sube al inicio de «Para ti» con la etiqueta «Lo pediste antes», para repetir con un toque.</td><td>Vive solo en su teléfono. En iPhone se borra tras 7 días sin abrir el sitio, así que es una comodidad, no una promesa.</td></tr>
+      <tr><td><b>Sus filtros</b></td><td>Picante, crudo, sin mariscos, para niños. Se quedan puestos.</td><td>Pocos y con ícono más texto, nunca solo color.</td></tr>
+      <tr><td><b>Movimiento reducido</b></td><td>Si el teléfono lo pide, las animaciones pasan a fundidos simples.</td><td>Ninguna animación retrasa ver un precio.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div class="box"><h3>Personalización del negocio</h3><p>Colores, letras, tono y fotos salen del estudio de esencia y viven en un solo archivo de estilos. Los destacados por temporada (Semana Santa, spring break, rally) y las promos se cambian en el archivo del menú, sin tocar diseño.</p></div>
+    <div class="box"><h3>Lo que no se hace</h3><p>No se usa ubicación, ni cookies de seguimiento, ni se adivina el país por la conexión: un turista en el WiFi del local parecería mexicano. Tampoco hay contadores de urgencia, propina preseleccionada ni cargos que aparezcan al final.</p></div>
+  </div>
+</section>
+
+<section class="sec" id="enfoques">
+  <header><span class="num">05</span><h2>Tres caminos</h2></header>
+  <p>Hay tres formas reales de hacerlo. Recomiendo la primera.</p>
+  <div class="grid3">
+    <div class="opt rec">
+      <span class="k">A · Recomendado</span>
+      <h3>A la medida, por etapas</h3>
+      <p>Menú propio sobre la base de Makizen. Primero la carta viva con «Mi lista»; después, si hace falta, un panel para que el dueño marque agotados y cambie precios.</p>
+      <ul>
+        <li>Diseño propio, bilingüe y dentro del presupuesto de velocidad.</li>
+        <li>Infraestructura casi sin costo: solo el dominio. A eso se suman la construcción y la mensualidad de ViBE, por definir.</li>
+        <li>No cambia cómo trabaja el restaurante el primer día.</li>
+        <li>En contra: al inicio los cambios de precio pasan por ViBE.</li>
+      </ul>
+    </div>
+    <div class="opt">
+      <span class="k">B</span>
+      <h3>Todo de una vez</h3>
+      <p>Pedido que llega a cocina, panel y pago en línea desde el lanzamiento.</p>
+      <ul>
+        <li>Es lo más completo en papel.</li>
+        <li>En contra: exige un sistema que guarde los pedidos, un servicio de cobro con tarjeta en línea y una impresora de comandas o sistema de caja, en un negocio del que no sabemos cómo cobra hoy. <span class="pc">por confirmar</span></li>
+        <li>En contra: si la operación falla una noche llena, el menú carga con la culpa.</li>
+        <li>Tiene sentido como etapa 3, con datos de uso en la mano.</li>
+      </ul>
+    </div>
+    <div class="opt">
+      <span class="k">C</span>
+      <h3>Plataforma de renta</h3>
+      <p>OlaClick, Fudo o Poster: sistemas de caja que traen menú por QR (en Poster el QR se cobra aparte).</p>
+      <ul>
+        <li>No hay que construir nada e incluye caja.</li>
+        <li>En contra: renta de unos $200 a $1,200 MXN al mes mientras se use. No incluye cargar la carta, traducirla ni tomar las fotos.</li>
+        <li>En contra: se ve como plantilla y limita justo lo que se pide. OlaClick parece topar los pedidos en sus planes baratos <span class="pc">por confirmar</span> y Fudo deja pedir desde la mesa a partir de su plan de $690 + IVA.</li>
+        <li>Vale la pena si el dueño quiere sobre todo un sistema de caja.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="small muted">Descartado desde antes: subir la carta en PDF o en un enlace de Instagram. La queja más repetida de los menús con QR es la letra chica, y un PDF obliga a hacer zoom.</p>
+  <p class="small muted">La comparación entre A y C solo es justa cuando ViBE fije su precio: el camino A también tiene mensualidad, la de ViBE.</p>
+</section>
+
+<section class="sec" id="tecnologia">
+  <header><span class="num">06</span><h2>Tecnología</h2></header>
+  <p>Esta sección es para ViBE. Parte de la demo de Makizen, que ya corre con Astro 7.4, Tailwind 4, zod y modo sin conexión, publicada como demo en Vercel. Para Conchal hay piezas nuevas, todavía sin probar: publicar en Cloudflare, la entrada en inglés para Google, el contador de uso y el control automático de peso. Cada pieza está elegida para que el teléfono descargue y ejecute lo menos posible.</p>
+  <div class="arch">
+    <div><b>Archivo del menú</b><span>Platillos, precios, promos y traducciones. Si falta un precio o una promo no tiene vigencia, no se publica.</span></div>
+    <div><b>Astro arma las páginas</b><span>Sale HTML listo en español y en inglés. Casi sin JavaScript.</span></div>
+    <div class="hl"><b>Red de Cloudflare</b><span>Sirve las páginas desde el punto más cercano. La carta no depende de un servidor propio.</span></div>
+    <div><b>El teléfono</b><span>Un script mínimo pone idioma, promo del día, mesa y «Mi lista».</span></div>
+    <div><b>WhatsApp</b><span>Enlace con el pedido ya escrito. Lo envía el cliente; no cuesta nada.</span></div>
+  </div>
+  <div class="scroll" role="region" aria-label="Tabla: piezas técnicas" tabindex="0"><table>
+    <thead><tr><th>Pieza</th><th>Elección</th><th>Por qué</th></tr></thead>
+    <tbody>
+      <tr><td><b>Páginas</b></td><td>Astro 7.4, salida estática</td><td>Entrega HTML ya hecho y casi nada de JavaScript. Los dos idiomas viajan en la misma página, como en Makizen: cambiar de idioma no descarga nada, funciona sin señal y conserva la mesa y la lista. <code>/en/</code> existe como entrada en inglés para Google y para enlaces.</td></tr>
+      <tr><td><b>Estilos</b></td><td>Tailwind CSS 4 con variables de marca</td><td>La paleta y las letras de Conchal en un solo lugar; el tema oscuro es cambiar variables. La demo de Makizen ya compila con Tailwind 4.3 y Astro 7.4.</td></tr>
+      <tr><td><b>Datos</b></td><td>Un archivo validado con zod y TypeScript estricto</td><td>Si falta un precio o una promo no tiene vigencia, el error salta al publicar, no frente al cliente.</td></tr>
+      <tr><td><b>Fotos</b></td><td>AVIF y WebP en varios tamaños, generadas al publicar</td><td>Miniatura ligera en la lista; la foto grande se carga al abrir el platillo. Solo la primera imagen visible se carga con prioridad.</td></tr>
+      <tr><td><b>Sin conexión</b></td><td>Aplicación web instalable (vite-pwa)</td><td>Tras la primera visita abre sin señal. Con señal, pide primero la versión nueva y solo usa la copia guardada si la red no responde en 3 s, para que un precio cambiado se vea a la primera. Se guardan por adelantado página, estilos y letras; las fotos, conforme se ven. En iPhone la copia se borra a los 7 días sin uso, salvo que el cliente añada el menú a su pantalla de inicio.</td></tr>
+      <tr><td><b>Movimiento</b></td><td>CSS del navegador</td><td>No pesa nada. Donde el navegador no soporta un efecto, la página funciona igual sin él. Una librería pequeña (Motion, unos 3 KB) solo si un gesto lo exige.</td></tr>
+      <tr><td><b>Alojamiento</b></td><td>Cloudflare Workers</td><td>Las páginas estáticas se sirven gratis y sin límite. El plan gratis de Vercel, donde está la demo de Makizen, no permite uso comercial.</td></tr>
+      <tr><td><b>Medición</b></td><td>Cloudflare Web Analytics más un contador propio mínimo</td><td>Sin cookies ni identificadores. Web Analytics cuenta visitas por página y velocidad real, pero no registra eventos ni el número de mesa. Para eso el menú manda tres conteos anónimos (escaneo con mesa, cambio de idioma, lista usada) a una función pequeña en Cloudflare. Límites del plan gratis: <span class="pc">por confirmar</span></td></tr>
+      <tr><td><b>Control de calidad</b></td><td>Lighthouse CI, por montar</td><td>Revisión automática antes de cada publicación: si una página se pasa del presupuesto, no se publica. Hoy no existe en Makizen.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Presupuesto de peso</h3>
+  <p class="small muted">Topes fijados como meta en las bases de Makizen; el control automático todavía no existe. Las barras comparan cada tope con el de 150 KB. Las fotos se muestran solo como referencia de tamaño: no cuentan dentro de ese total. Los topes de tipografías y de miniatura son propuesta mía.</p>
+  <div class="budget">
+    <div class="r"><span>Primera carga de una página, sin fotos</span><div class="track"><i style="width:100%"></i></div><span>≤ 150 KB</span></div>
+    <div class="r"><span>Lo necesario para la primera pantalla, sin la foto</span><div class="track"><i style="width:53%"></i></div><span>≤ 80 KB</span></div>
+    <div class="r"><span>Foto grande, al abrir un platillo</span><div class="track"><i style="width:40%"></i></div><span>≤ 60 KB</span></div>
+    <div class="r"><span>Las tres tipografías, recortadas</span><div class="track"><i style="width:30%"></i></div><span>≤ 45 KB</span></div>
+    <div class="r"><span>JavaScript del menú</span><div class="track"><i style="width:10%"></i></div><span>≤ 15 KB</span></div>
+    <div class="r"><span>Miniatura de la lista</span><div class="track"><i style="width:7%"></i></div><span>≤ 10 KB</span></div>
+  </div>
+  <div class="grid2">
+    <div class="box"><h3>Metas de velocidad</h3><ul>
+      <li>Primera pantalla visible en 2 s o menos con 4G lento (el perfil de prueba de Lighthouse). Google considera bueno hasta 2.5 s.</li>
+      <li>Con internet limitado a 128 kbps: nombres y precios visibles en unos 5 a 6 s en la primera visita, porque 80 KB no bajan más rápido que eso. Las fotos llegan después y nunca tapan un precio.</li>
+      <li>Segunda visita: al instante, desde la copia guardada.</li>
+      <li>Respuesta al toque en 200 ms o menos, medida con visitas reales. Nada se mueve de lugar mientras carga.</li>
+    </ul></div>
+    <div class="box"><h3>Límites que ya conocemos</h3><ul>
+      <li>iPhone no vibra desde la web: la respuesta al agregar es visual.</li>
+      <li>Las animaciones ligadas al scroll necesitan iOS 26 o más reciente; en iPhones anteriores no se ven.</li>
+      <li>Las transiciones entre páginas no funcionan del todo en Firefox y, según una sola lectura, tampoco en Samsung Internet <span class="pc">por confirmar</span>: ahí se navega normal.</li>
+      <li>Quien abre el enlace dentro de Instagram o Facebook usa el navegador de esas apps: ahí puede no haber modo sin conexión y la lista no se comparte con Safari. Hay que probarlo en un iPhone.</li>
+    </ul></div>
+  </div>
+  <div class="note">
+    <h3>Etapa 2: estado en vivo</h3>
+    <p>Para que el dueño marque «agotado» o pause una promo y el cliente lo vea en uno o dos minutos: un panel con interruptores grandes, que guarda un archivo pequeño en Cloudflare. El menú lo consulta después de pintar la carta. Ese archivo solo puede apagar platillos o promos; nunca cambia un precio en pantalla. Un cambio de precio hecho en el panel dispara una publicación nueva, para que el precio sea el mismo en la página, sin conexión y en Google.</p>
+    <p>La carta base siempre viene de la publicación, así que si el estado en vivo falla, el menú sigue completo. El panel va protegido: solo entran los correos del dueño y de ViBE, y cada cambio queda registrado (con Cloudflare Access; plan gratis <span class="pc">por confirmar</span>). Supabase también sirve, pero su plan gratis pausa el proyecto tras una semana sin actividad, un riesgo real en temporada baja.</p>
+  </div>
+</section>
+
+<section class="sec" id="ruta">
+  <header><span class="num">07</span><h2>Etapas y costos</h2></header>
+  <p>Los tiempos son los estimados en la hoja de ruta de Makizen, que es un plan y todavía no se ha cumplido en un proyecto real. No incluyen las piezas nuevas (Cloudflare, contador de uso, control de peso): se reestiman antes de cotizar. Fecha que propongo como objetivo: en línea antes de spring break, en marzo de 2027.</p>
+  <ol class="road">
+    <li><div class="when">Antes de construir<span>por estimar</span></div><div><h3>Decisión y cita</h3><p>ViBE elige camino, alojamiento y precio. Se arma una demo que se pueda abrir en el teléfono, con 10 a 12 platillos y precios de ejemplo. Cita con el dueño y visita al local: las preguntas de la sección 10, prueba de señal y WiFi en mesa y terraza, conteo de mesas. Cotización y acuerdo de quién mantiene la carta. Sin el sí del dueño no empieza la etapa 0.</p></div></li>
+    <li><div class="when">Etapa 0<span>≈ 2 días de ViBE; en calendario, 1 a 3 semanas</span></div><div><h3>Insumos</h3><p>Carta con precios, política de pago, horario real, número de WhatsApp, logo definitivo y los archivos originales de las fotos que ya publican. Depende de lo que tarde el dueño en entregar, así que es lo que más puede atrasar.</p></div></li>
+    <li><div class="when">Etapa 1a<span>≈ 1 semana</span></div><div><h3>Carta en línea</h3><p>En este orden: archivo del menú con la carta real en los dos idiomas y las promos con vigencia (terminado cuando el dueño aprueba precios y traducción); carta navegable con promo del día, categorías, detalle de platillo, temas claro y oscuro y textos legales (terminado cuando pasa el presupuesto de peso); publicación en Cloudflare y enlace puesto en Google, Instagram y Facebook, con un QR general. Atiende los problemas de más peso sin cambiar nada en el salón.</p></div></li>
+    <li><div class="when">Etapa 1b<span>≈ 1 semana más</span></div><div><h3>Lista y mesas</h3><p>«Mi lista», QR por mesa, WhatsApp para recoger y para charolas, modo sin conexión y contador de uso. Se prueba una semana en 4 o 5 mesas, con iPhone y Android reales, al sol y de noche, antes de imprimir todos los QR. Se entrega con un guion de 10 minutos para meseros.</p></div></li>
+    <li><div class="when">Etapa 2<span>por estimar</span></div><div><h3>Panel del dueño</h3><p>Agotados y promos desde el teléfono del dueño; cambios de precio que se publican solos. Anticipo de charolas con un enlace de pago.</p></div></li>
+    <li><div class="when">Etapa 3<span>solo si se prueba</span></div><div><h3>Pedido a cocina y pago</h3><p>Impresora de comandas conectada a internet o conexión con el sistema de caja, y cobro en línea. Requiere cambiar la operación del salón.</p></div></li>
+  </ol>
+  <div class="box">
+    <h3>Cómo sabremos si funcionó</h3>
+    <p>A las 4 semanas de publicar se mira: escaneos por semana, porcentaje de visitas en inglés, visitas que agregan algo a «Mi lista», pedidos para recoger recibidos por WhatsApp, y si las reseñas nuevas siguen mencionando efectivo o sorpresa con la cuenta. Los umbrales los fija ViBE con el dueño.</p>
+    <ul>
+      <li>Se pasa a la etapa 2 si el dueño pide cambios de carta seguido o reporta platillos agotados que el menú seguía ofreciendo.</li>
+      <li>Se pasa a la etapa 3 si una parte clara de las mesas usa la lista y el dueño tiene sistema de caja o acepta una impresora de comandas.</li>
+    </ul>
+  </div>
+
+  <h3>Qué cuesta mantenerlo</h3>
+  <div class="scroll" role="region" aria-label="Tabla: costos" tabindex="0"><table>
+    <thead><tr><th>Concepto</th><th>Costo</th><th>Nota</th></tr></thead>
+    <tbody>
+      <tr><td>Dominio .mx</td><td class="n">≈ $817 MXN al año</td><td>Precio de un solo registrador; unos $70 al mes. <span class="pc">por confirmar</span></td></tr>
+      <tr><td>Alojamiento en Cloudflare</td><td class="n">$0</td><td>Páginas estáticas gratis y sin límite. No encontré restricción de uso comercial, pero no leí sus términos completos. <span class="pc">por confirmar</span></td></tr>
+      <tr><td>Medición</td><td class="n">$0</td><td>Cloudflare Web Analytics y un contador propio en Cloudflare. Límites del plan gratis: <span class="pc">por confirmar</span></td></tr>
+      <tr><td>Pedidos por WhatsApp</td><td class="n">$0</td><td>Se usa el WhatsApp Business normal, que es gratis. La versión para empresas grandes (WhatsApp Business Platform) cobra por mensaje y no hace falta.</td></tr>
+      <tr><td>Panel, etapa 2</td><td class="n">$0 a US$25 al mes</td><td>Gratis en Cloudflare dentro de sus límites; US$25 si se prefiere Supabase sin pausas.</td></tr>
+      <tr><td>Si se prefiere Vercel</td><td class="n">US$20 al mes</td><td>Su plan gratis es solo para uso personal no comercial.</td></tr>
+      <tr><td>QR de mesa impresos y repuestos</td><td class="n">por cotizar</td><td>Enmicados o en acrílico. Falta decidir quién los paga.</td></tr>
+      <tr><td>Fotos y revisión del inglés</td><td class="n">por cotizar</td><td>Fotos solo de los platillos que falten. El inglés lo revisa alguien que lo hable de nacimiento.</td></tr>
+      <tr><td>Servicio de ViBE</td><td class="n">por definir</td><td>Construcción y mensualidad, con cuántos cambios de carta incluye y en qué plazo. Es lo que de verdad paga el dueño; lo fija ViBE y no lo estimo aquí.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div class="box"><h3>Para comparar con una plataforma</h3><p>Un menú de plantilla cuesta entre unos $200 y $1,200 MXN al mes. El menú propio tiene costo fijo de dominio más el servicio de ViBE. La comparación solo es justa cuando ViBE fije su mensualidad.</p></div>
+    <div class="box"><h3>Para comparar con Uber Eats</h3><p>Conchal hoy no está en Uber Eats. Si entra, según la página de comisiones de Uber Eats México, cada pedido de entrega deja 25 a 29 %: en uno de $500 son $125 a $145. Un pedido para recoger enviado por WhatsApp desde el menú propio no paga comisión.</p></div>
+  </div>
+</section>
+
+<section class="sec" id="mejoras">
+  <header><span class="num">08</span><h2>Mejoras sugeridas, más allá del menú</h2></header>
+  <p>En el orden que propongo. Las primeras atacan lo mejor documentado: cómo se paga y los datos distintos según la ficha.</p>
+  <h3>Lo que le toca al negocio</h3>
+  <ol class="prio">
+    <li><div><h3>Decir claro cómo se paga</h3><p>Lo primero es preguntarle al dueño qué acepta hoy. Sea cual sea la respuesta, el menú lo anuncia arriba en los dos idiomas. Si siguen en solo efectivo: decirlo también en la puerta y señalar el cajero más cercano. Si quieren aceptar tarjeta: una terminal sin renta mensual cobra alrededor de 3.5 % más IVA por venta (Mercado Pago Point, según su página) o 3.6 % más IVA (Clip; solo leí su página de pagos en línea, no la de terminales, <span class="pc">por confirmar</span>). Que la terminal permita propina opcional en pantalla también está <span class="pc">por confirmar</span>. Según una nota de Mobile Time, el programa federal «Crece tu MiPyME con pagos digitales» ofrece terminales sin costo; falta leer las reglas del programa (<span class="pc">por confirmar</span>). Lo que no se puede: cobrar recargo por pagar con tarjeta.</p></div></li>
+    <li><div><h3>Un solo nombre, un solo horario, un solo logo</h3><p>Elegir la forma oficial y repetirla igual en Google, Facebook, Instagram, TripAdvisor y Yelp. Reclamar las fichas, pedir a Restaurant Guru que corrija la suya y cambiar en Google el enlace de sitio web, que hoy lleva a Instagram. Es gratis y hace falta para la etapa 0.</p></div></li>
+    <li><div><h3>Fotos reales de lo que más se vende</h3><p>Empezar con las fotos que ya publican en Instagram, que son buenas, usando los archivos originales. Sesión solo para los platillos que falten. La foto es una promesa de porción: debe ser el plato tal como sale un día normal.</p></div></li>
+    <li><div><h3>QR impreso en mesa, junto a la carta que ya tienen</h3><p>Oscuro sobre fondo claro, de 2 cm o más (más grande en terraza), con el texto «Menú / Menu», la dirección corta escrita debajo y la clave del WiFi al lado. Probarlo de noche y al sol.</p></div></li>
+    <li><div><h3>Pantallas del bar</h3><p>Entre partidos, mostrar la promo del día, el platillo destacado y el QR del menú con la misma identidad. No cuesta equipo nuevo y empuja el escaneo.</p></div></li>
+    <li><div><h3>Reseñas</h3><p>Ya las contestan por nombre y con buen humor: eso se queda. ViBE puede dejar respuestas listas en inglés para las reseñas de turistas y dar una leída a la redacción si el dueño quiere.</p></div></li>
+    <li><div><h3>Uber Eats, solo como canal extra</h3><p>Es la única plataforma de entrega que encontramos con presencia verificable en Puerto Peñasco, y Conchal no aparecía en ella en noviembre de 2026. Sirve para entrega a domicilio, con la comisión ya mencionada; no como menú.</p></div></li>
+  </ol>
+  <h3>Lo que el menú añade</h3>
+  <ol class="prio">
+    <li><div><h3>Promos con condiciones escritas (etapa 1a)</h3><p>Día, horario, vigencia y restricciones a la vista en cada promo. Lo pide la ley y evita discusiones en la mesa.</p></div></li>
+    <li><div><h3>Encargo de charolas de sushi (etapa 1b)</h3><p>Un formulario corto (fecha, personas, tipo de charola) que abre WhatsApp con el mensaje hecho. Es la única mejora que trae venta nueva y ya la anuncian en Facebook. El anticipo con enlace de pago llega en la etapa 2.</p></div></li>
+    <li><div><h3>Medir desde el primer día (etapa 1b)</h3><p>Escaneos por mesa, cuántos cambian a inglés, cuántos usan la lista. De esos números dependen las etapas 2 y 3. Las cifras de «las fotos venden más» son de terceros y modestas; las de Conchal hay que generarlas.</p></div></li>
+    <li><div><h3>Enlace para dejar reseña (etapa 1a)</h3><p>Al final del menú, discreto y sin premios a cambio.</p></div></li>
+    <li><div><h3>Etiquetas de alérgenos (por decidir)</h3><p>No encontré norma que lo exija en restaurantes, pero en una marisquería es útil: mariscos, pescado, gluten, lácteos, huevo, ajonjolí, soya, con la nota de que la cocina comparte áreas.</p></div></li>
+  </ol>
+</section>
+
+<section class="sec" id="riesgos">
+  <header><span class="num">09</span><h2>Riesgos del proyecto</h2></header>
+  <div class="scroll" role="region" aria-label="Tabla: riesgos del proyecto" tabindex="0"><table>
+    <thead><tr><th>Riesgo</th><th>Peso</th><th>Cómo se cuida</th></tr></thead>
+    <tbody>
+      <tr><td><b>Precios desactualizados</b></td><td><span class="sev a">Alto</span></td><td>Los cambios se piden a ViBE por WhatsApp y se publican antes de abrir, con cupo y plazo acordados en la mensualidad. Regla de la casa: ningún precio sube en caja antes de cambiar en el menú. El teléfono pide siempre primero la versión nueva; si solo tiene una copia vieja, muestra «confirma precios con tu mesero». Fecha de «actualizado el» visible.</td></tr>
+      <tr><td><b>Nadie contesta el WhatsApp en hora pico</b></td><td><span class="sev a">Alto</span></td><td>En mesa, la lista se le enseña al mesero y no sale del teléfono. WhatsApp queda para recoger y para charolas, con dos contactos nombrados y un horario acordado.</td></tr>
+      <tr><td><b>Mesa grande, varias listas</b></td><td><span class="sev m">Medio</span></td><td>La lista se ve como comanda (cantidad × platillo, letra grande) para copiarla de un vistazo. El mesero sigue tomando la orden de viva voz si es más rápido.</td></tr>
+      <tr><td><b>Baja el consumo porque no se recorre la carta</b></td><td><span class="sev m">Medio</span></td><td>Solo encontré un caso reportado, de 2022, en fuente secundaria (<span class="pc">por confirmar</span>). Promo y favoritos arriba; el mesero sigue recomendando; se compara el consumo de las mesas piloto con la semana anterior.</td></tr>
+      <tr><td><b>Tipo de cambio viejo</b></td><td><span class="sev m">Medio</span></td><td>Lo fija el dueño y vive en el archivo del menú con su fecha. En la etapa 1 lo actualiza ViBE una vez por semana; si el dato tiene más de 7 días, el menú deja de mostrar dólares en vez de mostrar un número falso.</td></tr>
+      <tr><td><b>Los meseros no lo usan</b></td><td><span class="sev m">Medio</span></td><td>Guion corto: ofrecer carta y QR. El menú no les quita trabajo ni propina. Se prueba primero en 4 o 5 mesas.</td></tr>
+      <tr><td><b>Clientes que no quieren QR</b></td><td><span class="sev m">Medio</span></td><td>La carta impresa se queda. Una encuesta de Toast en EE. UU. reporta 81 % a favor del menú físico, más entre mayores de 55 (cifra vista solo en el buscador, <span class="pc">por confirmar</span>).</td></tr>
+      <tr><td><b>El cliente cree que ya pagó o que ya pidió</b></td><td><span class="sev m">Medio</span></td><td>Texto fijo en la lista: «Este pedido se confirma con el personal; no es un cobro».</td></tr>
+      <tr><td><b>El negocio depende de ViBE</b></td><td><span class="sev m">Medio</span></td><td>Dominio y cuentas a nombre del negocio. El menú es un archivo legible que cualquier programador puede retomar. Cambia con el panel de la etapa 2.</td></tr>
+      <tr><td><b>Cambia la persona que atiende WhatsApp o avisa los cambios</b></td><td><span class="sev m">Medio</span></td><td>Dos contactos nombrados y una hoja de una página con el procedimiento.</td></tr>
+      <tr><td><b>Alguien ajeno cambia la carta (etapa 2)</b></td><td><span class="sev m">Medio</span></td><td>Panel protegido: solo los correos del dueño y de ViBE, con registro de cada cambio.</td></tr>
+      <tr><td><b>El QR se moja, se despega o se tapa</b></td><td><span class="sev b">Bajo</span></td><td>Enmicado o acrílico, repuestos entregados y la dirección corta escrita debajo.</td></tr>
+      <tr><td><b>La lista desaparece en iPhone</b></td><td><span class="sev b">Bajo</span></td><td>Se trata como comodidad. Nunca se promete «tu historial».</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Reglas que el menú debe cumplir</h3>
+  <p class="small muted">No soy abogado. Esto resume lo que encontré en la ley y en comunicados de Profeco; conviene que el contador o abogado del negocio lo valide.</p>
+  <div class="grid2">
+    <div class="box"><h3>Precios y cobro</h3><ul>
+      <li>Precio total, en pesos y con impuestos incluidos, a la vista. Los dólares solo como referencia.</li>
+      <li>La propina es voluntaria: no se incluye en ningún total ni viene preseleccionada.</li>
+      <li>Sin recargo por pagar con tarjeta y sin consumo mínimo.</li>
+      <li>Formas de pago informadas con claridad.</li>
+      <li>Promos con condiciones y vigencia.</li>
+    </ul></div>
+    <div class="box"><h3>Alcohol y datos</h3><ul>
+      <li>Venta solo a mayores de 18 con identificación. Sin frases que empujen a beber ni «barra libre», y sin ligar la promo de bebidas con deporte o con éxito (reglamento leído en una compilación no oficial, <span class="pc">por confirmar</span>).</li>
+      <li>Falta saber si el menú debe llevar leyenda sanitaria o aviso ante COFEPRIS. <span class="pc">por confirmar</span></li>
+      <li>No ofrecer alcohol para llevar en el pedido por WhatsApp hasta saber qué permite la licencia. <span class="pc">por confirmar</span></li>
+      <li>Como no se guardan datos personales en un servidor (solo conteos anónimos), basta un aviso de privacidad breve al pie. Si algún día se guarda nombre o teléfono, el aviso va en el formulario.</li>
+    </ul></div>
+  </div>
+  <div class="box">
+    <h3>Textos que llevará el menú</h3>
+    <ul>
+      <li>«Precios en pesos mexicanos (MXN), IVA incluido.» · <span lang="en">“Prices in Mexican pesos (MXN), tax included.”</span></li>
+      <li>«Precio en dólares solo de referencia; tipo de cambio del [fecha].» · <span lang="en">“US dollar prices are for reference only; rate as of [date].”</span></li>
+      <li>«La propina es voluntaria y no está incluida en la cuenta.» · <span lang="en">“Tipping is voluntary and not included in your bill.”</span></li>
+      <li>«Formas de pago: [por confirmar].» · <span lang="en">“Payment methods: [to be confirmed].”</span></li>
+      <li>«Promoción válida [día y horario], en consumo en el lugar, hasta [fecha].»</li>
+      <li>«Venta de bebidas alcohólicas solo a mayores de 18 años con identificación oficial.»</li>
+      <li>«Este pedido se envía por WhatsApp y se confirma con el personal; no es un cobro.»</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="decisiones">
+  <header><span class="num">10</span><h2>Decisiones</h2></header>
+  <div class="grid2">
+    <div class="box"><h3>Para ViBE, ahora</h3><ul>
+      <li>¿Cuánto cobra ViBE por construir y cuánto al mes, y qué incluye la mensualidad? Sin esa cifra no se puede comparar el camino A con el C ni cotizar.</li>
+      <li>¿Camino A, por etapas, como recomiendo?</li>
+      <li>¿Alojamiento en Cloudflare, o Vercel con plan de pago?</li>
+      <li>¿Quién mantiene la carta al inicio y con qué plazo de respuesta?</li>
+      <li>¿Se le lleva al dueño una demo antes de cotizar?</li>
+    </ul></div>
+    <div class="box"><h3>Qué sigue si se aprueba</h3><p>Con el camino elegido escribo el diseño detallado (pantallas, estructura del archivo del menú, textos en los dos idiomas) y después el plan de construcción por pasos. No se construye nada antes de eso.</p><p>Para la versión del dueño se quitan la sección 06, las filas de Vercel y Supabase de la tabla de costos y esta caja; se suaviza la sección 02 y se añade el precio de ViBE.</p></div>
+  </div>
+  <h3>Preguntas para el dueño</h3>
+  <p class="small muted">Primero las que bloquean la cotización. Mesas, WiFi y señal se resuelven en la visita.</p>
+  <ol class="q">
+    <li>¿Qué le gustaría resolver primero, y qué le gustaría que un cliente pudiera hacer desde su celular antes de llegar?</li>
+    <li>¿Está de acuerdo en que los precios se vean en internet antes de que el cliente llegue?</li>
+    <li>¿Qué formas de pago aceptan hoy? ¿Tarjeta, dólares, transferencia?</li>
+    <li>Si aceptan dólares, ¿a qué tipo de cambio y quién lo fija cada día?</li>
+    <li>¿Nos comparte la carta completa con precios y porciones? ¿Los precios ya incluyen IVA?</li>
+    <li>¿La carta de hoy está en inglés? ¿Quién del personal atiende en inglés?</li>
+    <li>¿Cuál es el horario real de cada día, y el de cocina?</li>
+    <li>¿Cuál es el nombre oficial y cuál de los dos logos es el vigente?</li>
+    <li>¿Quién sería nuestro contacto para cambios y quién lleva Instagram? ¿Podemos usar las fotos que ya publican?</li>
+    <li>¿Para qué fecha le serviría tenerlo?</li>
+    <li>De cada diez mesas, ¿cuántas son de turistas, y cómo cambia por temporada?</li>
+    <li>¿Cómo toma hoy la orden el mesero: libreta, comanda impresa, tableta?</li>
+    <li>¿A qué número de WhatsApp llegarían los pedidos y quién lo atiende en hora pico?</li>
+    <li>¿Venden para llevar o a domicilio hoy? ¿También bebidas?</li>
+    <li>¿Qué promos están vigentes, con qué condiciones y hasta cuándo?</li>
+    <li>Charolas de sushi: ¿tamaños, precios y con cuánta anticipación?</li>
+    <li>¿Con qué frecuencia cambian precios o platillos? ¿Qué se agota seguido?</li>
+    <li>¿Cada cuánto reimprimen la carta?</li>
+    <li>¿Usan algún sistema de caja? ¿Cuál?</li>
+  </ol>
+</section>
+
+<section class="sec" id="fuentes">
+  <header><h2>Fuentes</h2></header>
+  <p class="small muted">Consultadas entre el 20 y el 23 de noviembre de 2026. TripAdvisor, Yelp, la encuesta de Toast, el dato de T-Mobile y la nota de Semana Santa solo se vieron como fragmentos de buscador; esos datos van marcados «por confirmar». Las reglas legales se leyeron en parte en compilaciones no oficiales.</p>
+  <h3>El negocio y su entorno</h3>
+  <ul class="src">
+    <li><a href="https://www.google.com/maps/place/?q=place_id:ChIJg18Uf-SkK4ER_YhU5qyLDCg">Ficha de Conchal en Google Maps</a></li>
+    <li><a href="https://www.instagram.com/conchalseafoodanddrinks/">Instagram de Conchal</a></li>
+    <li><a href="https://www.facebook.com/mariscoselconchalmx">Facebook de Conchal</a></li>
+    <li><a href="https://wanderlog.com/place/details/3196989/conchal-sea-food-drinks">Wanderlog: reseñas agregadas</a></li>
+    <li><a href="https://restaurantguru.com/Mariscos-Cajeme-Puerto-Penasco">Restaurant Guru: ficha con «Cash only»</a> (la dirección de la ficha usa otro nombre de negocio; falta confirmar que corresponde a Conchal)</li>
+    <li><a href="https://www.tripadvisor.com/Restaurant_Review-g153981-d10715534-Reviews-Conchal_Seafood_Drinks-Puerto_Penasco_Northern_Mexico.html">TripAdvisor (solo fragmentos)</a></li>
+    <li><a href="https://www.yelp.com/biz/el-conchal-puerto-pe%C3%B1asco">Yelp (solo fragmentos)</a></li>
+    <li><a href="https://casago.com/rocky-point/restaurants/mariscos-el-conchal">Casago: Mariscos El Conchal</a></li>
+    <li><a href="https://casago.com/rocky-point/events/rocky-point-motorcycle-rally/">Casago: rally de motos (no oficial)</a></li>
+    <li><a href="https://www.elimparcial.com/son/sonora/2026/03/29/repunta-turismo-en-penasco-por-spring-break-y-semana-santa/">El Imparcial: spring break 2026</a></li>
+    <li><a href="https://www.elimparcial.com/son/sonora/2026/04/10/playas-de-sonora-rompen-expectativas-en-semana-santa-mas-de-200-mil-turistas-y-dejan-mas-de-160-millones-de-pesos-de-derrama/">El Imparcial: Semana Santa 2026</a></li>
+    <li><a href="https://www.kjzz.org/fronteras-desk/2026-08-17/puerto-penasco-tourism-office-summer-tourism-up-from-last-year">KJZZ: turismo de verano 2026</a></li>
+    <li><a href="https://www.verizon.com/support/international-travel-faqs/">Verizon: roaming internacional</a></li>
+    <li><a href="https://zetatijuana.com/2026/10/cfe-informa-recuperacion-del-84-7-del-suministro-de-energia-en-bc-y-sonora/">Zeta: cortes por la tormenta Rachel</a></li>
+    <li><a href="https://mobiletime.la/noticias/24/09/2026/visa-y-economia-pagos-digitales/">Mobile Time: programa de pagos digitales</a></li>
+  </ul>
+  <h3>Reglas y pagos</h3>
+  <ul class="src">
+    <li><a href="https://www.ordenjuridico.gob.mx/Documentos/Federal/html/wo120869.html">Ley Federal de Protección al Consumidor</a></li>
+    <li><a href="https://www.gob.mx/profeco/prensa/profeco-recuerda-a-la-poblacion-consumidora-sus-derechos-en-restaurantes-y-bares">Profeco: derechos en restaurantes y bares</a></li>
+    <li><a href="https://www.gob.mx/profeco/prensa/profeco-reitera-que-el-cobro-de-comision-por-pago-con-tarjeta-es-una-violacion-a-la-ley?idiom=es-MX">Profeco: comisión por pago con tarjeta</a></li>
+    <li><a href="https://www.infobae.com/mexico/2026/02/16/profeco-alerta-en-restaurantes-y-bares-la-propina-no-es-obligatoria-y-los-precios-deben-estar-visibles-en-pesos/">Infobae: Profeco sobre propina y precios</a></li>
+    <li><a href="https://gestion.api.congresoson.gob.mx/publico/media/consulta?id=37318">Ley de alcoholes de Sonora</a></li>
+    <li><a href="https://mley.mx/Reg_LGS_MP/articulo/34/">Reglamento de publicidad, art. 34</a></li>
+    <li><a href="https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf">Ley de protección de datos personales</a></li>
+    <li><a href="https://mley.mx/LMEUM/articulo/8o/">Ley Monetaria, art. 8</a></li>
+    <li><a href="https://www.mercadopago.com.mx/herramientas-para-vender/lectores-point">Mercado Pago Point</a></li>
+    <li><a href="https://www.mercadopago.com.mx/herramientas-para-vender/link-de-pago">Mercado Pago: link de pago</a></li>
+    <li><a href="https://www.clip.mx/soluciones/pagos-online-clip">Clip: pagos en línea</a></li>
+    <li><a href="https://faq.whatsapp.com/5913398998672934">WhatsApp: enlaces de chat</a></li>
+    <li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing">WhatsApp Business Platform: precios</a></li>
+  </ul>
+  <h3>Tecnología</h3>
+  <ul class="src">
+    <li><a href="https://astro.build/blog/astro-7/">Astro 7</a></li>
+    <li><a href="https://docs.astro.build/en/guides/internationalization/">Astro: idiomas</a></li>
+    <li><a href="https://docs.astro.build/en/guides/images/">Astro: imágenes</a></li>
+    <li><a href="https://registry.npmjs.org/@vite-pwa/astro/latest">@vite-pwa/astro en npm</a></li>
+    <li><a href="https://raw.githubusercontent.com/Fyrd/caniuse/main/features-json/cross-document-view-transitions.json">caniuse: transiciones entre páginas</a></li>
+    <li><a href="https://raw.githubusercontent.com/mdn/browser-compat-data/main/css/properties/animation-timeline.json">MDN: animaciones ligadas al scroll</a></li>
+    <li><a href="https://webkit.org/tracking-prevention/">WebKit: borrado de datos a los 7 días</a></li>
+    <li><a href="https://web.dev/articles/defining-core-web-vitals-thresholds">web.dev: umbrales de Core Web Vitals</a></li>
+    <li><a href="https://developers.cloudflare.com/workers/platform/pricing/">Cloudflare Workers: precios</a></li>
+    <li><a href="https://vercel.com/docs/limits/fair-use-guidelines">Vercel: uso permitido del plan gratis</a></li>
+    <li><a href="https://vercel.com/pricing">Vercel: precios</a></li>
+    <li><a href="https://supabase.com/pricing">Supabase: precios</a></li>
+    <li><a href="https://developers.cloudflare.com/web-analytics/faq/">Cloudflare Web Analytics: preguntas frecuentes</a></li>
+    <li><a href="https://developers.cloudflare.com/kv/concepts/how-kv-works/">Cloudflare KV: cómo se propaga un cambio</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Time_in_Mexico">Hora de Sonora (Wikipedia, fuente secundaria)</a></li>
+  </ul>
+  <h3>Uso y diseño</h3>
+  <ul class="src">
+    <li><a href="https://pos.toasttab.com/blog/on-the-line/qr-code-menu-insights">Toast: encuesta sobre menús QR</a> (solo fragmento)</li>
+    <li><a href="https://www.pymnts.com/restaurant-technology/2024/restaurants-reintroduce-paper-menus-amid-customer-complaints-about-qr-codes/">PYMNTS: regreso del menú de papel</a></li>
+    <li><a href="https://restaurant.org/education-and-resources/resource-library/automated-meal-ordering-and-payment-a-draw-for-customers/">National Restaurant Association</a></li>
+    <li><a href="https://squareup.com/us/en/the-bottom-line/series/counter-trends/digital-ordering">Square: pedido digital</a></li>
+    <li><a href="https://www.nngroup.com/articles/qr-code-guidelines/">NN/g: códigos QR</a></li>
+    <li><a href="https://www.nngroup.com/articles/dark-mode/">NN/g: modo oscuro</a></li>
+    <li><a href="https://www.nngroup.com/articles/bottom-sheet/">NN/g: hojas inferiores</a></li>
+    <li><a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html">WCAG 2.2: tamaño de objetivos</a></li>
+    <li><a href="https://www.w3.org/WAI/WCAG22/Understanding/reflow.html">WCAG 2.2: reflow</a></li>
+    <li><a href="https://www.w3.org/International/questions/qa-site-conneg">W3C: elección de idioma</a></li>
+    <li><a href="https://www.smashingmagazine.com/2022/05/designing-better-language-selector">Smashing: selector de idioma</a></li>
+    <li><a href="https://web.dev/learn/accessibility/motion">web.dev: movimiento accesible</a></li>
+    <li><a href="https://baymard.com/blog/food-delivery-takeout-launch">Baymard: pedir de nuevo</a></li>
+    <li><a href="https://merchants.doordash.com/en-us/learning-center/menu-quality-tips-to-improve-restaurant-ranking">DoorDash: fotos y descripciones</a></li>
+  </ul>
+  <h3>Alternativas</h3>
+  <ul class="src">
+    <li><a href="https://pricing.olaclick.app/">OlaClick: precios</a></li>
+    <li><a href="https://fu.do/es-mx/precios/">Fudo: precios</a></li>
+    <li><a href="https://joinposter.mx/pricing">Poster POS: precios</a></li>
+    <li><a href="https://merchants.ubereats.com/mx/en/pricing">Uber Eats México: comisiones</a></li>
+    <li><a href="https://www.ubereats.com/mx-en/city/puerto-pe%C3%B1asco-so">Uber Eats en Puerto Peñasco</a></li>
+    <li><a href="https://www.hostinger.com/mx/tld/dominio-mx">Hostinger: dominio .mx</a></li>
+    <li><a href="https://support.google.com/business/answer/10842217">Google: enlace de pedidos en el perfil</a></li>
+    <li><a href="https://star-m.jp/starcloudprnt-introduction.html">Star CloudPRNT</a></li>
+  </ul>
+</section>
+
+<footer>Propuesta preparada para ViBE. Los datos que no pude comprobar en la fuente original van marcados «por confirmar». Nada de esto se ha construido todavía.</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  document.documentElement.lang='es';
+  var S={day:'jue',time:'dia',theme:'dia',via:'qr',who:'local',visit:'first',lang:'es',cat:'ti',n:0,asked:false};
+  var T={
+    es:{open:{dia:'Abierto hasta las 10',noche:'Abierto hasta las 10'},mi:'Mi lista',send:'Enviar por WhatsApp',show:'Enseñar al mesero',mesa:'Mesa 12',pay:'Formas de pago: [por confirmar]',foto:'FOTO',
+        cats:{ti:'Para ti',mar:'Mariscos',sushi:'Sushi',burg:'Burgers y alitas',beb:'Bebidas'},
+        tags:{fav:'Favorito',crudo:'Crudo',pic:'Picante',x2:'2×1 hoy',enc:'Por encargo',again:'Lo pediste antes',kid:'Sin mariscos'},
+        legal:'Precios en pesos (MXN), IVA incluido. La propina es voluntaria y no está incluida.',usd:' Dólares solo de referencia, al tipo de cambio del [fecha].',
+        promo:{lun:['HOY LUNES','Alitas','Pides una orden y llegan dos. Solo hoy, en el local.'],jue:['HOY JUEVES','Margaritas','Pides una y llegan dos. Solo hoy, en el local.'],sab:['FAVORITO DE LA CASA','Taco gobernador','El más recomendado en reseñas.']},
+        night:'Esta noche'},
+    en:{open:{dia:'Open until 10',noche:'Open until 10'},mi:'My list',send:'Send via WhatsApp',show:'Show to your server',mesa:'Table 12',pay:'Payment methods: [to be confirmed]',foto:'PHOTO',
+        cats:{ti:'For you',mar:'Seafood',sushi:'Sushi',burg:'Burgers & wings',beb:'Drinks'},
+        tags:{fav:'House favorite',crudo:'Raw',pic:'Spicy',x2:'2-for-1 today',enc:'Pre-order',again:'You ordered this',kid:'No seafood'},
+        legal:'Prices in Mexican pesos (MXN), tax included. Tipping is voluntary and not included.',usd:' US dollars shown for reference only; rate as of [date].',
+        promo:{lun:['MONDAY','Wings','Order one, get two. Today only, dine-in.'],jue:['THURSDAY','Margaritas','Order one, get two. Today only, dine-in.'],sab:['HOUSE FAVORITE','Taco gobernador','The most recommended in reviews.']},
+        night:'Tonight'}
+  };
+  var I=[
+    {id:'gob',c:'mar',es:'Taco gobernador',en:'Taco gobernador',d:{es:'',en:'Shrimp and melted cheese taco'},t:['fav']},
+    {id:'tos',c:'mar',es:'Tostada de atún',en:'Tuna tostada',t:['crudo']},
+    {id:'agu',c:'mar',es:'Aguachile rojo',en:'Aguachile rojo',d:{es:'',en:'Lime-cured shrimp, red chile'},t:['crudo','pic']},
+    {id:'cev',c:'mar',es:'Ceviche',en:'Ceviche',t:['crudo']},
+    {id:'rol',c:'sushi',es:'Rollo de aguacate',en:'Avocado roll',t:[]},
+    {id:'cha',c:'sushi',es:'Charola de sushi',en:'Sushi party tray',t:['enc']},
+    {id:'sal',c:'burg',es:'Hamburguesa de salmón',en:'Salmon burger',t:[]},
+    {id:'sma',c:'burg',es:'Smash burger',en:'Smash burger',t:['kid']},
+    {id:'ali',c:'burg',es:'Alitas',en:'Wings',t:['kid']},
+    {id:'mar',c:'beb',es:'Margarita',en:'Margarita',t:[]},
+    {id:'mic',c:'beb',es:'Michelada',en:'Michelada',t:[]}
+  ];
+  var $=function(id){return document.getElementById(id)};
+  function forYou(){
+    var order=S.time==='noche'?['ali','mar','mic','gob','sma']:['gob','tos','agu','sal','mar'];
+    if(S.day==='lun'){order=['ali'].concat(order.filter(function(x){return x!=='ali'}))}
+    if(S.day==='jue'){order=['mar'].concat(order.filter(function(x){return x!=='mar'}))}
+    if(S.visit==='back'){order=['agu'].concat(order.filter(function(x){return x!=='agu'}))}
+    return order.slice(0,5).map(function(id){return I.filter(function(i){return i.id===id})[0]});
+  }
+  function render(){
+    var L=T[S.lang],ph=$('ph');
+    ph.dataset.mode=S.theme; ph.lang=S.lang;
+    $('pPay').textContent=L.pay;
+    $('pOpen').textContent=L.open[S.time];
+    $('pLang').textContent=S.lang==='es'?'English':'Español';
+    $('pMi').textContent=L.mi+(S.via==='qr'?' · '+L.mesa:''); $('pSend').textContent=S.via==='qr'?L.show:L.send; $('pCnt').textContent=S.n;
+    $('pHint').hidden=!(S.who==='az'&&S.lang==='es'&&!S.asked);
+    var p=L.promo[S.day],x2=S.day!=='sab';
+    $('pPromo').innerHTML='<small>'+(S.time==='noche'?L.night+' · ':'')+p[0]+'</small>'+(x2?'<em>'+p[1]+'</em>':'<b>'+p[1]+'</b>')+'<span>'+p[2]+'</span>'+(x2?'<span class="x2">2×1</span>':'');
+    var cats=['ti','mar','sushi','burg','beb'];
+    $('pCats').innerHTML=cats.map(function(c){return '<button type="button" data-c="'+c+'" aria-pressed="'+(S.cat===c)+'">'+L.cats[c]+'</button>'}).join('');
+    var list=S.cat==='ti'?forYou():I.filter(function(i){return i.c===S.cat});
+    $('pList').innerHTML=list.map(function(i,k){
+      var tags=i.t.slice();
+      if((S.day==='lun'&&i.id==='ali')||(S.day==='jue'&&i.id==='mar'))tags.unshift('x2');
+      if(S.visit==='back'&&i.id==='agu')tags.unshift('again');
+      var desc=S.lang==='en'&&i.d?'<span class="pr">'+i.d.en+'</span><br>':'';
+      var price='$000'+(S.who==='az'?' MXN · ≈ US$00':'');
+      return '<div class="p-item" style="animation-delay:'+(k*40)+'ms"><div class="p-ph">'+L.foto+'</div><div><b>'+i[S.lang]+'</b>'+desc+'<span class="pr">'+price+'</span><div class="p-tags">'+tags.map(function(t){return '<span class="'+((t==='x2'||t==='again')?'hot':'')+'">'+L.tags[t]+'</span>'}).join('')+'</div></div><button class="p-add" type="button" aria-label="'+(S.lang==='es'?'Agregar ':'Add ')+i[S.lang]+'">+</button></div>'
+    }).join('')+'<div class="p-legal">'+L.legal+(S.who==='az'?L.usd:'')+'</div>';
+    var w=[];
+    var pos=S.visit==='back'?' y las deja en segundo lugar, detrás de lo que pidió antes.':' y las sube al primer lugar.';
+    w.push(S.day==='lun'?'Es lunes: la portada anuncia alitas 2×1'+pos:S.day==='jue'?'Es jueves: la portada anuncia margaritas 2×1'+pos:'Hoy no hay promo: la portada destaca el platillo más recomendado.');
+    w.push(S.time==='noche'?'Después de las 7 p.m. «Para ti» empieza por botanas y bebidas. La hora no cambia los colores.':'A mediodía «Para ti» empieza por mariscos.');
+    w.push(S.via==='qr'?'Llegó por el QR de la mesa 12: la lista se le enseña al mesero y no sale del teléfono.':'Llegó desde Instagram o Google: no hay mesa, así que la lista se manda por WhatsApp para recoger.');
+    w.push(S.theme==='noche'?'Tema oscuro: el menú sigue el ajuste del teléfono y trae un interruptor para cambiarlo a mano. No se fuerza de noche.':'Tema claro: es el del teléfono; el oscuro se puede elegir a mano.');
+    w.push(S.lang==='en'?(S.who==='az'?'Teléfono en inglés: interfaz en inglés, los nombres de platillo se quedan en español con explicación, y el precio lleva referencia en dólares.':'Teléfono en español, pero eligió «English» a mano: interfaz en inglés y precios solo en pesos. La elección se recuerda.'):(S.who==='az'?(S.asked?'Teléfono en inglés: ya eligió seguir en español y no se le vuelve a preguntar. El precio lleva referencia en dólares.':'Teléfono en inglés: ofrece cambiar de idioma con un toque, sin cambiarlo solo. El precio lleva referencia en dólares.'):'Teléfono en español: sin aviso de idioma y precios solo en pesos. El botón «English» está siempre a la vista.'));
+    w.push(S.visit==='back'?'Ya vino: lo que pidió la vez pasada aparece primero con su etiqueta. Se guarda en su teléfono, no en un servidor.':'Primera visita: no hay historial, así que manda lo más recomendado.');
+    $('why').textContent=w.join(' ');
+  }
+  document.querySelectorAll('.seg').forEach(function(seg){
+    seg.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+      seg.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});
+      S[seg.dataset.k]=b.dataset.v;
+      if(seg.dataset.k==='who'){S.asked=false;if(b.dataset.v==='local')S.lang='es'}
+      if(seg.dataset.k!=='theme'&&seg.dataset.k!=='via')S.cat='ti';render();});
+  });
+  $('pLang').addEventListener('click',function(){S.lang=S.lang==='es'?'en':'es';S.asked=true;render()});
+  $('pHintYes').addEventListener('click',function(){S.lang='en';S.asked=true;render()});
+  $('pCats').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;S.cat=b.dataset.c;render();var nb=$('pCats').querySelector('[data-c="'+S.cat+'"]');if(nb)nb.focus()});
+  $('pList').addEventListener('click',function(e){var b=e.target.closest('.p-add');if(!b)return;S.n++;var c=$('pCnt');c.textContent=S.n;c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')});
+  render();
+})();
+</script>

@@ -1,0 +1,1256 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Conchal Marea</title>
+<meta name="theme-color" content="#FADDD8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+
+  /* El agua, de arriba hacia abajo */
+  --sky:#FADDD8;
+  --rosa:#F2B8BA;
+  --aqua:#8CE0D1;
+  --aqua-2:#6FD3C6;
+  --reef:#0B5F6C;
+  --reef-2:#0A4E62;
+  --deep:#123461;
+  --navy:#0B1B3E;
+  --abyss:#071230;
+
+  /* Tinta y acento */
+  --foam:#FFF6EF;
+  --white:#FFFFFF;
+  --neon:#FF5C9E;
+
+  /* Tipografía */
+  --display:"Anybody","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --text:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+
+  /* Layout */
+  --ph:100vh;
+  --pw:100%;
+  --pad:16px;
+  --rail:44px;
+  --rail-gap:4px;
+  --gutter:calc(var(--rail) + var(--rail-gap) + 8px);
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px);
+  --sar:env(safe-area-inset-right,0px);
+}
+@supports (height:100dvh){:root{--ph:100dvh}}
+@media (min-width:520px){
+  :root{--pw:390px;--ph:min(calc(100dvh - 32px),844px)}
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--navy);color:var(--navy);
+  font:400 16px/1.4 var(--text);
+  display:grid;place-items:center;overflow:hidden;
+  -webkit-text-size-adjust:100%;
+}
+button,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+h2,h3,p,ol,ul{margin:0;padding:0}
+ol,ul{list-style:none}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--white);outline-offset:2px;box-shadow:0 0 0 7px var(--navy)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none!important}
+
+.ic{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+
+/* Teléfono: cielo, sol, agua y, encima, la carta */
+.phone{
+  position:relative;width:var(--pw);max-width:430px;height:var(--ph);
+  overflow:hidden;background:var(--sky);container-type:inline-size;
+}
+@media (min-width:520px){.phone{border-radius:30px}}
+
+#sun{
+  position:absolute;z-index:0;top:0;width:190px;height:190px;
+  left:calc((100% - var(--gutter) + var(--pad)) / 2 - 95px);will-change:transform;
+}
+#sun svg{display:block;width:100%;height:100%}
+#gl,#motes{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#gl{z-index:1}
+#motes{z-index:2}
+.no-gl #gl{display:none}
+
+#sea{
+  position:absolute;inset:0;z-index:3;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(to bottom,transparent calc(var(--sat) + 44px),#000 calc(var(--sat) + 92px));
+  mask-image:linear-gradient(to bottom,transparent calc(var(--sat) + 44px),#000 calc(var(--sat) + 92px));
+}
+#sea::-webkit-scrollbar{display:none}
+#track{position:relative;overflow:hidden}
+#content{position:relative}
+
+/* Controles de arriba */
+.top{
+  position:absolute;z-index:20;top:calc(4px + var(--sat));
+  left:calc(6px + var(--sal));right:calc(4px + var(--sar));
+  display:flex;justify-content:space-between;align-items:center;pointer-events:none;
+}
+.pill{pointer-events:auto;min-height:44px;display:inline-flex;align-items:center}
+.pill span{
+  display:block;padding:7px 14px;border-radius:17px;
+  background:var(--navy);color:var(--foam);font-size:13px;font-weight:600;line-height:1.5;
+}
+.pill.quiet span{padding:6px 11px;background:rgba(11,27,62,.82);font-size:12px;font-weight:500}
+
+/* Portada */
+.hero{position:relative;height:max(calc(var(--ph) * .84),590px)}
+.hero-in{
+  position:absolute;top:calc(44% + 34px);
+  left:calc(var(--pad) + var(--sal));right:var(--gutter);
+}
+.hero h1{
+  margin:0;font-family:var(--display);font-weight:900;line-height:.92;
+  font-variation-settings:"wdth" 118;letter-spacing:-.01em;
+}
+.l{display:block;width:max-content;white-space:nowrap}
+.hero-sub{margin-top:10px;font-size:15.5px;font-weight:500;max-width:30ch}
+.promo{margin-top:12px}
+.promo-btn{
+  min-height:44px;padding:0 16px;border-radius:22px;
+  background:var(--neon);color:var(--navy);font-weight:700;font-size:15px;text-align:left;
+}
+.promo-txt{font-size:14px;font-weight:600}
+.demo{display:inline-flex;align-items:center;gap:6px;margin-top:4px;min-height:44px;font-size:12.5px;font-weight:500}
+.demo select{
+  min-height:44px;border:0;background:transparent;font-weight:700;font-size:12.5px;
+  text-decoration:underline;text-underline-offset:3px;padding:0 4px;cursor:pointer;max-width:150px;
+}
+
+/* Cruces de agua entre zonas */
+.cross{position:relative;height:calc(var(--ph) * .46);overflow:hidden;pointer-events:none}
+#zones>.cross:first-child{height:calc(var(--ph) * .04)}
+#zones>.cross:first-child .school{display:none}
+.school{position:absolute;display:flex;gap:22px;opacity:.55;animation:school 18s ease-in-out infinite alternate}
+.school span{display:block}
+@keyframes school{from{transform:translateX(-34px)}to{transform:translateX(46px)}}
+
+/* Zonas */
+.zone{
+  --fg:var(--navy);--tag-bg:var(--navy);--tag-fg:var(--foam);
+  color:var(--fg);padding:0 var(--gutter) 0 calc(var(--pad) + var(--sal));
+}
+.zone[data-tone="dark"]{--fg:var(--foam);--tag-bg:var(--foam);--tag-fg:var(--navy)}
+.zone-head{padding-top:6px;margin-bottom:26px}
+.zone-head h2{font-family:var(--display);font-weight:300;line-height:1;font-size:40px}
+.zone-head p{margin-top:8px;font-size:16px;font-weight:500;max-width:30ch}
+
+/* Platillos: nombres que flotan, sin tarjeta */
+.dish{position:relative;margin-bottom:58px}
+.dish:last-child{margin-bottom:30px}
+.art{position:relative;width:128px;height:128px;margin-bottom:16px;will-change:transform}
+.dish:nth-of-type(odd) .art{margin-left:auto}
+.art .ic{transform-origin:50% 40%;stroke-width:1.9;animation:sway 6.5s ease-in-out infinite alternate}
+.dish:nth-of-type(3n) .art .ic{animation-duration:8s;animation-delay:-2s}
+.dish:nth-of-type(3n+1) .art .ic{animation-duration:7.2s;animation-delay:-4s}
+@keyframes sway{from{transform:rotate(-5deg) translateY(-3px)}to{transform:rotate(5deg) translateY(4px)}}
+
+.name{
+  position:relative;display:block;
+  font-family:var(--display);font-weight:800;line-height:.94;
+  font-size:48px;font-variation-settings:"wdth" 84;letter-spacing:-.005em;
+  transform-origin:0 100%;will-change:transform;
+}
+.name .last{display:flex;align-items:baseline;gap:10px}
+.price{
+  font-family:var(--text);font-weight:700;font-size:21px;line-height:1;letter-spacing:0;
+  font-variation-settings:normal;font-variant-numeric:tabular-nums;flex:none;
+}
+.gloss{margin-top:10px;font-size:16px;font-weight:500;line-height:1.35}
+.more{margin-top:2px;font-size:15px;line-height:1.35}
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tags:empty{display:none}
+.tag{
+  display:inline-block;padding:2px 8px;border-radius:9px;
+  background:var(--tag-bg);color:var(--tag-fg);font-size:12.5px;font-weight:700;line-height:1.35;
+}
+.tag.hot{background:var(--neon);color:var(--navy)}
+.ctrl{display:flex;align-items:center;gap:6px;margin-left:auto}
+.catch,.step{
+  min-height:44px;border-radius:22px;padding:0 18px;
+  box-shadow:inset 0 0 0 2px currentColor;font-weight:700;font-size:15.5px;
+}
+.catch{display:inline-flex;align-items:center;gap:8px}
+.catch svg{width:17px;height:17px;stroke-width:9}
+.step{padding:0 13px;font-size:14.5px}
+.qty{display:inline-flex;align-items:center;gap:6px}
+.qty-n{min-width:28px;text-align:center;font-family:var(--display);font-weight:800;font-size:23px}
+
+/* El fondo */
+.floor{padding-top:30px;padding-bottom:calc(36px + var(--sab))}
+.floor h2{font-family:var(--display);font-weight:700;font-size:30px;line-height:1;font-variation-settings:"wdth" 120}
+.floor .end{margin-top:8px;font-size:16px}
+.legal{margin-top:24px;font-size:13px;line-height:1.5;color:#D7DEEE}
+
+/* La sonda: boya arriba, cuerda y plomada */
+#buoy{
+  position:absolute;z-index:22;right:calc(var(--rail-gap) - 4px + var(--sar));
+  top:calc(var(--sat) + 50px);width:52px;height:60px;display:block;
+  animation:bob 4.2s ease-in-out infinite;
+}
+.buoy-in{position:absolute;inset:0;display:block}
+#buoy svg{position:absolute;inset:0;width:100%;height:100%}
+#buoyN{
+  position:absolute;left:0;right:0;top:25px;text-align:center;
+  font-family:var(--display);font-weight:900;font-size:21px;line-height:1;color:var(--navy);
+}
+@keyframes bob{0%,100%{transform:translateY(-2px) rotate(-3deg)}50%{transform:translateY(3px) rotate(3deg)}}
+
+#gauge{
+  position:absolute;z-index:21;right:calc(var(--rail-gap) + var(--sar));width:var(--rail);
+  top:calc(var(--sat) + 108px);bottom:calc(10px + var(--sab));pointer-events:none;
+  user-select:none;-webkit-user-select:none;
+}
+#gauge .line,#rope{position:absolute;left:50%;width:2px;margin-left:-1px;top:0}
+#gauge .line{
+  bottom:22px;
+  background:repeating-linear-gradient(to bottom,var(--navy) 0 3px,transparent 3px 8px);
+  box-shadow:0 0 0 1px rgba(255,246,239,.55);
+}
+#rope{height:22px;background:var(--navy);box-shadow:0 0 0 1px var(--foam)}
+.mark{
+  position:absolute;left:0;width:100%;height:44px;display:grid;place-items:center;
+  color:var(--navy);pointer-events:auto;touch-action:none;
+}
+.mark i{
+  display:block;width:32px;height:32px;padding:5px;border-radius:50%;
+  background:var(--foam);box-shadow:0 0 0 1.5px var(--navy);
+}
+.mark .ic{stroke-width:5}
+#handle{
+  position:absolute;left:0;right:0;top:0;height:44px;border-radius:22px;
+  background:var(--neon);color:var(--navy);display:grid;place-items:center;
+  box-shadow:0 0 0 2px var(--navy),0 0 0 3.5px var(--foam);
+  font-size:12px;font-weight:800;line-height:1;cursor:grab;will-change:transform;
+  white-space:nowrap;pointer-events:auto;touch-action:none;
+}
+#gauge.drag #handle{cursor:grabbing}
+#peek{
+  position:absolute;right:calc(100% + 10px);top:0;padding:8px 14px;border-radius:18px;white-space:nowrap;
+  background:var(--navy);color:var(--foam);font-family:var(--display);font-weight:700;font-size:20px;
+  font-variation-settings:"wdth" 120;opacity:0;pointer-events:none;transition:opacity .12s linear;
+}
+#gauge.drag #peek{opacity:1}
+
+.bubble{
+  position:absolute;z-index:40;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;
+  border-radius:50%;background:rgba(255,255,255,.3);
+  box-shadow:inset 0 0 0 2px var(--white),inset 6px -6px 0 -4px rgba(255,255,255,.75);
+  pointer-events:none;
+}
+
+/* Hojas */
+dialog{
+  width:min(100vw,var(--pw));max-width:430px;height:var(--ph);max-height:var(--ph);
+  margin:auto;padding:0;border:0;overflow:hidden;
+}
+@media (max-width:519px){dialog{width:100%;max-width:100%}}
+@media (min-width:520px){dialog{border-radius:30px}}
+dialog::backdrop{background:rgba(7,18,48,.6)}
+dialog[open]{animation:rise .34s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}
+
+#dlgList{background:var(--rosa);color:var(--navy)}
+.sheet{
+  height:100%;display:flex;flex-direction:column;
+  padding:calc(16px + var(--sat)) calc(18px + var(--sar)) calc(16px + var(--sab)) calc(18px + var(--sal));
+}
+.sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.sheet h2{font-family:var(--display);font-weight:900;font-size:42px;line-height:.95;font-variation-settings:"wdth" 112}
+.mesa{font-size:17px;font-weight:700;margin-top:6px}
+.x{min-height:44px;padding:0 14px;border-radius:22px;box-shadow:inset 0 0 0 2px var(--navy);font-weight:700;font-size:14px;flex:none}
+#rows{flex:1;overflow-y:auto;margin:16px -4px 12px;padding:0 4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:12px 0;border-bottom:2px solid rgba(11,27,62,.22)}
+.row:last-child{border-bottom:0}
+.row-name{font-family:var(--display);font-weight:800;font-size:22px;line-height:1.05;font-variation-settings:"wdth" 96}
+.row-sub{font-size:14.5px;font-weight:600;margin-top:3px}
+.stepper{display:flex;align-items:center}
+.stepper button{width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--navy);font-size:22px;font-weight:700;line-height:1}
+.stepper b{min-width:32px;text-align:center;font-family:var(--display);font-weight:800;font-size:21px}
+.empty{padding-top:30px;font-size:18px;font-weight:600;max-width:24ch}
+.primary{
+  width:100%;min-height:58px;border-radius:29px;background:var(--navy);color:var(--foam);
+  font-family:var(--display);font-weight:800;font-size:21px;font-variation-settings:"wdth" 104;
+}
+
+#dlgShow{background:var(--foam);color:var(--navy)}
+#dlgShow .sheet{gap:0}
+.mesa-big{white-space:nowrap;font-family:var(--display);font-weight:900;font-size:min(52px,14.5vw);line-height:.95;font-variation-settings:"wdth" 118}
+#lines{flex:1;overflow-y:auto;margin:18px 0 12px}
+#lines li{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;padding:12px 0;border-top:3px solid var(--navy)}
+.q{font-family:var(--display);font-weight:900;font-size:44px;line-height:1;font-variation-settings:"wdth" 100}
+.n{font-size:min(30px,8.4vw);font-weight:700;line-height:1.1;align-self:center}
+.n small{display:block;font-size:15px;font-weight:500;margin-top:3px}
+.n .tag{display:table;margin-top:6px}
+.note{font-size:15px;font-weight:600;line-height:1.35;margin-bottom:12px}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  #sea{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-shrimp" viewBox="0 0 100 100"><path d="M78 30C60 16 34 20 24 40c-8 17 2 36 22 40 8 2 16 0 22-4"/><path d="M78 30c4 6 4 14-2 20-10 10-24 6-28 16-1 4 0 8 3 11"/><path d="M40 27c4 7 5 14 3 21M28 38c7 3 12 8 15 14M24 54c7 0 13 3 18 8"/><path d="M68 76l12 7-4-11M68 76l11-3"/><path d="M78 30c6-6 12-9 18-10M74 27c3-7 8-12 14-15"/><circle cx="68" cy="34" r="2"/></symbol>
+  <symbol id="i-fish" viewBox="0 0 100 100"><path d="M12 50c12-18 42-24 60-6l15-12v36L72 56c-18 18-48 12-60-6z"/><circle cx="30" cy="46" r="2.5"/><path d="M43 36c5 9 5 19 0 28M54 42c-3 5-3 11 0 16"/></symbol>
+  <symbol id="i-shell" viewBox="0 0 100 100"><path d="M50 88C26 82 10 60 14 40 18 22 34 12 50 12s32 10 36 28c4 20-12 42-36 48z"/><path d="M50 88V12M50 88 31 16M50 88 69 16M50 88 17 31M50 88 83 31"/><path d="M41 90h18"/></symbol>
+  <symbol id="i-marg" viewBox="0 0 100 100"><path d="M14 26h66L47 62 14 26z"/><path d="M47 62v24M31 88h32"/><path d="M22 35h50"/><circle cx="78" cy="22" r="13"/><path d="M78 9v26M65 22h26M69 13l18 18M87 13 69 31"/></symbol>
+  <symbol id="i-mich" viewBox="0 0 100 100"><path d="M28 22h42l-6 66H34z"/><path d="M30 40c6 3 10-2 16 1s10 2 22-1"/><path d="M24 22c2-7 10-9 15-4 4-7 16-7 20 0 5-4 13-2 15 4"/><circle cx="78" cy="30" r="11"/><path d="M78 19v22M67 30h22"/><path d="M42 54v18M54 60v14"/></symbol>
+  <symbol id="i-taco" viewBox="0 0 100 100"><path d="M8 70a42 42 0 0 1 84 0z"/><path d="M16 54c6-10 14 1 22-7 6-7 14 5 21-2 6-5 14 2 25 11"/><path d="M34 62h.01M52 58h.01M68 63h.01"/></symbol>
+  <symbol id="i-tostada" viewBox="0 0 100 100"><circle cx="50" cy="54" r="37"/><path d="M21 46c8-8 14 2 22-4s14 4 22-2 10 2 15 7"/><path d="M26 60c7-5 13 2 20-2s13 3 20-1 9 1 12 4"/><path d="M38 72h.01M56 75h.01"/></symbol>
+  <symbol id="i-burrito" viewBox="0 0 100 100"><g transform="rotate(-32 50 50)"><rect x="7" y="31" width="86" height="38" rx="19"/><path d="M27 31c7 12 7 26 0 38M58 31l11 38M70 31l11 38"/></g></symbol>
+  <symbol id="i-bowl" viewBox="0 0 100 100"><path d="M10 50h80c0 22-17 37-40 37S10 72 10 50z"/><path d="M36 88h28"/><path d="M24 50c2-10 10-14 18-10 4-9 19-9 23 2 6-2 11 2 12 8"/><circle cx="72" cy="28" r="11"/><path d="M72 17v22M61 28h22"/></symbol>
+  <symbol id="i-chile" viewBox="0 0 100 100"><path d="M72 28C58 22 46 30 40 46 34 62 24 74 10 80c22 6 46-2 58-20 8-12 10-24 4-32z"/><path d="M72 28c2-6 7-11 14-14"/><path d="M63 28c4-3 11-3 15 2"/><path d="M50 44c-4 10-10 18-18 25"/><circle cx="82" cy="60" r="5"/><circle cx="72" cy="80" r="3.5"/></symbol>
+  <symbol id="i-roll" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38"/><circle cx="50" cy="50" r="27"/><path d="M50 37c9 4 12 15 5 23-6 6-16 2-17-6-1-9 5-15 12-17z"/><path d="M33 34h.01M67 33h.01M72 58h.01M30 62h.01M52 72h.01"/></symbol>
+  <symbol id="i-tray" viewBox="0 0 100 100"><path d="M6 64h88l-7 16H13z"/><circle cx="26" cy="49" r="13"/><circle cx="26" cy="49" r="5"/><circle cx="53" cy="49" r="13"/><circle cx="53" cy="49" r="5"/><circle cx="79" cy="49" r="11"/><circle cx="79" cy="49" r="4"/><path d="M40 25l30-9M46 31l30-9"/></symbol>
+  <symbol id="i-burger" viewBox="0 0 100 100"><path d="M14 45c0-17 17-28 36-28s36 11 36 28z"/><path d="M10 55c8 6 13-2 21 4s12-2 20 4 12-2 20 2 12 0 19-5"/><rect x="13" y="67" width="74" height="17" rx="8"/><path d="M36 30h.01M52 26h.01M66 33h.01"/></symbol>
+  <symbol id="i-wing" viewBox="0 0 100 100"><path d="M18 74c-7-17 6-36 27-42 15-4 30-2 38 6-6 2-11 6-13 11 5 0 9 2 11 6-6 2-11 5-13 9 2 3 4 6 4 9-13 9-42 12-54 1z"/><path d="M29 65c10-11 23-15 36-15M34 76c8-6 16-9 25-10"/></symbol>
+</svg>
+
+
+<div class="phone" id="phone">
+  <div id="sun" aria-hidden="true">
+    <svg viewBox="0 0 200 200">
+      <defs><path id="arc" d="M26 112a74 74 0 0 1 148 0"/></defs>
+      <circle cx="100" cy="100" r="98" fill="#FFFFFF"/>
+      <text fill="#0B1B3E" font-family="Instrument Sans,Arial,sans-serif" font-weight="700" font-size="29" letter-spacing="4.5"><textPath href="#arc" startOffset="50%" text-anchor="middle">CONCHAL</textPath></text>
+      <svg x="66" y="66" width="68" height="68" viewBox="0 0 100 100" style="color:#0B1B3E"><use href="#i-shell" class="ic"/></svg>
+    </svg>
+  </div>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <canvas id="motes" aria-hidden="true"></canvas>
+
+  <div id="sea">
+    <div id="track">
+      <main id="content">
+        <header class="hero" id="hero">
+          <div class="hero-in">
+            <h1 id="heroT"></h1>
+            <p class="hero-sub" id="heroS"></p>
+            <div class="promo" id="promo"></div>
+            <label class="demo"><span id="demoL"></span>
+              <select id="demoS"></select>
+            </label>
+          </div>
+        </header>
+        <div id="zones"></div>
+        <footer class="zone floor" id="floor" data-tone="dark">
+          <h2 id="floorT"></h2>
+          <p class="end" id="floorE"></p>
+          <p class="legal" id="legal"></p>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <div class="top">
+    <button class="pill quiet" id="back" type="button"><span></span></button>
+    <button class="pill" id="langB" type="button"><span></span></button>
+  </div>
+
+  <button id="buoy" type="button">
+    <span class="buoy-in">
+      <svg viewBox="0 0 52 60" aria-hidden="true">
+        <path d="M26 2v9" stroke="#0B1B3E" stroke-width="3" stroke-linecap="round"/>
+        <path d="M26 3l11 4-11 4z" fill="#FF5C9E" stroke="#0B1B3E" stroke-width="1.6" stroke-linejoin="round"/>
+        <circle cx="26" cy="33" r="23.5" fill="#FFF6EF" stroke="#0B1B3E" stroke-width="3"/>
+        <path d="M11 19a23.5 23.5 0 0 1 30 0z" fill="#FF5C9E" stroke="#0B1B3E" stroke-width="2.4" stroke-linejoin="round"/>
+      </svg>
+      <span id="buoyN" aria-hidden="true">0</span>
+    </span>
+  </button>
+
+  <div id="gauge">
+    <div class="line"></div>
+    <div id="rope"></div>
+    <div id="marks"></div>
+    <div id="handle" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0">0 m</div>
+    <div id="peek" aria-hidden="true"></div>
+  </div>
+
+  <div id="live" class="sr" aria-live="polite"></div>
+</div>
+
+<dialog id="dlgList" aria-labelledby="listT">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div><h2 id="listT"></h2><p class="mesa" id="listM"></p></div>
+      <button class="x" id="listX" type="button" autofocus></button>
+    </div>
+    <div id="rows"></div>
+    <button class="primary" id="showB" type="button"></button>
+  </div>
+</dialog>
+
+<dialog id="dlgShow" aria-labelledby="showT">
+  <div class="sheet">
+    <p class="mesa-big" id="showT"></p>
+    <ol id="lines"></ol>
+    <p class="note" id="showN"></p>
+    <button class="primary" id="showX" type="button" autofocus></button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  'use strict';
+
+  const COPY = {
+    es: {
+      heroT: ['Échate un', 'clavado.'],
+      heroS: 'La carta va de la superficie al fondo. Tú nomás baja.',
+      back: 'Ver otros diseños', lang: 'English',
+      demoL: 'Día de la demo',
+      demo: { real: 'Hoy real', mon: 'Lunes', thu: 'Jueves', other: 'Otro día' },
+      promoMon: 'Hoy lunes: alitas 2×1', promoThu: 'Hoy jueves: margaritas 2×1',
+      promoOff: 'Lunes de alitas 2×1. Jueves de margaritas 2×1.',
+      promoTag: '2×1 hoy',
+      catch: 'Pescar', release: 'Soltar', more: 'Sumar',
+      tags: { raw: 'Crudo', spicy: 'Picante', pre: 'Por encargo', alc: 'Con alcohol' },
+      floorT: 'Llegaste al fondo.', floorE: 'Tu lista te espera en la boya.',
+      legal: 'Precios en pesos mexicanos (MXN), IVA incluido. La propina es voluntaria y no está incluida. Formas de pago: [por confirmar]. Venta de alcohol solo a mayores de 18 años con identificación.',
+      list: 'Mi lista', table: 'Mesa 12', close: 'Seguir viendo',
+      show: 'Enseñar al mesero', showBack: 'Volver a mi lista',
+      empty: 'Todavía no pescas nada. Baja y échale el ojo a algo.',
+      note: 'Este pedido se confirma con el personal; no es un cobro.',
+      buoy: n => `Mi lista, ${n} ${n === 1 ? 'platillo' : 'platillos'}`,
+      added: (n, q) => `${n} en tu lista: ${q}`, removed: n => `${n} fuera de tu lista`,
+      less: n => `Quitar uno de ${n}`, plus: n => `Agregar uno de ${n}`,
+      depth: 'Profundidad de la carta', meters: (m, z) => `${m} metros, ${z}`,
+      go: (z, m) => `Ir a ${z}, ${m} metros`
+    },
+    en: {
+      heroT: ['Take the', 'plunge.'],
+      heroS: 'The menu runs from the surface to the seabed. Just scroll down.',
+      back: 'See other designs', lang: 'Español',
+      demoL: 'Demo day',
+      demo: { real: 'Real today', mon: 'Monday', thu: 'Thursday', other: 'Another day' },
+      promoMon: 'Today, Monday: wings 2×1', promoThu: 'Today, Thursday: margaritas 2×1',
+      promoOff: 'Mondays: wings 2×1. Thursdays: margaritas 2×1.',
+      promoTag: '2×1 today',
+      catch: 'Catch', release: 'Release', more: 'Add',
+      tags: { raw: 'Raw', spicy: 'Spicy', pre: 'Pre-order', alc: 'Contains alcohol' },
+      floorT: 'You hit the bottom.', floorE: 'Your list is waiting on the buoy.',
+      legal: 'Prices in Mexican pesos (MXN), VAT included. Tip is voluntary and not included. Payment methods: [to be confirmed]. Alcohol sold only to adults 18 and over with ID.',
+      list: 'My list', table: 'Mesa 12', close: 'Keep looking',
+      show: 'Show to your server', showBack: 'Back to my list',
+      empty: 'Nothing caught yet. Head down and see what looks good.',
+      note: 'This order is confirmed with the staff; it is not a charge.',
+      buoy: n => `My list, ${n} ${n === 1 ? 'item' : 'items'}`,
+      added: (n, q) => `${n} on your list: ${q}`, removed: n => `${n} off your list`,
+      less: n => `Remove one ${n}`, plus: n => `Add one ${n}`,
+      depth: 'Menu depth', meters: (m, z) => `${m} meters, ${z}`,
+      go: (z, m) => `Go to ${z}, ${m} meters`
+    }
+  };
+
+  const ZONES = [
+    { id: 'top', m: 0, tone: 'light', c: ['#F2B8BA', '#F2B8BA'],
+      t: { es: 'La superficie', en: 'The surface' }, s: { es: 'Bebidas, a flote.', en: 'Drinks, afloat.' } },
+    { id: 'shore', m: 4, tone: 'light', c: ['#8CE0D1', '#6FD3C6'],
+      t: { es: 'La orilla', en: 'The shore' }, s: { es: 'Tacos, tostada y burrito, con los pies en el agua.', en: 'Taco, tostada and burrito, feet in the water.' } },
+    { id: 'reef', m: 14, tone: 'dark', c: ['#0B5F6C', '#0A4E62'],
+      t: { es: 'El arrecife', en: 'The reef' }, s: { es: 'Lo crudo, lo picante y el sushi.', en: 'The raw, the spicy and the sushi.' } },
+    { id: 'deep', m: 36, tone: 'dark', c: ['#123461', '#0B1B3E'],
+      t: { es: 'Mar adentro', en: 'The deep' }, s: { es: 'Lo que no nada. Bueno, el salmón sí.', en: "The stuff that doesn't swim. Okay, the salmon does." } }
+  ];
+
+  const ALC = { es: 'Lleva alcohol. Solo mayores de 18 con identificación.', en: 'Contains alcohol. 18+ with ID only.' };
+  const RAW = { es: 'Va crudo. Si prefieres algo cocido, pregúntale al personal.', en: 'Served raw. Prefer something cooked? Ask your server.' };
+
+  const DISHES = [
+    { id: 'margarita', z: 'top', art: 'marg', tags: ['alc'], n: { es: ['Margarita'], en: ['Margarita'] },
+      g: { es: 'Coctel de tequila con limón.', en: 'Tequila and lime cocktail.' }, x: ALC },
+    { id: 'michelada', z: 'top', art: 'mich', tags: ['alc'], n: { es: ['Michelada'], en: ['Michelada'] },
+      g: { es: 'Cerveza preparada con limón y chile.', en: 'Beer with lime and chile.' }, x: ALC },
+
+    { id: 'taco', z: 'shore', art: 'taco', tags: [], n: { es: ['Taco', 'gobernador'], en: ['Taco', 'gobernador'] },
+      g: { es: 'Camarón, queso fundido y chile poblano.', en: 'A taco with shrimp, melted cheese and poblano pepper.' },
+      x: { es: 'El que se pide sin ver la carta.', en: 'The one people order without looking.' } },
+    { id: 'tostada', z: 'shore', art: 'tostada', tags: ['raw'], n: { es: ['Tostada', 'de atún'], en: ['Tuna', 'tostada'] },
+      g: { es: 'Atún crudo sobre tostada.', en: 'Raw tuna on a crisp tostada.' }, x: RAW },
+    { id: 'burrito', z: 'shore', art: 'burrito', tags: [], n: { es: ['Burrito', 'de camarón'], en: ['Shrimp', 'burrito'] },
+      g: { es: 'Burrito relleno de camarón.', en: 'A burrito filled with shrimp.' },
+      x: { es: 'Para cuando traes hambre de a de veras.', en: "For when you're seriously hungry." } },
+
+    { id: 'ceviche', z: 'reef', art: 'bowl', tags: ['raw'], n: { es: ['Ceviche'], en: ['Ceviche'] },
+      g: { es: 'Marisco crudo curado en limón.', en: 'Raw seafood cured in lime.' }, x: RAW },
+    { id: 'aguachile', z: 'reef', art: 'shrimp', tags: ['raw', 'spicy'], n: { es: ['Aguachile', 'rojo'], en: ['Aguachile', 'rojo'] },
+      g: { es: 'Camarón curado en limón con chile rojo.', en: 'Lime-cured shrimp in red chile.' },
+      x: { es: 'Va crudo y pica. Si no le entras al chile, pregúntale al personal.', en: 'Served raw and spicy. Not a chile person? Ask your server.' } },
+    { id: 'rollo', z: 'reef', art: 'roll', tags: [], n: { es: ['Rollo de', 'aguacate'], en: ['Avocado', 'roll'] },
+      g: { es: 'Rollo de sushi con aguacate.', en: 'Sushi roll with avocado.' },
+      x: { es: 'Para los que van entrando al sushi.', en: 'A good first roll.' } },
+    { id: 'charola', z: 'reef', art: 'tray', tags: ['pre'], n: { es: ['Charola', 'de sushi'], en: ['Sushi', 'party tray'] },
+      g: { es: 'Charola de sushi para compartir.', en: 'A sushi tray to share.' },
+      x: { es: 'Va por encargo: avísale al personal con tiempo.', en: 'Pre-order only. Let the staff know ahead of time.' } },
+
+    { id: 'salmon', z: 'deep', art: 'fish', tags: [], n: { es: ['Hamburguesa', 'de salmón'], en: ['Salmon', 'burger'] },
+      g: { es: 'Hamburguesa, pero de salmón.', en: 'A burger, but salmon.' },
+      x: { es: 'La única de aquí abajo que sí sabe nadar.', en: 'The only one down here that can swim.' } },
+    { id: 'smash', z: 'deep', art: 'burger', tags: [], n: { es: ['Smash', 'burger'], en: ['Smash', 'burger'] },
+      g: { es: 'Carne aplastada a la plancha.', en: 'A patty smashed on the griddle.' },
+      x: { es: 'Esta nunca ha visto el mar.', en: 'This one has never seen the ocean.' } },
+    { id: 'alitas', z: 'deep', art: 'wing', tags: [], n: { es: ['Alitas'], en: ['Wings'] },
+      g: { es: 'Alitas de pollo.', en: 'Chicken wings.' },
+      x: { es: 'Tampoco nadan, pero aquí andan.', en: "They don't swim either, but here they are." } }
+  ];
+  const byId = Object.fromEntries(DISHES.map(d => [d.id, d]));
+
+  const PRICE = '$000';
+  const WMAX = 84, WMIN = 52, WREST = 72;
+  const FLOOR_M = 60;
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const sea = $('#sea'), track = $('#track'), glCanvas = $('#gl'), motes = $('#motes'), mctx = motes.getContext('2d'), sunEl = $('#sun');
+  const gauge = $('#gauge'), handle = $('#handle'), rope = $('#rope'), peek = $('#peek'), buoy = $('#buoy'), phone = $('#phone');
+  const dlgList = $('#dlgList'), dlgShow = $('#dlgShow');
+
+  let lang = 'es', demoDay = 'real';
+  const list = new Map();
+  const t = () => COPY[lang];
+
+  /* Día real en Puerto Peñasco */
+  function realDay() {
+    const wd = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Hermosillo', weekday: 'short' }).format(new Date());
+    return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(wd);
+  }
+  function currentDay() {
+    if (demoDay === 'mon') return 1;
+    if (demoDay === 'thu') return 4;
+    if (demoDay === 'other') return 2;
+    return realDay();
+  }
+  function promoDish() {
+    const d = currentDay();
+    return d === 1 ? 'alitas' : d === 4 ? 'margarita' : null;
+  }
+
+  /* Construcción */
+  const ZONE_ART = { top: 'marg', shore: 'taco', reef: 'shrimp', deep: 'burger' };
+
+  function build() {
+    const host = $('#zones');
+    let html = '';
+    ZONES.forEach((z, zi) => {
+      html += `<div class="cross" aria-hidden="true">${school(zi)}</div>`;
+      html += `<section class="zone" id="z-${z.id}" data-tone="${z.tone}"><div class="zone-head"><h2></h2><p></p></div>`;
+      DISHES.filter(d => d.z === z.id).forEach(d => {
+        html += `<article class="dish" data-id="${d.id}">
+          <div class="art" aria-hidden="true"><svg class="ic" viewBox="0 0 100 100"><use href="#i-${d.art}"/></svg></div>
+          <h3 class="name"></h3>
+          <p class="gloss"></p>
+          <p class="more"></p>
+          <div class="foot">
+            <p class="tags"></p>
+            <div class="ctrl">
+              <button class="catch" type="button" data-act="add"><svg class="ic" viewBox="0 0 100 100" aria-hidden="true"><path d="M58 8v52a22 22 0 0 1-44 0V48"/><circle cx="58" cy="8" r="4"/></svg><span></span></button>
+              <span class="qty" hidden>
+                <button class="step" type="button" data-act="sub"></button>
+                <span class="qty-n"></span>
+                <button class="step" type="button" data-act="add"></button>
+              </span>
+            </div>
+          </div>
+        </article>`;
+      });
+      html += '</section>';
+    });
+    html += `<div class="cross" aria-hidden="true">${school(4)}</div>`;
+    host.innerHTML = html;
+
+    $('#marks').innerHTML = ZONES.map(z => `<button class="mark" type="button" data-z="${z.id}"><i><svg class="ic" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-${ZONE_ART[z.id]}"/></svg></i></button>`).join('');
+    DISHES.forEach(d => {
+      d.el = $(`.dish[data-id="${d.id}"]`, host);
+      d.nameEl = $('.name', d.el);
+      d.artEl = $('.art', d.el);
+      d.w = 0;
+    });
+  }
+  function school(i) {
+    const fish = [[44, 8], [34, 30], [46, 52], [30, 20], [40, 44]][i];
+    const left = [14, 30, 12, 38, 22][i];
+    return `<div class="school" style="left:${left}%;top:${fish[1] + 8}%;color:${i < 2 ? '#0B1B3E' : '#FFF6EF'};animation-delay:-${i * 3}s">` +
+      [fish[0], fish[0] - 12, fish[0] - 5].map(s => `<span style="width:${s}px;height:${s}px;margin-top:${(s * 7) % 19}px"><svg class="ic" viewBox="0 0 100 100" style="stroke-width:4"><use href="#i-fish"/></svg></span>`).join('') + '</div>';
+  }
+
+  /* Texto según idioma */
+  function applyText() {
+    const c = t();
+    document.documentElement.lang = lang;
+    $('#back span').textContent = c.back;
+    $('#langB span').textContent = c.lang;
+    $('#langB').setAttribute('lang', lang === 'es' ? 'en' : 'es');
+    $('#heroT').innerHTML = c.heroT.map(l => `<span class="l"><span class="w">${l}</span></span>`).join('');
+    $('#heroS').textContent = c.heroS;
+    $('#demoL').textContent = c.demoL;
+    $('#demoS').innerHTML = Object.entries(c.demo).map(([k, v]) => `<option value="${k}"${k === demoDay ? ' selected' : ''}>${v}</option>`).join('');
+    $('#floorT').textContent = c.floorT;
+    $('#floorE').textContent = c.floorE;
+    $('#legal').textContent = c.legal;
+    handle.setAttribute('aria-label', c.depth);
+
+    ZONES.forEach(z => {
+      const s = $(`#z-${z.id}`);
+      $('h2', s).innerHTML = `<span class="l"><span class="w">${z.t[lang]}</span></span>`;
+      $('.zone-head p', s).textContent = z.s[lang];
+      const mark = $(`.mark[data-z="${z.id}"]`);
+      mark.setAttribute('aria-label', c.go(z.t[lang], z.m));
+      mark.title = z.t[lang];
+    });
+
+    DISHES.forEach(d => {
+      const lines = d.n[lang];
+      d.nameEl.innerHTML = lines.map((l, i) => i === lines.length - 1
+        ? `<span class="l last"><span class="w">${l}</span><span class="price">${PRICE}</span></span>`
+        : `<span class="l"><span class="w">${l}</span></span>`).join('');
+      $('.gloss', d.el).textContent = d.g[lang];
+      $('.more', d.el).textContent = d.x[lang];
+      $('.catch span', d.el).textContent = c.catch;
+      const [sub, add] = d.el.querySelectorAll('.step');
+      sub.textContent = c.release; add.textContent = c.more;
+      sub.setAttribute('aria-label', c.less(lines.join(' ')));
+      add.setAttribute('aria-label', c.plus(lines.join(' ')));
+      $('.catch', d.el).setAttribute('aria-label', `${c.catch}: ${lines.join(' ')}`);
+    });
+    renderPromo();
+    renderCounts();
+    renderList();
+    renderShow();
+    $('#listT').textContent = c.list;
+    $('#listM').textContent = c.table;
+    $('#listX').textContent = c.close;
+    $('#showB').textContent = c.show;
+    $('#showT').textContent = c.table;
+    $('#showN').textContent = c.note;
+    $('#showX').textContent = c.showBack;
+  }
+
+  function renderPromo() {
+    const c = t(), p = promoDish(), host = $('#promo');
+    if (p) {
+      const label = p === 'alitas' ? c.promoMon : c.promoThu;
+      host.innerHTML = `<button class="promo-btn" type="button" data-jump="${p}">${label}</button>`;
+    } else {
+      host.innerHTML = `<p class="promo-txt">${c.promoOff}</p>`;
+    }
+    DISHES.forEach(d => {
+      const tags = d.tags.map(k => `<span class="tag">${c.tags[k]}</span>`);
+      if (d.id === p) tags.unshift(`<span class="tag hot">${c.promoTag}</span>`);
+      $('.tags', d.el).innerHTML = tags.join('');
+    });
+  }
+
+  function totalCount() { let n = 0; list.forEach(q => n += q); return n; }
+
+  function renderCounts() {
+    const n = totalCount();
+    $('#buoyN').textContent = n;
+    buoy.setAttribute('aria-label', t().buoy(n));
+    DISHES.forEach(d => {
+      const q = list.get(d.id) || 0;
+      $('.catch', d.el).hidden = q > 0;
+      $('.qty', d.el).hidden = q === 0;
+      $('.qty-n', d.el).textContent = q;
+    });
+  }
+
+  function renderList() {
+    const c = t(), host = $('#rows'), p = promoDish();
+    if (!list.size) {
+      host.innerHTML = `<p class="empty">${c.empty}</p>`;
+      $('#showB').hidden = true;
+      return;
+    }
+    $('#showB').hidden = false;
+    host.innerHTML = [...list.entries()].map(([id, q]) => {
+      const d = byId[id], name = d.n[lang].join(' ');
+      return `<div class="row" data-id="${id}">
+        <div><p class="row-name">${name}</p><p class="row-sub">${PRICE}${id === p ? ` <span class="tag hot">${c.promoTag}</span>` : ''}</p></div>
+        <div class="stepper">
+          <button type="button" data-row="sub" aria-label="${c.less(name)}">−</button>
+          <b aria-label="${q}">${q}</b>
+          <button type="button" data-row="add" aria-label="${c.plus(name)}">+</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderShow() {
+    const c = t(), p = promoDish();
+    $('#lines').innerHTML = [...list.entries()].map(([id, q]) => {
+      const d = byId[id], es = d.n.es.join(' '), en = d.n.en.join(' ');
+      const second = lang === 'en' && en !== es ? `<small>${en}</small>` : '';
+      const promo = id === p ? `<span class="tag hot">${c.promoTag}</span>` : '';
+      return `<li><span class="q">${q} ×</span><span class="n">${es}${second}${promo}</span></li>`;
+    }).join('');
+  }
+
+  /* Nombres enormes que llenan la columna */
+  function fitLines(root, avail, cap, reserveLast, wdth = WMAX) {
+    root.style.fontSize = '100px';
+    root.style.fontVariationSettings = `"wdth" ${wdth}`;
+    const lines = [...root.querySelectorAll('.l')];
+    let size = cap;
+    lines.forEach((l, i) => {
+      const w = $('.w', l).getBoundingClientRect().width;
+      if (!w) return;
+      const room = i === lines.length - 1 ? avail - reserveLast : avail;
+      size = Math.min(size, room / w * 100);
+    });
+    root.style.fontSize = Math.floor(size * 10) / 10 + 'px';
+  }
+  function fitAll() {
+    const col = $('.dish').getBoundingClientRect().width;
+    const price = $('.price');
+    const reserve = (price ? price.getBoundingClientRect().width : 56) + 11;
+    DISHES.forEach(d => {
+      d.nameEl.style.transform = 'none';
+      fitLines(d.nameEl, col - 4, 112, reserve);
+      d.w = 0;
+    });
+    ZONES.forEach(z => fitLines($(`#z-${z.id} h2`), col, 62, 0, 150));
+    fitLines($('#heroT'), $('.hero-in').getBoundingClientRect().width, 70, 0, 118);
+  }
+
+  /* Geometría del agua */
+  const geo = { ph: 0, pw: 0, max: 1, hz: 0, total: 1, rail: 1, zones: [], floorTop: 0 };
+  const rampC = document.createElement('canvas');
+  rampC.width = 1; rampC.height = 512;
+  const rctx = rampC.getContext('2d');
+
+  function docTop(el) { return el.getBoundingClientRect().top - track.getBoundingClientRect().top; }
+
+  function paintRamp() {
+    const stops = [[0, '#F2B8BA'], [geo.hz, '#F2B8BA']];
+    geo.zones.forEach(g => stops.push([g.top, g.z.c[0]], [g.bottom, g.z.c[1]]));
+    stops.push([geo.floorTop, '#0B1B3E'], [geo.total, '#071230']);
+
+    const grad = rctx.createLinearGradient(0, 0, 0, 512);
+    stops.forEach(([y, c]) => grad.addColorStop(Math.max(0, Math.min(1, y / geo.total)), c));
+    rctx.fillStyle = grad;
+    rctx.fillRect(0, 0, 1, 512);
+
+    if (glx) {
+      glx.texImage2D(glx.TEXTURE_2D, 0, glx.RGBA, glx.RGBA, glx.UNSIGNED_BYTE, rampC);
+      track.style.background = 'transparent';
+    } else {
+      const px = n => Math.round(n) + 'px';
+      const css = ['rgba(242,184,186,0) 0', `rgba(242,184,186,0) ${px(geo.hz)}`, `#F2B8BA ${px(geo.hz)}`];
+      stops.slice(2).forEach(([y, c]) => css.push(`${c} ${px(y)}`));
+      track.style.background = `linear-gradient(180deg,${css.join(',')})`;
+    }
+  }
+
+  function layout() {
+    geo.ph = sea.clientHeight;
+    geo.pw = sea.clientWidth;
+    geo.max = Math.max(1, sea.scrollHeight - geo.ph);
+    geo.hz = $('#hero').offsetHeight * .44;
+    geo.total = track.offsetHeight;
+
+    geo.zones = ZONES.map(z => {
+      const el = $(`#z-${z.id}`), top = docTop(el);
+      return { z, el, top, bottom: top + el.offsetHeight };
+    });
+    geo.floorTop = docTop($('#floor'));
+    paintRamp();
+
+    DISHES.forEach(d => {
+      d.y = docTop(d.nameEl);
+      d.h = d.nameEl.offsetHeight;
+    });
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cw = Math.round(geo.pw * dpr), ch = Math.round(geo.ph * dpr);
+    if (motes.width !== cw || motes.height !== ch) { motes.width = cw; motes.height = ch; }
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (glx) {
+      const gw = Math.round(geo.pw * dpr * .62), gh = Math.round(geo.ph * dpr * .62);
+      if (glCanvas.width !== gw || glCanvas.height !== gh) { glCanvas.width = gw; glCanvas.height = gh; }
+    }
+
+    geo.rail = Math.max(1, gauge.clientHeight - 44);
+    geo.zones.forEach(g => {
+      g.target = Math.max(0, Math.min(geo.max, g.top - 104));
+      $(`.mark[data-z="${g.z.id}"]`).style.top = Math.max(48, g.target / geo.max * geo.rail) + 'px';
+    });
+    lastSt = -1;
+    tick(performance.now());
+  }
+
+  function metersAt(y) {
+    const pts = geo.zones.map(g => [g.top, g.z.m]);
+    pts.push([geo.total - geo.ph * .6, FLOOR_M]);
+    if (y <= pts[0][0]) return 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      if (y <= pts[i + 1][0]) {
+        const f = (y - pts[i][0]) / (pts[i + 1][0] - pts[i][0]);
+        return Math.round(pts[i][1] + f * (pts[i + 1][1] - pts[i][1]));
+      }
+    }
+    return FLOOR_M;
+  }
+  function zoneAt(y) {
+    let cur = geo.zones[0];
+    geo.zones.forEach(g => { if (y >= g.top - geo.ph * .2) cur = g; });
+    return cur;
+  }
+
+  /* El mar: una sola superficie continua en WebGL */
+  const VS = 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
+  const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 v;
+uniform vec2 uR;
+uniform float uS,uT,uH,uP,uC;
+uniform sampler2D uRamp;
+float wave(float x,float t){return sin(x*.018+t*.9)*5.+sin(x*.043-t*1.25)*2.6+sin(x*.097+t*1.9)*.9;}
+float net(vec2 p,float t){
+  vec2 q=p+.6*vec2(sin(p.y*1.7+t*.7),cos(p.x*1.3-t*.6));
+  vec2 r=q+.35*vec2(sin(q.y*2.3-t*.5),cos(q.x*2.1+t*.8));
+  float a=abs(sin(r.x*2.)+sin(r.y*2.))*.5;
+  return pow(1.-clamp(a,0.,1.),11.);
+}
+void main(){
+  vec2 px=v*uR;
+  float y=px.y+uS,x=px.x;
+  float sub=y-(uH+wave(x,uT));
+  if(sub<-1.5){gl_FragColor=vec4(0.);return;}
+  vec3 c=texture2D(uRamp,vec2(.5,clamp(y/uP,0.,1.))).rgb;
+  float d=clamp((y-uH)/(uP-uH),0.,1.);
+  float L=exp(-d*6.5);
+  float rays=pow(.5+.5*sin(x*.021+y*.006+uT*.35)*sin(x*.047-y*.004-uT*.23),3.);
+  c+=vec3(1.,.97,.93)*rays*exp(-px.y/(uR.y*.75))*L*.17;
+  c+=vec3(1.)*(net(vec2(x,y)*.021,uT*.7)+.6*net(vec2(y,-x)*.034+3.,uT*.5))*L*.15;
+  float roof=clamp(1.-px.y/96.,0.,1.);
+  c+=vec3(1.)*roof*roof*exp(-d*16.)*step(uH+12.,y)*(.1+.26*net(vec2(x*.018,uT*.5),uT*.8));
+  if(sub>0.&&sub<84.){
+    float w=abs(x-uC-2.5*sin(uT*.8+sub*.14))/(76.-sub*.82);
+    float g=smoothstep(1.,.72,w)*smoothstep(.6,.86,sin(sub*.62+uT*.6))*smoothstep(84.,20.,sub);
+    c=mix(c,vec3(1.),g*.78);
+  }
+  c=mix(c,vec3(1.),smoothstep(2.4,.5,abs(sub))*.92);
+  float al=smoothstep(-1.5,.5,sub);
+  gl_FragColor=vec4(c*al,al);
+}`;
+
+  let glx = null, uni = null;
+  function initGL() {
+    try {
+      const g = glCanvas.getContext('webgl', { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: 'low-power' });
+      if (!g) throw 0;
+      const sh = (type, src) => {
+        const s = g.createShader(type);
+        g.shaderSource(s, src);
+        g.compileShader(s);
+        if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw 0;
+        return s;
+      };
+      const prog = g.createProgram();
+      g.attachShader(prog, sh(g.VERTEX_SHADER, VS));
+      g.attachShader(prog, sh(g.FRAGMENT_SHADER, FS));
+      g.linkProgram(prog);
+      if (!g.getProgramParameter(prog, g.LINK_STATUS)) throw 0;
+      g.useProgram(prog);
+      g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+      g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+      const loc = g.getAttribLocation(prog, 'a');
+      g.enableVertexAttribArray(loc);
+      g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
+      g.bindTexture(g.TEXTURE_2D, g.createTexture());
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+      g.uniform1i(g.getUniformLocation(prog, 'uRamp'), 0);
+      uni = {};
+      ['uR', 'uS', 'uT', 'uH', 'uP', 'uC'].forEach(n => { uni[n] = g.getUniformLocation(prog, n); });
+      glx = g;
+    } catch (_) {
+      glx = null;
+      phone.classList.add('no-gl');
+    }
+  }
+  glCanvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    glx = null;
+    phone.classList.add('no-gl');
+    layout();
+  });
+
+  function drawGL(time, st) {
+    if (!glx) return;
+    glx.viewport(0, 0, glCanvas.width, glCanvas.height);
+    glx.uniform2f(uni.uR, geo.pw, geo.ph);
+    glx.uniform1f(uni.uS, st);
+    glx.uniform1f(uni.uT, time % 1000);
+    glx.uniform1f(uni.uH, geo.hz);
+    glx.uniform1f(uni.uP, geo.total);
+    glx.uniform1f(uni.uC, (geo.pw - 56 + 16) / 2);
+    glx.drawArrays(glx.TRIANGLES, 0, 3);
+  }
+
+  /* Polvo de mar y burbujas del clavado */
+  const specks = Array.from({ length: 30 }, (_, i) => ({
+    x: (i * 137.5) % 100 / 100, y: (i * 61.8) % 100 / 100, r: .7 + (i % 4) * .5, s: .4 + (i % 5) * .16
+  }));
+  const fizz = [];
+  let dived = false;
+
+  function burst(n, x, y, spread) {
+    if (reduce.matches) return;
+    for (let i = 0; i < n; i++) {
+      fizz.push({
+        x: x + (Math.random() - .5) * spread,
+        y: y + Math.random() * spread * .7,
+        r: 1.5 + Math.random() * Math.random() * 11,
+        v: 70 + Math.random() * 190,
+        p: Math.random() * 6.28,
+        a: .55 + Math.random() * .4
+      });
+    }
+    if (fizz.length > 90) fizz.splice(0, fizz.length - 90);
+  }
+
+  function drawMotes(time, st, dt, dSt) {
+    const W = geo.pw, H = geo.ph;
+    mctx.clearRect(0, 0, W, H);
+
+    if (!glx) {
+      const y0 = geo.hz - st;
+      if (y0 > -10 && y0 < H + 10) {
+        mctx.beginPath();
+        for (let x = 0; x <= W + 6; x += 6) {
+          const y = y0 + Math.sin(x * .018 + time * .9) * 5 + Math.sin(x * .043 - time * 1.25) * 2.6;
+          x === 0 ? mctx.moveTo(x, y) : mctx.lineTo(x, y);
+        }
+        mctx.strokeStyle = 'rgba(255,255,255,.9)';
+        mctx.lineWidth = 2;
+        mctx.stroke();
+      }
+    }
+
+    const depth = Math.min(1, st / geo.max);
+    if (st > geo.hz * .4) {
+      mctx.fillStyle = `rgba(255,246,239,${(.2 + depth * .4).toFixed(3)})`;
+      const span = H + 20;
+      specks.forEach(p => {
+        const y = (((p.y * span - st * p.s * .35 - time * 7 * p.s) % span) + span) % span - 10;
+        const x = p.x * W + Math.sin(time * .5 + p.y * 9) * 5;
+        mctx.beginPath();
+        mctx.arc(x, y, p.r, 0, 6.283);
+        mctx.fill();
+      });
+    }
+
+    if (fizz.length) {
+      const sec = Math.min(dt, 50) / 1000;
+      mctx.lineWidth = 1.4;
+      for (let i = fizz.length - 1; i >= 0; i--) {
+        const b = fizz[i];
+        b.y -= b.v * sec + dSt * .7;
+        b.p += sec * 3;
+        if (b.y < -20) { fizz.splice(i, 1); continue; }
+        const bx = b.x + Math.sin(b.p) * 5;
+        mctx.strokeStyle = `rgba(255,255,255,${b.a.toFixed(2)})`;
+        mctx.beginPath();
+        mctx.arc(bx, b.y, b.r, 0, 6.283);
+        mctx.stroke();
+        if (b.r > 4) {
+          mctx.beginPath();
+          mctx.arc(bx - b.r * .35, b.y - b.r * .35, b.r * .22, 0, 6.283);
+          mctx.stroke();
+        }
+      }
+    }
+  }
+
+  /* Refracción: el nombre se abre al pasar por el centro y se dobla con la velocidad */
+  function refract(st, dt, time) {
+    const v = Math.abs(st - lastSt) / Math.max(dt, 8);
+    vel += (Math.min(v, 4) - vel) * .16;
+    if (st !== lastSt) dirn = st > lastSt ? -1 : 1;
+    const speed = Math.min(1, vel / 2.4);
+    const c = geo.ph * .42;
+    DISHES.forEach(d => {
+      const r = d.y - st;
+      if (r > geo.ph + 60 || r + d.h < -60) return;
+      const dist = Math.min(1, Math.abs(r + d.h / 2 - c) / (geo.ph * .58));
+      const w = Math.max(WMIN, Math.round(WMAX - 26 * dist * dist - 20 * speed));
+      if (w !== d.w) { d.w = w; d.nameEl.style.fontVariationSettings = `"wdth" ${w}`; }
+      const sway = Math.sin(time * .9 + d.y * .013) * 2.2;
+      d.nameEl.style.transform = `translateX(${sway.toFixed(1)}px) skewX(${(dirn * speed * 7).toFixed(2)}deg)`;
+      d.artEl.style.transform = `translateY(${((r - c) * .032).toFixed(1)}px)`;
+    });
+  }
+
+  function updateGauge(st) {
+    const f = st / geo.max;
+    const y = f * geo.rail;
+    handle.style.transform = `translateY(${y}px)`;
+    rope.style.height = (y + 22) + 'px';
+    peek.style.transform = `translateY(${y + 2}px)`;
+    const ref = st + geo.ph * .4;
+    const m = metersAt(ref);
+    if (m !== shownM) {
+      shownM = m;
+      handle.textContent = m + ' m';
+      handle.setAttribute('aria-valuenow', String(m));
+    }
+    const z = zoneAt(ref);
+    if (z && peek.dataset.z !== z.z.id + lang) {
+      peek.dataset.z = z.z.id + lang;
+      peek.textContent = z.z.t[lang];
+    }
+    if (z) handle.setAttribute('aria-valuetext', t().meters(m, z.z.t[lang]));
+  }
+
+  let lastSt = -1, lastT = 0, vel = 0, dirn = 1, shownM = -1;
+
+  function tick(now) {
+    const st = sea.scrollTop;
+    const still = reduce.matches;
+    const time = still ? 0 : now / 1000;
+    const dt = now - lastT;
+    const moved = st !== lastSt;
+    const dSt = lastSt < 0 ? 0 : st - lastSt;
+
+    if (!still && lastSt >= 0) {
+      if (!dived && st > 56) { dived = true; burst(46, geo.pw * .42, geo.ph * .86, geo.pw * .9); }
+      else if (dived && st < 12) dived = false;
+    }
+    if (!still || moved) {
+      drawGL(time, st);
+      drawMotes(time, st, dt, dSt);
+    }
+    if (moved) {
+      updateGauge(st);
+      sunEl.style.transform = `translateY(${(geo.hz - 142 - st).toFixed(1)}px)`;
+      sunEl.style.visibility = st > geo.hz + 60 ? 'hidden' : 'visible';
+    }
+    if (still) {
+      if (moved) DISHES.forEach(d => {
+        d.nameEl.style.transform = 'none';
+        d.artEl.style.transform = 'none';
+        if (d.w !== WREST) { d.w = WREST; d.nameEl.style.fontVariationSettings = `"wdth" ${WREST}`; }
+      });
+    } else if (lastSt >= 0) {
+      refract(st, dt, time);
+    }
+    lastSt = st;
+    lastT = now;
+  }
+
+  let raf = 0;
+  function loop(now) { raf = requestAnimationFrame(loop); tick(now); }
+  function startLoop() {
+    cancelAnimationFrame(raf); raf = 0;
+    if (!reduce.matches) raf = requestAnimationFrame(loop);
+    else { lastSt = -1; tick(performance.now()); }
+  }
+  sea.addEventListener('scroll', () => {
+    if (reduce.matches && !raf) raf = requestAnimationFrame(now => { raf = 0; tick(now); });
+  }, { passive: true });
+  if (reduce.addEventListener) reduce.addEventListener('change', () => { refit(); startLoop(); });
+
+  /* Navegación con la sonda: la plomada se arrastra, las paradas se tocan */
+  function goTo(top) {
+    sea.scrollTo({ top, behavior: reduce.matches ? 'auto' : 'smooth' });
+  }
+  let drag = null, swallow = false;
+  gauge.addEventListener('pointerdown', e => {
+    const onHandle = e.target === handle;
+    if (!onHandle && !e.target.closest('.mark')) return;
+    drag = { id: e.pointerId, y: e.clientY, last: e.clientY, st: sea.scrollTop, scrub: onHandle, moved: false, el: onHandle ? handle : e.target.closest('.mark') };
+    try { drag.el.setPointerCapture(e.pointerId); } catch (_) {}
+    if (onHandle) gauge.classList.add('drag');
+  });
+  gauge.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved && Math.abs(e.clientY - drag.y) > 5) drag.moved = true;
+    if (!drag.moved) return;
+    if (drag.scrub) {
+      sea.scrollTop = Math.max(0, Math.min(geo.max, drag.st + (e.clientY - drag.y) / geo.rail * geo.max));
+    } else {
+      sea.scrollTop -= e.clientY - drag.last;
+    }
+    drag.last = e.clientY;
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    gauge.classList.remove('drag');
+    if (d.moved) { swallow = true; setTimeout(() => { swallow = false; }, 60); }
+  }
+  gauge.addEventListener('pointerup', endDrag);
+  gauge.addEventListener('pointercancel', endDrag);
+  gauge.addEventListener('wheel', e => { sea.scrollTop += e.deltaY; }, { passive: true });
+  buoy.addEventListener('wheel', e => { sea.scrollTop += e.deltaY; }, { passive: true });
+
+  $('#marks').addEventListener('click', e => {
+    const b = e.target.closest('.mark');
+    if (!b || swallow) return;
+    const g = geo.zones.find(x => x.z.id === b.dataset.z);
+    if (g) goTo(g.target);
+  });
+  handle.addEventListener('keydown', e => {
+    const st = sea.scrollTop, step = geo.ph * .5;
+    const targets = [0, ...geo.zones.map(g => g.target), geo.max];
+    let to = null;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') to = st + step;
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') to = st - step;
+    else if (e.key === 'PageDown') to = targets.find(x => x > st + 4);
+    else if (e.key === 'PageUp') to = [...targets].reverse().find(x => x < st - 4);
+    else if (e.key === 'Home') to = 0;
+    else if (e.key === 'End') to = geo.max;
+    if (to === null || to === undefined) { if (e.key.startsWith('Page')) e.preventDefault(); return; }
+    e.preventDefault();
+    goTo(Math.max(0, Math.min(geo.max, to)));
+  });
+
+  /* Pescar: el platillo da el tirón, la burbuja sube y la boya se hunde */
+  function launchBubble(from, dish) {
+    if (reduce.matches) return;
+    const p = phone.getBoundingClientRect(), a = from.getBoundingClientRect(), b = buoy.getBoundingClientRect();
+    const x0 = a.left + a.width / 2 - p.left, y0 = a.top + a.height / 2 - p.top;
+    const x1 = b.left + b.width / 2 - p.left, y1 = b.top + b.height * .58 - p.top;
+    const lift = Math.min(y0, y1) - 34;
+    burst(9, x0, y0, 46);
+    if (dish) dish.artEl.animate(
+      { scale: [1, 1.14, 1], rotate: ['0deg', '-9deg', '0deg'] },
+      { duration: 420, easing: 'cubic-bezier(.3,.7,.3,1)' });
+    const bub = document.createElement('span');
+    bub.className = 'bubble';
+    phone.appendChild(bub);
+    const at = (x, y, s) => `translate(${x}px,${y}px) scale(${s})`;
+    const anim = bub.animate([
+      { transform: at(x0, y0, .4), opacity: 0 },
+      { transform: at(x0 - 8, y0 - 26, 1), opacity: 1, offset: .16 },
+      { transform: at(x0 + (x1 - x0) * .34 + 9, y0 + (lift - y0) * .62, 1.08), opacity: 1, offset: .52 },
+      { transform: at(x0 + (x1 - x0) * .74 - 5, Math.min(lift + 8, y1), 1), opacity: 1, offset: .8 },
+      { transform: at(x1, y1, .55), opacity: .2 }
+    ], { duration: 680, easing: 'cubic-bezier(.3,.1,.5,1)' });
+    anim.onfinish = anim.oncancel = () => {
+      bub.remove();
+      $('.buoy-in').animate(
+        [{ transform: 'translateY(0)' }, { transform: 'translateY(11px)' }, { transform: 'translateY(-3px)' }, { transform: 'translateY(0)' }],
+        { duration: 520, easing: 'ease-out' });
+      $('#buoyN').animate(
+        [{ transform: 'scale(1)' }, { transform: 'scale(1.42)' }, { transform: 'scale(1)' }],
+        { duration: 300, easing: 'ease-out' });
+    };
+  }
+
+  function change(id, delta, source) {
+    const q = (list.get(id) || 0) + delta;
+    if (q <= 0) list.delete(id); else list.set(id, q);
+    const name = byId[id].n[lang].join(' ');
+    $('#live').textContent = q > 0 ? t().added(name, q) : t().removed(name);
+    renderCounts();
+    renderList();
+    renderShow();
+    if (delta > 0 && source) launchBubble(source, byId[id]);
+  }
+
+  $('#content').addEventListener('click', e => {
+    const jump = e.target.closest('[data-jump]');
+    if (jump) {
+      goTo(Math.max(0, docTop(byId[jump.dataset.jump].el) - 96));
+      return;
+    }
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    const dishEl = btn.closest('.dish'), d = byId[dishEl.dataset.id];
+    if (btn.dataset.act === 'add') {
+      const wasZero = !list.has(d.id);
+      change(d.id, 1, btn);
+      if (wasZero) dishEl.querySelectorAll('.step')[1].focus({ preventScroll: true });
+    } else {
+      change(d.id, -1);
+      if (!list.has(d.id)) $('.catch', dishEl).focus({ preventScroll: true });
+    }
+    layout();
+  });
+
+  $('#rows').addEventListener('click', e => {
+    const b = e.target.closest('[data-row]');
+    if (!b) return;
+    const id = b.closest('.row').dataset.id, kind = b.dataset.row;
+    change(id, kind === 'add' ? 1 : -1);
+    const again = $(`.row[data-id="${id}"] [data-row="${kind}"]`, dlgList);
+    if (again) again.focus({ preventScroll: true });
+    else if (list.size) $('.row [data-row="sub"]', dlgList).focus({ preventScroll: true });
+    else $('#listX').focus({ preventScroll: true });
+  });
+
+  /* Idioma sin perder la posición */
+  function anchorEl() {
+    const top = sea.getBoundingClientRect().top + 92;
+    const items = document.querySelectorAll('.hero,.zone-head,.dish,.floor');
+    for (const it of items) if (it.getBoundingClientRect().top >= top) return it;
+    return items[items.length - 1];
+  }
+  function refit() { fitAll(); layout(); }
+
+  $('#langB').addEventListener('click', () => {
+    const a = anchorEl(), before = a.getBoundingClientRect().top;
+    lang = lang === 'es' ? 'en' : 'es';
+    applyText();
+    refit();
+    sea.scrollTop += a.getBoundingClientRect().top - before;
+    lastSt = -1; shownM = -1;
+    tick(performance.now());
+  });
+
+  $('#demoS').addEventListener('change', e => {
+    demoDay = e.target.value;
+    renderPromo();
+    renderList();
+    renderShow();
+    layout();
+  });
+
+  $('#back').addEventListener('click', () => history.back());
+
+  buoy.addEventListener('click', () => { renderList(); dlgList.showModal(); });
+  $('#listX').addEventListener('click', () => dlgList.close());
+  $('#showB').addEventListener('click', () => { renderShow(); dlgShow.showModal(); });
+  $('#showX').addEventListener('click', () => dlgShow.close());
+
+  /* Arranque */
+  initGL();
+  build();
+  applyText();
+  refit();
+  startLoop();
+
+  let rt = 0;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(refit, 80); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+})();
+</script>
+</body>
+</html>
