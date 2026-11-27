@@ -33,7 +33,7 @@ npm run preview    # sirve dist/ para revisarlo como quedará publicado
 npm test           # pruebas de la lógica (palitos, horario, promo, WhatsApp, total, mesa, búsqueda)
 npm run check      # revisión de tipos (astro check)
 npm run size       # presupuesto de peso de dist/ (primera carga ≤ 150 KB)
-npm run e2e        # prueba de la app instalable y sin señal en Chromium, sobre dist/
+npm run e2e        # pruebas en Chromium sobre dist/: app instalable y sin señal, y la carta en teléfonos
 npm run iconos     # vuelve a dibujar los íconos de public/iconos/
 npm run fuentes    # vuelve a recortar las fuentes de src/fuentes/
 ```
@@ -124,6 +124,17 @@ También en `src/data/negocio.json`. Mientras estén en `null` no se muestran. C
 "wifi": { "red": "Conchal", "clave": "la-contraseña" }
 ```
 
+### Buscador
+
+Busca sin acentos ni mayúsculas en el nombre, la descripción y las etiquetas de cada platillo, en los dos
+idiomas; los plurales encuentran el singular («tacos» → taco, «camarones» → camarón). Para que una palabra
+general encuentre toda una sección, en `menu.json` la sección lleva `"claves"`, por ejemplo:
+
+```json
+{ "id": "tomar", "nombre": { "es": "Para tomar", "en": "Drinks" }, "nota": null,
+  "claves": { "es": "bebidas tomar", "en": "drinks beverages" } }
+```
+
 ## QR por mesa
 
 Cada mesa lleva un QR con su número en la dirección:
@@ -132,7 +143,8 @@ Cada mesa lleva un QR con su número en la dirección:
 https://TU-DOMINIO/?mesa=12
 ```
 
-El número se recuerda 3 horas en ese teléfono y aparece en **Tu comanda** y en la pantalla para el mesero. Sin
+El número se recuerda 3 horas en ese teléfono y aparece en **Tu comanda** y en la pantalla para el mesero. Al
+abrir, `?mesa=` se quita de la dirección para que una recarga horas después no reviva una mesa vieja. Sin
 `?mesa=` todo funciona igual, solo no se muestra mesa (por ejemplo, quien llega desde Google o Instagram).
 
 Para generar los QR se puede usar cualquier generador. Con la herramienta de línea de comandos `qrencode`
@@ -149,29 +161,43 @@ Imprime el número de mesa junto al QR para que el mesero también lo vea.
 ## App instalable y sin conexión
 
 - **Sin señal.** El build escribe `dist/sw.js` (service worker) a partir de `src/sw/plantilla.js`, con la lista
-  de todos los archivos del sitio (unos 116 KB). En la primera visita el teléfono los guarda; después la carta
-  abre aunque no haya señal, con la comanda, la ficha y la vista para el mesero funcionando.
-- **Precios al día.** La página siempre se pide primero a la red. Solo si no hay señal o la red tarda más de
-  3 segundos se muestra la copia guardada, con el aviso «Carta guardada en tu teléfono… Confirma los precios
-  con tu mesero» y, si vuelve la señal, el botón «Cargar la más reciente». Al pie dice la fecha de la carta
-  («Carta actualizada el …»), que es la del build.
-- **Versión nueva.** Cada build calcula una versión con la huella de los archivos; si cambió algo, el teléfono
-  baja la carta nueva la siguiente vez que abre con señal y borra la vieja. No hay que hacer nada más que
-  publicar.
+  de todos los archivos del sitio (unos 116 KB comprimidos). En la primera visita, después de pintar la carta,
+  el teléfono guarda lo que le falte (casi todo ya lo bajó la página; solo la carta se pide dos veces). Desde
+  entonces abre aunque no haya señal, con la comanda, la ficha y la vista para el mesero funcionando.
+- **Precios al día.** La página siempre se pide primero a la red. Si no hay señal, la red tarda más de
+  3 segundos o el servidor falla, se muestra la copia guardada con el aviso «Carta guardada en tu teléfono.
+  Sin conexión o con señal lenta. Confirma los precios con tu mesero.». Si el teléfono tiene conexión, el aviso
+  trae el botón «Cargar la más reciente», que espera a la red hasta 20 segundos. Al pie dice la fecha de la
+  carta («Carta actualizada el …»), que es la del build.
+- **Versión nueva.** Cada build calcula una versión con la huella de los archivos (y del service worker); si
+  cambió algo, el teléfono baja la carta nueva la siguiente vez que abre con señal y borra la vieja. Los
+  archivos que no cambiaron no se vuelven a bajar. La copia guardada solo se reemplaza completa (carta, JS y
+  fuentes de la misma versión): con señal mala puede quedarse un rato la anterior, pero nunca a medias. No hay
+  que hacer nada más que publicar. Ojo: volver a generar el sitio otro día cambia la fecha del pie y, con ella,
+  la versión.
 - **Instalar.** `src/pages/manifest.webmanifest.ts` arma el manifiesto (nombre, íconos, colores) desde
   `src/data/manifiesto.ts`. Al pie de la carta, «Guarda la carta en tu teléfono» muestra el botón **Instalar la
-  carta** en Android (Chrome, Edge, Samsung Internet) o la instrucción de Compartir → «Agregar a inicio» en
-  iPhone y iPad. No aparece si ya está instalada ni dentro de Instagram o Facebook.
+  carta** en Android (Chrome, Edge, Samsung Internet) o, en iPhone y iPad, la instrucción de Compartir (en
+  iOS 26 está dentro del menú •••) → «Agregar a inicio». No aparece dentro de la app instalada ni dentro de
+  Instagram, Facebook, Threads, LinkedIn o TikTok, que no pueden instalarla. En Android tampoco aparece si ya
+  está instalada; en iPhone, Safari no puede saberlo y la sigue mostrando.
 - **Íconos.** `public/iconos/` (192, 512, 512 «maskable» para Android y 180 para iPhone). Se dibujan con
   `npm run iconos` desde `scripts/iconos.ts`.
 - **Solo en el sitio publicado.** El service worker se registra solo en el build de producción y solo funciona
   con HTTPS (o en `localhost`). En `npm run dev` no hay modo sin conexión, a propósito.
-- **Límites conocidos.** En iPhone, Safari borra la copia guardada si pasan 7 días sin abrir la carta, salvo
-  que esté agregada a inicio. Dentro de Instagram o Facebook el modo sin conexión puede no funcionar.
+- **Límites conocidos.**
+  - En iPhone, Safari borra la copia guardada si pasan 7 días de uso de Safari sin abrir la carta.
+  - En iPhone, la app agregada a inicio tiene su propio almacenamiento, separado de Safari: hay que abrirla una
+    vez desde el ícono con señal (la instrucción lo dice) y no trae la comanda ni el idioma de Safari.
+  - Dentro de Instagram o Facebook en iPhone no hay modo sin conexión (esas apps no permiten service workers);
+    en Android puede funcionar o no.
+  - La primera visita necesita señal: sin ella el teléfono muestra su propio error, porque todavía no hay nada
+    guardado.
 
 Para probarlo a mano: `npm run build && npm run preview`, abrir `http://localhost:4321`, recargar una vez y, en
 las herramientas de desarrollador de Chrome, *Application → Service workers → Offline*; o directamente
-`npm run e2e`.
+`npm run e2e`, que prueba todo lo anterior en Chromium (también publicar una versión nueva con señal buena y
+mala).
 
 ## Publicar en Cloudflare Workers (sitio estático)
 
@@ -191,6 +217,9 @@ las herramientas de desarrollador de Chrome, *Application → Service workers �
 
 5. En el panel de Cloudflare, en el Worker, agrega tu dominio en **Settings → Domains & Routes**.
 
+`wrangler.jsonc` usa `src/pages/404.astro` (`dist/404.html`) para direcciones que no existen, con un enlace
+de regreso a la carta: dentro de la app instalada no hay barra de direcciones.
+
 `public/_headers` (se copia a `dist/`) le pide a Cloudflare que la carta, `sw.js` y el manifiesto se revisen
 siempre contra el servidor y que los archivos con huella (`/_astro/…`) se guarden un año. En otro hosting hay
 que configurar lo mismo: **`sw.js` nunca debe quedarse guardado en caché**, o los teléfonos tardarían en ver la
@@ -202,8 +231,9 @@ carta nueva.
 - `src/pages/index.astro` arma la página; `src/layouts/Base.astro` el `<head>` (SEO, Open Graph, datos
   estructurados schema.org `Restaurant`, fuentes) y un script mínimo que, antes de pintar, elige idioma, aplica
   "Letra grande" y marca el día de la promo.
-- `src/components/`: `Encabezado`, `Hoy`, `Buscador`, `Secciones`, `Platillo`, `Ficha`, `Comanda`, `Mesero`,
-  `Visita`, `Pie` y `T` (texto en los dos idiomas). Cada uno con sus estilos.
+- `src/components/`: `Encabezado`, `Copia` (aviso de carta guardada), `Hoy`, `Buscador`, `Secciones`,
+  `Platillo`, `Ficha`, `Comanda`, `Mesero`, `Visita`, `Instalar`, `Pie` y `T` (texto en los dos idiomas).
+  Cada uno con sus estilos. `src/pages/404.astro` es la página de "no existe".
 - `src/styles/global.css`: colores y medidas (tokens), tema oscuro y lo que pinta el script.
 - `src/scripts/app.ts`: el comportamiento en el navegador, sin dependencias.
 - `src/scripts/pwa.ts`: registra el service worker, el aviso de carta guardada y «Guarda la carta en tu
@@ -215,5 +245,6 @@ carta nueva.
 - Fuentes autoalojadas (Atkinson Hyperlegible, Jost y Caveat), solo latín y solo los pesos usados.
 - La comanda, el idioma y "Letra grande" se guardan en el teléfono (localStorage); la mesa, 3 horas en
   sessionStorage.
-- Pruebas: `tests/*.test.ts` (lógica, `npm test`) y `tests/e2e/pwa.e2e.ts` (app instalable y sin señal en
-  Chromium, `npm run e2e`).
+- Pruebas: `tests/*.test.ts` (lógica, `npm test`) y, en Chromium (`npm run e2e`), `tests/e2e/pwa.e2e.ts` (app
+  instalable, sin señal, versiones nuevas) y `tests/e2e/carta.e2e.ts` (nota, buscador, botón Atrás, mesa,
+  barra de secciones, fuentes de la primera carga).

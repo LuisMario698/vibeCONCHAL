@@ -12,6 +12,7 @@
  *  5. ?mesa= sale de la dirección: recargar después no revive una mesa vieja.
  *  6. La barra de secciones no tapa media pantalla (letra grande en 320 px, teléfono en horizontal)
  *     y nada se sale de lo ancho de la pantalla.
+ *  7. La primera carga solo baja las fuentes que se precargan (las que cuenta npm run size).
  */
 import { chromium, devices, type Browser, type Page } from 'playwright';
 import { strict as assert } from 'node:assert';
@@ -141,6 +142,18 @@ try {
       assert.ok(m.ancho <= 0, `${c.nombre}: la página se sale ${m.ancho} px de lo ancho`);
       await page.context().close();
     }
+  });
+
+  await prueba('la primera carga solo baja las fuentes que se precargan', async () => {
+    const page = await telefono(b);
+    const pedidas: string[] = [];
+    page.on('request', (r) => { if (r.url().endsWith('.woff2')) pedidas.push(new URL(r.url()).pathname); });
+    await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+    await page.evaluate(() => document.fonts.ready);
+    const precargadas = await page.locator('link[rel="preload"][as="font"]').evaluateAll((ls) => ls.map((l) => new URL((l as HTMLLinkElement).href).pathname));
+    const extra = [...new Set(pedidas)].filter((f) => !precargadas.includes(f));
+    assert.deepEqual(extra, [], 'fuentes que bajan al abrir sin precarga (no las cuenta npm run size)');
+    await page.context().close();
   });
 } finally {
   await b.close();

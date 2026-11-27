@@ -215,7 +215,7 @@
       "installT": "Guarda la carta en tu teléfono",
       "installD": "Abre al instante, aun sin internet.",
       "installBtn": "Instalar la carta",
-      "installIos": "Toca el botón Compartir de tu navegador y luego «Agregar a inicio».",
+      "installIos": "Toca Compartir (en iOS 26 está en el menú •••) y luego «Agregar a inicio». La primera vez, ábrela con señal.",
       "installed": "Listo: la carta ya está en tu pantalla de inicio."
     },
     "en": {
@@ -316,7 +316,7 @@
       "installT": "Keep the menu on your phone",
       "installD": "Opens instantly, even without internet.",
       "installBtn": "Install the menu",
-      "installIos": "Tap your browser’s Share button, then “Add to Home Screen”.",
+      "installIos": "Tap Share (on iOS 26 it’s in the ••• menu), then “Add to Home Screen”. The first time, open it while online.",
       "installed": "Done: the menu is on your home screen."
     }
   }

@@ -6,11 +6,18 @@
  *
  * Reglas:
  * - La página (HTML): primero la red, para que un precio cambiado se vea a la primera. Si la red no contesta en
- *   3 segundos o no hay señal, se usa la copia guardada y se marca con data-copia en <html>; la página avisa
- *   "carta guardada en tu teléfono". La respuesta de la red, aunque llegue tarde, actualiza la copia.
- * - /_astro/* (JS y fuentes, con huella en el nombre): primero la copia; nunca cambian.
+ *   3 segundos, no hay señal o el servidor falla (5xx), se usa la copia guardada y se marca con data-copia en
+ *   <html>; la página avisa "carta guardada en tu teléfono". Con ?fresca (botón "Cargar la más reciente") se
+ *   espera a la red hasta 20 segundos.
+ * - La copia de la página solo la escribe la instalación de cada versión, junto con el JS y las fuentes que esa
+ *   página pide: así la copia nunca queda con un HTML nuevo y un JS viejo (la comanda no funcionaría sin señal).
+ *   Cada cambio en la carta produce una versión nueva, que se instala sola la siguiente vez que hay señal.
+ * - /_astro/* (JS y fuentes, con huella en el nombre): primero la copia; nunca cambian. Al instalar una versión
+ *   nueva, los que ya están en el teléfono no se vuelven a bajar.
  * - Lo demás del sitio (íconos, manifiesto): la copia al instante y se actualiza por detrás.
  * - Otros dominios (Instagram, Facebook): no se tocan.
+ * - Ninguna respuesta espera a que se escriba la copia, y si el teléfono no tiene espacio, la carta sigue
+ *   llegando de la red.
  * Una versión nueva se instala sola (skipWaiting) y borra las copias de versiones anteriores.
  */
 const VERSION = '__VERSION__';
@@ -19,6 +26,7 @@ const PREFIJO = 'conchal-carta-';
 const CACHE = PREFIJO + VERSION;
 const PAGINA = '/';
 const ESPERA_RED = 3000;
+const ESPERA_FRESCA = 20000;
 // Algunos servidores responden con "Vary: Origin". Las fuentes y el JS se piden con Origin y la copia se guardó
 // sin él: sin ignoreVary la copia no se encontraría sin señal. El contenido no cambia según quién lo pida.
 const BUSCAR = { ignoreVary: true };
@@ -27,8 +35,18 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     (async () => {
       const c = await caches.open(CACHE);
-      // cache: 'reload' salta la caché HTTP: guarda exactamente lo que está publicado ahora
-      await c.addAll(ARCHIVOS.map((u) => new Request(u, { cache: 'reload' })));
+      await Promise.all(
+        ARCHIVOS.map(async (u) => {
+          if (u.startsWith('/_astro/')) {
+            // con huella en el nombre: si ya está en el teléfono (versión anterior) no se baja otra vez, y si no,
+            // puede salir de la caché del navegador, que la página acaba de llenar
+            const vieja = await caches.match(u, BUSCAR);
+            return vieja ? c.put(u, vieja) : c.add(new Request(u, { cache: 'default' }));
+          }
+          // la página, el manifiesto y los íconos se revisan contra el servidor: se guarda lo publicado ahora
+          return c.add(new Request(u, { cache: 'no-cache' }));
+        }),
+      );
       await self.skipWaiting();
     })(),
   );
@@ -51,35 +69,33 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (req.mode === 'navigate') e.respondWith(pagina(e));
-  else if (url.pathname.startsWith('/_astro/')) e.respondWith(primeroCopia(req));
+  else if (url.pathname.startsWith('/_astro/')) e.respondWith(primeroCopia(e, req));
   else if (ARCHIVOS.includes(url.pathname)) e.respondWith(copiaYActualiza(e, req));
 });
 
 /** La carta es una sola página: todas las direcciones (?mesa=12, ?dia=jueves) comparten la misma copia. */
 async function pagina(e) {
-  const url = new URL(e.request.url);
-  const esCarta = url.pathname === '/' || url.pathname === '/index.html';
-  const red = (async () => {
-    const pre = await e.preloadResponse;
-    const res = pre || (await fetch(e.request));
-    if (esCarta && res.ok && !res.redirected) {
-      const c = await caches.open(CACHE);
-      await c.put(PAGINA, res.clone());
-    }
-    return res;
-  })();
-  e.waitUntil(red.catch(() => undefined));
+  const fresca = new URL(e.request.url).searchParams.has('fresca');
+  const red = (async () => (await e.preloadResponse) || fetch(e.request))();
+  e.waitUntil(red.then(() => undefined, () => undefined));
   try {
-    return await Promise.race([red, espera(ESPERA_RED)]);
+    const res = await Promise.race([red, espera(fresca ? ESPERA_FRESCA : ESPERA_RED)]);
+    if (res.status < 500) return res;
+    return (await copia()) ?? res;
   } catch {
-    const copia = await caches.match(PAGINA, { ...BUSCAR, cacheName: CACHE });
-    if (copia) return marcarCopia(copia);
+    const c = await copia();
+    if (c) return c;
     try {
       return await red;
     } catch {
       return sinConexion();
     }
   }
+}
+
+async function copia() {
+  const res = await caches.match(PAGINA, { ...BUSCAR, cacheName: CACHE });
+  return res ? marcarCopia(res) : undefined;
 }
 
 function espera(ms) {
@@ -94,29 +110,33 @@ async function marcarCopia(res) {
   return new Response(html.replace(/<html\b/i, '<html data-copia'), { status: 200, headers });
 }
 
-async function primeroCopia(req) {
-  const copia = await caches.match(req, BUSCAR);
-  if (copia) return copia;
+/** Guarda sin hacer esperar la respuesta; si no hay espacio, no pasa nada. */
+function guardar(e, req, res) {
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => c.put(req, res))
+      .catch(() => undefined),
+  );
+}
+
+async function primeroCopia(e, req) {
+  const guardada = await caches.match(req, BUSCAR);
+  if (guardada) return guardada;
   const res = await fetch(req);
-  if (res.ok && res.type === 'basic') {
-    const c = await caches.open(CACHE);
-    await c.put(req, res.clone());
-  }
+  if (res.ok && res.type === 'basic') guardar(e, req, res.clone());
   return res;
 }
 
 async function copiaYActualiza(e, req) {
-  const copia = await caches.match(req, { ...BUSCAR, ignoreSearch: true });
-  const red = fetch(req).then(async (res) => {
-    if (res.ok && res.type === 'basic') {
-      const c = await caches.open(CACHE);
-      await c.put(req, res.clone());
-    }
+  const guardada = await caches.match(req, { ...BUSCAR, ignoreSearch: true });
+  const red = fetch(req).then((res) => {
+    if (res.ok && res.type === 'basic') guardar(e, req, res.clone());
     return res;
   });
-  if (copia) {
-    e.waitUntil(red.catch(() => undefined));
-    return copia;
+  if (guardada) {
+    e.waitUntil(red.then(() => undefined, () => undefined));
+    return guardada;
   }
   return red;
 }

@@ -33,6 +33,14 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 }
 
 /* ---------- copia guardada ---------- */
+{
+  // ?fresca= lo pone "Cargar la más reciente" para que el service worker espere a la red; ya no hace falta verlo
+  const aqui = new URL(location.href);
+  if (aqui.searchParams.has('fresca')) {
+    aqui.searchParams.delete('fresca');
+    try { history.replaceState(history.state, '', aqui.pathname + aqui.search + aqui.hash); } catch { /* sin historial */ }
+  }
+}
 if (root.hasAttribute('data-copia')) {
   const btn = porId<HTMLButtonElement>('copiaBtn');
   const sync = () => {
@@ -41,7 +49,13 @@ if (root.hasAttribute('data-copia')) {
   sync();
   window.addEventListener('online', sync);
   window.addEventListener('offline', sync);
-  btn?.addEventListener('click', () => location.reload());
+  btn?.addEventListener('click', () => {
+    // con señal lenta, una recarga normal volvería a dar la copia a los 3 s: con ?fresca se espera a la red
+    const u = new URL(location.href);
+    u.searchParams.set('fresca', '1');
+    btn.disabled = true;
+    location.replace(u.href);
+  });
 }
 
 /* ---------- recargar una carta vieja al volver a ella ---------- */
@@ -62,20 +76,27 @@ const tarjeta = porId('instalar');
 const boton = porId<HTMLButtonElement>('instalarBtn');
 const ios = porId('instalarIos');
 const hecho = porId('instalarHecho');
+const hechoTexto = porId<HTMLTemplateElement>('instalarHechoT');
 
-if (!instalada && tarjeta && boton && ios && hecho) {
+if (!instalada && tarjeta && boton && ios && hecho && hechoTexto) {
   const ua = navigator.userAgent;
   const esIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  // navegadores dentro de otras apps: no pueden instalar ni agregar a inicio
-  const dentroDeApp = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Line\/|MicroMessenger|TikTok|musical_ly|Snapchat|GSA\//i.test(ua);
+  // navegadores dentro de otras apps (Instagram, Facebook, Threads, LinkedIn, TikTok, Google…): no pueden instalar
+  const dentroDeApp = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Barcelona|LinkedInApp|Line\/|MicroMessenger|TikTok|musical_ly|Snapchat|GSA\//i.test(ua);
   let aviso: AvisoInstalar | null = null;
 
   const listo = () => {
     aviso = null;
+    const teniaFoco = document.activeElement === boton;
+    // el aviso en los dos idiomas (cambia con el botón English/Español como el resto de la carta)
+    hecho.replaceChildren(hechoTexto.content.cloneNode(true));
+    hecho.hidden = false;
     boton.hidden = true;
     ios.hidden = true;
     tarjeta.hidden = false;
-    hecho.textContent = hecho.dataset[root.lang === 'en' ? 'en' : 'es'] ?? '';
+    const live = porId('live');
+    if (live) live.textContent = hecho.querySelector(`[data-l="${root.lang === 'en' ? 'en' : 'es'}"]`)?.textContent ?? hecho.textContent ?? '';
+    if (teniaFoco) hecho.focus();
   };
 
   window.addEventListener('beforeinstallprompt', (e) => {
@@ -92,7 +113,11 @@ if (!instalada && tarjeta && boton && ios && hecho) {
     await a.prompt();
     const r = await a.userChoice.catch(() => ({ outcome: 'dismissed' as const }));
     if (r.outcome === 'accepted') listo();
-    else tarjeta.hidden = true; // Chrome no deja volver a preguntar en esta visita
+    else {
+      // dijo que no: la tarjeta se va (Chrome puede volver a ofrecerlo en otra visita) y el foco no se pierde
+      tarjeta.hidden = true;
+      porId('visitTitle')?.focus();
+    }
   });
   window.addEventListener('appinstalled', listo);
 

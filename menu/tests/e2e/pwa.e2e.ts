@@ -4,25 +4,34 @@
  *   npm run build && npm run e2e
  *
  * Comprueba:
- *  1. Chrome la considera instalable (manifiesto, íconos, service worker) y no hay errores en consola.
- *  2. El service worker toma el control y guarda la carta.
- *  3. Sin señal: la carta abre (también con ?mesa=7), avisa "carta guardada", se puede anotar y ver la comanda.
- *  4. Con señal otra vez: vuelve la versión de la red, sin aviso.
- *  5. Red muy lenta (más de 3 s): se usa la copia guardada en vez de dejar la pantalla en blanco.
- *  6. Primera visita sin señal: se ve la página de "Sin conexión", no un error del navegador.
- *  7. Sin número de WhatsApp en negocio.json, la comanda no ofrece pedir por WhatsApp.
+ *  1. Chrome (completo, no el modo sin pantalla, que dice "instalable" a todo) la considera instalable: la página
+ *     enlaza el manifiesto y los íconos miden lo que dicen.
+ *  2. Sin señal: la carta abre (también con ?mesa=7 y ?dia=), avisa "carta guardada" y funcionan la comanda,
+ *     la ficha y la vista del mesero, con todas sus fuentes. Con señal otra vez, vuelve la versión de la red.
+ *  3. Red de más de 3 s o servidor caído (5xx): se usa la copia guardada en vez de esperar o mostrar un error.
+ *  4. "Cargar la más reciente" espera a la red aunque tarde más de 3 s y quita el aviso.
+ *  5. Versión nueva publicada: se ve a la primera con señal, queda una sola copia y funciona sin señal.
+ *  6. Versión nueva con señal mala (la instalación no termina): la copia guardada sigue completa y la comanda
+ *     funciona sin señal (no queda un HTML nuevo con el JS viejo).
+ *  7. Service worker activo pero sin copia guardada: página de "Sin conexión" en vez de un error del navegador.
+ *  8. sw.js armado: con la lista de archivos del sitio y sin los que no van.
+ * Sin número de WhatsApp en negocio.json, la comanda no ofrece pedir por WhatsApp (dentro de la 2).
  *
  * Necesita Chromium de Playwright (npx playwright install chromium, una sola vez en una máquina nueva).
  */
 import { chromium, devices, type Browser, type BrowserContext, type Page } from 'playwright';
 import { strict as assert } from 'node:assert';
-import { setTimeout as dormir } from 'node:timers/promises';
-import { servirDist, prueba, terminar } from './comun.ts';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import sharp from 'sharp';
+import { servirDist, otraVersion, prueba, terminar } from './comun.ts';
 
 const PUERTO = Number(process.env['PUERTO'] ?? 4399);
-const telefono = devices['Pixel 7'];
+const { defaultBrowserType: _tipo, ...telefono } = devices['Pixel 7'];
 const servidor = await servirDist(PUERTO);
 const BASE = servidor.base;
+const DIST = servidor.dist;
 
 async function nuevoTelefono(b: Browser): Promise<{ ctx: BrowserContext; page: Page; errores: string[] }> {
   const ctx = await b.newContext({ ...telefono, locale: 'es-MX', timezoneId: 'America/Hermosillo', serviceWorkers: 'allow' });
@@ -33,91 +42,194 @@ async function nuevoTelefono(b: Browser): Promise<{ ctx: BrowserContext; page: P
   return { ctx, page, errores };
 }
 
-/** Primera visita con señal y espera a que el service worker controle la página y termine de guardar. */
+/** Primera visita con señal; espera (máximo 10 s) a que el service worker controle la página. */
 async function primeraVisita(page: Page, ruta = '/'): Promise<void> {
   await page.goto(BASE + ruta, { waitUntil: 'load' });
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-    if (!navigator.serviceWorker.controller) {
-      await new Promise<void>((r) => navigator.serviceWorker.addEventListener('controllerchange', () => r(), { once: true }));
-    }
-  });
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 10_000 });
+}
+
+/** Espera a que en el teléfono quede solo la copia de esa versión (la vieja se borra al activar la nueva). */
+async function soloCopia(page: Page, version: string): Promise<void> {
+  // (waitForFunction no sirve aquí: una función async devuelve una promesa, que cuenta como "listo" al instante)
+  let claves: string[] = [];
+  for (let i = 0; i < 60; i++) {
+    claves = await page.evaluate(() => caches.keys());
+    if (claves.length === 1 && claves[0] === `conchal-carta-${version}`) return;
+    await page.waitForTimeout(250);
+  }
+  throw new Error(`en el teléfono quedaron las copias ${claves.join(', ')}`);
+}
+
+async function anotarPrimero(page: Page): Promise<string> {
+  await page.locator('.dish-add').first().click();
+  return page.locator('#peekTitle').innerText();
 }
 
 const b = await chromium.launch();
 try {
-  await prueba('Chrome la considera instalable y sin errores en consola', async () => {
-    const { ctx, page, errores } = await nuevoTelefono(b);
-    await primeraVisita(page);
-    const cdp = await ctx.newCDPSession(page);
-    const { installabilityErrors } = (await cdp.send('Page.getInstallabilityErrors')) as { installabilityErrors: { errorId: string }[] };
-    assert.deepEqual(installabilityErrors.map((e) => e.errorId), [], 'errores de instalación');
-    const m = (await (await fetch(`${BASE}/manifest.webmanifest`)).json()) as { icons: { src: string; purpose: string }[]; display: string };
-    assert.equal(m.display, 'standalone');
-    assert.ok(m.icons.some((i) => i.purpose === 'maskable'), 'falta ícono maskable');
-    for (const i of m.icons) assert.equal((await fetch(BASE + i.src)).status, 200, `no existe ${i.src}`);
-    assert.equal((await fetch(`${BASE}/iconos/apple-touch-icon.png`)).status, 200);
-    assert.deepEqual(errores, []);
-    await ctx.close();
+  await prueba('Chrome la considera instalable: manifiesto enlazado e íconos del tamaño que dicen', async () => {
+    const perfil = await mkdtemp(path.join(tmpdir(), 'conchal-perfil-'));
+    // Chromium completo: el modo sin pantalla de chromium.launch() contesta "instalable" para cualquier página
+    const ctx = await chromium.launchPersistentContext(perfil, { channel: 'chromium', ...telefono, locale: 'es-MX', serviceWorkers: 'allow' });
+    try {
+      const page = ctx.pages()[0] ?? (await ctx.newPage());
+      const errores: string[] = [];
+      page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
+      await primeraVisita(page);
+      const cdp = await ctx.newCDPSession(page);
+      const { url } = (await cdp.send('Page.getAppManifest')) as { url: string };
+      assert.ok(url.endsWith('/manifest.webmanifest'), `la página no enlaza el manifiesto (${url || 'ninguno'})`);
+      const { installabilityErrors } = (await cdp.send('Page.getInstallabilityErrors')) as { installabilityErrors: { errorId: string }[] };
+      assert.deepEqual(installabilityErrors.map((e) => e.errorId), [], 'errores de instalación');
+      const m = (await (await fetch(`${BASE}/manifest.webmanifest`)).json()) as { icons: { src: string; sizes: string; purpose: string }[]; display: string };
+      assert.equal(m.display, 'standalone');
+      assert.ok(m.icons.some((i) => i.purpose === 'maskable'), 'falta ícono maskable');
+      const iconos = [...m.icons, { src: '/iconos/apple-touch-icon.png', sizes: '180x180', purpose: 'any' }];
+      for (const i of iconos) {
+        const r = await fetch(BASE + i.src);
+        assert.equal(r.status, 200, `no existe ${i.src}`);
+        const meta = await sharp(Buffer.from(await r.arrayBuffer())).metadata();
+        assert.equal(`${meta.width}x${meta.height}`, i.sizes, `${i.src} no mide ${i.sizes}`);
+      }
+      assert.deepEqual(errores, []);
+    } finally {
+      await ctx.close();
+      await rm(perfil, { recursive: true, force: true });
+    }
   });
 
-  await prueba('sin señal: abre la carta guardada, avisa y deja anotar', async () => {
+  await prueba('sin señal: abre la carta guardada, avisa y funcionan comanda, ficha y mesero', async () => {
     const { ctx, page, errores } = await nuevoTelefono(b);
     await primeraVisita(page, '/?mesa=7');
     assert.equal(await page.locator('#copia').isVisible(), false, 'con señal no debe avisar');
     await ctx.setOffline(true);
     const fallidas: string[] = [];
     page.on('requestfailed', (r) => fallidas.push(r.url()));
-    for (const ruta of ['/', '/?mesa=7', '/?dia=jueves']) {
+    for (const ruta of ['/', '/?dia=jueves', '/?mesa=7']) {
       await page.goto(BASE + ruta, { waitUntil: 'load' });
       assert.ok(await page.locator('#copia').isVisible(), `sin aviso de copia en ${ruta}`);
       assert.equal(await page.locator('#copiaBtn').isVisible(), false, 'sin señal no se ofrece recargar');
       assert.ok((await page.locator('.dish').count()) > 5, `no se ven platillos en ${ruta}`);
     }
-    await page.goto(`${BASE}/?mesa=7`, { waitUntil: 'load' });
-    await page.locator('.dish-add').first().click();
+    // ficha de un platillo con nombre distinto en inglés (usa la cursiva); anotar desde ahí la cierra
+    await page.locator('#sec-mar .dish[data-id="atun"] .more').click();
+    await page.locator('#ficha.open').waitFor();
+    await page.locator('#ficha [data-act="f-add"]').click();
+    await page.locator('#ficha').waitFor({ state: 'hidden' });
     await page.locator('#peekBtn').click();
     await page.locator('#sheet.open').waitFor();
     const comanda = await page.locator('#sheetBody').innerText();
     assert.match(comanda, /Mesa 7/);
-    assert.match(comanda, /Taco gobernador/);
+    assert.match(comanda, /Tostada de atún/);
     assert.equal(await page.locator('#waLink').count(), 0, 'no debe ofrecer WhatsApp sin número');
-    // JS y fuentes (también las que se piden al abrir la comanda) se sirven de la copia
+    await page.locator('[data-act="waiter"]').click();
+    await page.locator('#waiter:not([hidden])').waitFor();
+    assert.match(await page.locator('#waiterBody').innerText(), /Mesa 7/);
     const fuentes = await page.evaluate(async () => {
       await document.fonts.ready;
       return [...document.fonts].map((f) => `${f.family} ${f.weight} ${f.style}: ${f.status}`);
     });
     assert.ok(!fuentes.some((f) => f.endsWith('error')), `fuentes que no cargaron sin señal: ${fuentes.join(', ')}`);
-    assert.ok(fuentes.filter((f) => f.endsWith('loaded')).length >= 5, `cargaron pocas fuentes: ${fuentes.join(', ')}`);
+    assert.ok(fuentes.includes('Atkinson Hyperlegible 400 italic: loaded'), `la cursiva no cargó: ${fuentes.join(', ')}`);
     assert.deepEqual(fallidas, [], 'pedidos que fallaron sin señal');
     await ctx.setOffline(false);
-    await page.waitForFunction(() => !(document.getElementById('copiaBtn') as HTMLButtonElement).hidden);
-    await page.reload({ waitUntil: 'load' });
+    await page.goto(`${BASE}/`, { waitUntil: 'load' });
     assert.equal(await page.locator('#copia').isVisible(), false, 'con señal otra vez debe verse la carta de la red');
     assert.deepEqual(errores.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e)), []);
     await ctx.close();
   });
 
-  await prueba('red de más de 3 s: usa la copia en vez de esperar', async () => {
+  await prueba('red de más de 3 s o servidor caído: usa la copia en vez de esperar o mostrar el error', async () => {
     const { ctx, page } = await nuevoTelefono(b);
     await primeraVisita(page);
-    servidor.demoraCarta = 6000; // el servidor tarda 6 s en contestar la carta
+    servidor.demoraCarta = 6000;
     try {
       const inicio = Date.now();
       await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
       const ms = Date.now() - inicio;
-      assert.ok(ms < 5000, `tardó ${ms} ms`);
+      assert.ok(ms >= 2900 && ms < 4000, `tardó ${ms} ms (debe usar la copia a los 3 s)`);
       assert.ok(await page.locator('#copia').isVisible(), 'debe avisar que es la copia');
     } finally {
       servidor.demoraCarta = 0;
     }
+    servidor.errores['/'] = 502;
+    try {
+      await page.goto(`${BASE}/`, { waitUntil: 'load' });
+      assert.ok(await page.locator('#copia').isVisible(), 'con el servidor caído debe mostrar la copia');
+    } finally {
+      delete servidor.errores['/'];
+    }
     await ctx.close();
   });
 
-  await prueba('primera visita sin señal: página de "Sin conexión" en vez de error', async () => {
+  await prueba('"Cargar la más reciente" espera a la red aunque tarde más de 3 s', async () => {
+    const { ctx, page } = await nuevoTelefono(b);
+    await primeraVisita(page, '/?mesa=3');
+    servidor.dist = await otraVersion('reciente', { marca: 'Recién publicada.' });
+    servidor.demoraCarta = 5000;
+    try {
+      await page.goto(`${BASE}/`, { waitUntil: 'load' });
+      assert.ok(await page.locator('#copiaBtn').isVisible(), 'con señal debe ofrecer cargar la más reciente');
+      await Promise.all([
+        page.waitForResponse((r) => r.url().includes('fresca') && r.request().isNavigationRequest(), { timeout: 15_000 }),
+        page.locator('#copiaBtn').click(),
+      ]);
+      await page.waitForLoadState('load');
+      assert.doesNotMatch(page.url(), /fresca/);
+      assert.equal(await page.locator('#copia').isVisible(), false, 'sigue el aviso de copia');
+      assert.match(await page.locator('#sec-mar').innerText(), /Recién publicada/);
+    } finally {
+      servidor.demoraCarta = 0;
+      servidor.dist = DIST;
+    }
+    await ctx.close();
+  });
+
+  await prueba('versión nueva: se ve a la primera, queda una sola copia y funciona sin señal', async () => {
     const { ctx, page } = await nuevoTelefono(b);
     await primeraVisita(page);
-    // borra la copia y simula que nunca se guardó
+    servidor.dist = await otraVersion('v2', { marca: 'Versión dos.', renombrarJs: true });
+    try {
+      await page.goto(`${BASE}/`, { waitUntil: 'load' });
+      assert.match(await page.locator('#sec-mar').innerText(), /Versión dos/, 'no se ve la versión nueva');
+      await soloCopia(page, 'v2');
+      await ctx.setOffline(true);
+      await page.goto(`${BASE}/?mesa=5`, { waitUntil: 'load' });
+      const texto = await page.locator('#sec-mar').innerText();
+      assert.match(texto, /Versión dos/, `sin señal se ve la versión vieja (copia: ${await page.evaluate(() => document.documentElement.hasAttribute('data-copia'))}) ${texto.slice(0, 120)}`);
+      assert.match(await anotarPrimero(page), /Tu comanda$/, 'sin señal la comanda no funciona');
+    } finally {
+      servidor.dist = DIST;
+    }
+    await ctx.close();
+  });
+
+  await prueba('versión nueva con señal mala: la copia sigue completa y la comanda funciona sin señal', async () => {
+    const { ctx, page } = await nuevoTelefono(b);
+    await primeraVisita(page);
+    // se publica una versión con JS nuevo, pero la señal es tan mala que la carta tarda 5 s y sw.js no llega
+    servidor.dist = await otraVersion('v3', { marca: 'Versión tres.', renombrarJs: true });
+    servidor.demoraCarta = 5000;
+    servidor.errores['/sw.js'] = 503;
+    try {
+      await page.goto(`${BASE}/`, { waitUntil: 'load' });
+      assert.ok(await page.locator('#copia').isVisible(), 'debió usar la copia');
+      await page.waitForTimeout(4000); // llega tarde la respuesta de la red
+      await ctx.setOffline(true);
+      await page.goto(`${BASE}/?mesa=4`, { waitUntil: 'load' });
+      assert.match(await anotarPrimero(page), /Tu comanda$/, 'la copia quedó con un HTML que pide un JS que no está');
+    } finally {
+      servidor.demoraCarta = 0;
+      delete servidor.errores['/sw.js'];
+      servidor.dist = DIST;
+    }
+    await ctx.close();
+  });
+
+  await prueba('service worker activo sin copia guardada: página de "Sin conexión" en vez de error', async () => {
+    const { ctx, page } = await nuevoTelefono(b);
+    await primeraVisita(page);
+    // el teléfono borró la copia (falta de espacio) pero el service worker sigue registrado
     await page.evaluate(async () => { for (const k of await caches.keys()) await caches.delete(k); });
     await ctx.setOffline(true);
     await page.goto(`${BASE}/`, { waitUntil: 'load' }).catch(() => undefined);
@@ -125,13 +237,14 @@ try {
     await ctx.close();
   });
 
-  await prueba('el service worker no guarda lo que no es del sitio ni cambia sin versión nueva', async () => {
+  await prueba('sw.js armado con la lista de archivos del sitio y sin los que no van', async () => {
     const sw = await (await fetch(`${BASE}/sw.js`)).text();
     assert.doesNotMatch(sw, /__VERSION__|__PRECACHE__/, 'sw.js quedó sin armar');
+    assert.match(sw, /const VERSION = "[0-9a-f]{12}"/);
     const lista = JSON.parse(/const ARCHIVOS = (\[.*?\]);/s.exec(sw)?.[1] ?? '[]') as string[];
-    assert.ok(lista.includes('/'), 'la carta no está en la lista');
-    assert.ok(lista.includes('/manifest.webmanifest'));
-    assert.ok(!lista.some((u) => u === '/sw.js' || u === '/_headers'), 'sobran archivos');
+    for (const u of ['/', '/manifest.webmanifest', '/iconos/icono-192.png']) assert.ok(lista.includes(u), `falta ${u}`);
+    assert.ok(lista.some((u) => u.startsWith('/_astro/') && u.endsWith('.js')), 'falta el JS');
+    assert.ok(!lista.some((u) => ['/sw.js', '/_headers', '/404.html'].includes(u)), 'sobran archivos');
     for (const u of lista) assert.equal((await fetch(BASE + u)).status, 200, `${u} no existe`);
   });
 } finally {

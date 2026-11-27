@@ -5,8 +5,8 @@
  * - la lista de archivos que el teléfono guarda en la primera visita (todo dist/, menos lo de abajo);
  * - una versión: huella de esos archivos y de la plantilla. Si cambia un precio, cambia el HTML, cambia la
  *   versión y el teléfono baja la carta nueva y borra la vieja.
- * No se guardan: sw.js, los archivos de configuración del hosting (_headers, _redirects) ni capturas/ (solo
- * sirven para la ventana de "Instalar" de Android).
+ * No se guardan: sw.js, los archivos de configuración del hosting (_headers, _redirects) ni 404.html (la página
+ * de "no existe" del hosting; sin señal, cualquier dirección abre la carta).
  */
 import type { AstroIntegration } from 'astro';
 import { createHash } from 'node:crypto';
@@ -14,7 +14,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const FUERA = [/^sw\.js$/, /^_headers$/, /^_redirects$/, /^capturas\//, /\.map$/];
+const FUERA = [/^sw\.js$/, /^_headers$/, /^_redirects$/, /^404\.html$/, /\.map$/];
 
 async function listar(raiz: string, rel = ''): Promise<string[]> {
   const out: string[] = [];

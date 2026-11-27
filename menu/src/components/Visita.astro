@@ -14,7 +14,7 @@ const linea = (g: (typeof grupos)[number], l: Idioma) =>
 const { instagram, facebook } = negocio.redes;
 ---
 <footer class="visit" id="visit">
-  <h2><T k="visitTitle" /></h2>
+  <h2 id="visitTitle" tabindex="-1"><T k="visitTitle" /></h2>
   <dl>
     <div>
       <dt><T k="hoursT" /></dt>
@@ -63,6 +63,8 @@ const { instagram, facebook } = negocio.redes;
 <style>
   .visit { padding: 2.1rem var(--gutter-r) calc(var(--peek-h) + 2.5rem) var(--gutter); background: var(--band); }
   h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; line-height: 1.1; padding-bottom: .4rem; border-bottom: 2px solid var(--ink); }
+  h2:focus { outline: none; }
+  h2:focus-visible { outline: 3px solid var(--focus); }
   dl { margin: 0; display: grid; }
   dl > div { padding: .8rem 0; border-bottom: 1.5px solid var(--line); }
   dt { font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; }
