@@ -2,6 +2,7 @@
 /** "Para tu visita": horario, pago (si se sabe), ubicación, teléfono, WiFi (si se sabe) y redes. */
 import T from './T.astro';
 import Pie from './Pie.astro';
+import Instalar from './Instalar.astro';
 import { negocio, textos } from '../data/index.ts';
 import { formatoHora, gruposHorario, textoGrupoDias, type Idioma } from '../scripts/logica/tiempo.ts';
 
@@ -55,6 +56,7 @@ const { instagram, facebook } = negocio.redes;
       </div>
     )}
   </dl>
+  <Instalar />
   <Pie />
 </footer>
 

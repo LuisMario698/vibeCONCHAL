@@ -16,6 +16,7 @@ export const CLAVES_TEXTO = [
   'fAdd', 'fAddMore', 'fQty', 'fNone', 'price', 'inSpanish', 'added', 'removed', 'removedAll', 'visitTitle', 'hoursT',
   'closedDay', 'hoursRange', 'payT', 'whereT', 'phoneT', 'wifiT', 'wifiNet', 'wifiPass', 'socialT', 'copyAddr',
   'copyPhone', 'copied', 'copyFail', 'legal', 'waHello', 'waEncargo', 'waTotalPend', 'waTotal', 'waAsk',
+  'updated', 'copiaT', 'copiaD', 'copiaBtn', 'installT', 'installD', 'installBtn', 'installIos', 'installed',
 ] as const;
 
 const texto = z.string().trim().min(1, 'No puede quedar vacío');

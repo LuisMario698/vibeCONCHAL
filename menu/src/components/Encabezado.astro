@@ -1,9 +1,11 @@
 ---
 import T from './T.astro';
 import Hoy from './Hoy.astro';
+import Copia from './Copia.astro';
 import { textos } from '../data/index.ts';
 ---
 <header class="head">
+  <Copia />
   <div class="head-tools">
     <button class="toggle lang-t" type="button" id="langBtn">
       <span data-l="es" lang="en">{textos.es.langBtn}</span><span data-l="en" lang="es">{textos.en.langBtn}</span>

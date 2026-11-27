@@ -1,0 +1,6 @@
+// Publicación en Cloudflare Workers (solo archivos estáticos). Ver README: "Publicar en Cloudflare".
+{
+  "name": "conchal-menu",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist" }
+}

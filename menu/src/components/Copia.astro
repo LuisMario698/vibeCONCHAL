@@ -1,0 +1,23 @@
+---
+/**
+ * Aviso de "carta guardada": solo se ve cuando el service worker sirvió la copia del teléfono porque no hubo
+ * señal o la red tardó más de 3 segundos (src/sw/plantilla.js pone data-copia en <html>).
+ * El botón para cargar la más reciente aparece si el teléfono tiene conexión (src/scripts/pwa.ts).
+ */
+import T from './T.astro';
+---
+<div class="copia" id="copia" role="status">
+  <p><b><T k="copiaT" /></b> <T k="copiaD" /></p>
+  <button class="btn-mini" type="button" id="copiaBtn" hidden><T k="copiaBtn" /></button>
+</div>
+
+<style>
+  .copia { display: none; }
+  :global(:root[data-copia]) .copia {
+    display: flex; flex-direction: column; align-items: flex-start; gap: .5rem;
+    margin-bottom: .75rem; padding: .6rem .85rem; border-radius: 6px;
+    background: var(--bg); border: 1.5px solid var(--edge); border-left: 6px solid var(--promo);
+    font-size: min(.95rem, 18px); line-height: 1.35;
+  }
+  .copia .btn-mini { background: var(--bg); }
+</style>

@@ -1,6 +1,7 @@
 /**
  * Comportamiento de la carta: anotar, palitos, "Tu comanda", ficha, vista para el mesero,
- * WhatsApp, buscador, secciones, idioma y "Letra grande".
+ * WhatsApp (solo si negocio.json tiene número), buscador, secciones, idioma y "Letra grande".
+ * Lo de app instalable (service worker, "Instalar la carta", aviso de copia guardada) está en pwa.ts.
  * La carta ya viene impresa en el HTML; aquí solo se pinta lo que depende del cliente
  * (su comanda, la hora en Hermosillo, la mesa del QR).
  */
@@ -313,7 +314,9 @@ function renderSheet(): void {
     h += `<div class="total"><span>${esc(platos(n))}</span></div>`;
   }
   h += `<div class="actions"><button class="btn btn-primary" type="button" data-act="waiter">${esc(t('waiterBtn'))}</button>` +
-    `<a class="btn btn-secondary" id="waLink" target="_blank" rel="noopener" href="${esc(waHref())}">${esc(t('waBtn'))}</a></div>` +
+    // pedir por WhatsApp solo aparece cuando negocio.json tiene número
+    (D.whatsapp ? `<a class="btn btn-secondary" id="waLink" target="_blank" rel="noopener" href="${esc(waHref())}">${esc(t('waBtn'))}</a>` : '') +
+    '</div>' +
     `<p class="fine strong">${esc(t('notCharge'))}</p>`;
   if (S.confirmClear) {
     h += `<div class="confirm" role="group" aria-labelledby="clearQ"><p id="clearQ">${esc(t('clearQ', { n: platos(n) }))}</p><div class="two">` +

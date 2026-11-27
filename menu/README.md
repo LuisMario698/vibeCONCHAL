@@ -6,13 +6,18 @@ Se abre desde el QR de la mesa o desde Google, Instagram y Facebook.
 La carta se lee como una carta impresa: una columna, letra grande, nombre, una línea de qué es y el precio a la
 derecha con puntos guía. Cada platillo se anota tocando **Anotar** y la cantidad aparece en palitos, como en la
 libreta del mesero. Abajo asoma **Tu comanda**; al abrirla se puede **Enseñar al mesero** (pantalla completa,
-letra enorme, siempre en español) o **Pedir para recoger por WhatsApp**.
+letra enorme, siempre en español). **Pedir para recoger por WhatsApp** aparece solo cuando `negocio.json` tenga
+número; hoy no lo tiene.
 
 También tiene buscador, secciones fijas, **Letra grande**, English/Español, tema claro u oscuro según el teléfono,
 ficha de cada platillo, notas para la cocina, promo del día y el bloque **Para tu visita**.
 
 Es un sitio 100 % estático (Astro): todo el HTML se genera en el build, los dos idiomas van en la misma página y
 la comanda se guarda en el teléfono de cada cliente. No hay servidor ni base de datos.
+
+Es también una **app web instalable (PWA)**: después de la primera visita abre sin señal, se puede instalar en
+Android con un botón y en iPhone con Compartir → «Agregar a inicio». Ver [App instalable y sin
+conexión](#app-instalable-y-sin-conexión).
 
 ## Requisitos
 
@@ -27,6 +32,16 @@ npm run build      # genera el sitio en dist/
 npm run preview    # sirve dist/ para revisarlo como quedará publicado
 npm test           # pruebas de la lógica (palitos, horario, promo, WhatsApp, total, mesa, búsqueda)
 npm run check      # revisión de tipos (astro check)
+npm run size       # presupuesto de peso de dist/ (primera carga ≤ 150 KB)
+npm run e2e        # prueba de la app instalable y sin señal en Chromium, sobre dist/
+npm run iconos     # vuelve a dibujar los íconos de public/iconos/
+npm run fuentes    # vuelve a recortar las fuentes de src/fuentes/
+```
+
+`npm run e2e` necesita el Chromium de Playwright; en una máquina nueva, una sola vez:
+
+```bash
+npx playwright install chromium
 ```
 
 ## Dónde se cambia cada cosa
@@ -90,14 +105,15 @@ El bloque "Para tu visita" y los datos para Google se arman solos con este horar
 
 ### Número de WhatsApp
 
-En `src/data/negocio.json`, `"whatsapp"`. Hoy está en `null`: el botón abre WhatsApp con el pedido ya escrito y el
-cliente elige a qué chat mandarlo. Cuando el negocio tenga número, escríbelo con sus 10 dígitos:
+En `src/data/negocio.json`, `"whatsapp"`. Hoy está en `null`: la comanda **no** ofrece pedir por WhatsApp; solo
+**Enseñar al mesero**. Cuando el negocio tenga número y alguien que conteste, escríbelo con sus 10 dígitos:
 
 ```json
 "whatsapp": "638 123 4567"
 ```
 
-y el botón abrirá directo el chat de Conchal (`https://wa.me/52…`).
+y aparece el botón **Pedir para recoger por WhatsApp**, que abre el chat de Conchal (`https://wa.me/52…`) con el
+pedido ya escrito. Conviene entonces volver a mencionar WhatsApp en `metaDesc` de `menu.json`.
 
 ### Formas de pago y WiFi
 
@@ -130,6 +146,33 @@ done
 
 Imprime el número de mesa junto al QR para que el mesero también lo vea.
 
+## App instalable y sin conexión
+
+- **Sin señal.** El build escribe `dist/sw.js` (service worker) a partir de `src/sw/plantilla.js`, con la lista
+  de todos los archivos del sitio (unos 116 KB). En la primera visita el teléfono los guarda; después la carta
+  abre aunque no haya señal, con la comanda, la ficha y la vista para el mesero funcionando.
+- **Precios al día.** La página siempre se pide primero a la red. Solo si no hay señal o la red tarda más de
+  3 segundos se muestra la copia guardada, con el aviso «Carta guardada en tu teléfono… Confirma los precios
+  con tu mesero» y, si vuelve la señal, el botón «Cargar la más reciente». Al pie dice la fecha de la carta
+  («Carta actualizada el …»), que es la del build.
+- **Versión nueva.** Cada build calcula una versión con la huella de los archivos; si cambió algo, el teléfono
+  baja la carta nueva la siguiente vez que abre con señal y borra la vieja. No hay que hacer nada más que
+  publicar.
+- **Instalar.** `src/pages/manifest.webmanifest.ts` arma el manifiesto (nombre, íconos, colores) desde
+  `src/data/manifiesto.ts`. Al pie de la carta, «Guarda la carta en tu teléfono» muestra el botón **Instalar la
+  carta** en Android (Chrome, Edge, Samsung Internet) o la instrucción de Compartir → «Agregar a inicio» en
+  iPhone y iPad. No aparece si ya está instalada ni dentro de Instagram o Facebook.
+- **Íconos.** `public/iconos/` (192, 512, 512 «maskable» para Android y 180 para iPhone). Se dibujan con
+  `npm run iconos` desde `scripts/iconos.ts`.
+- **Solo en el sitio publicado.** El service worker se registra solo en el build de producción y solo funciona
+  con HTTPS (o en `localhost`). En `npm run dev` no hay modo sin conexión, a propósito.
+- **Límites conocidos.** En iPhone, Safari borra la copia guardada si pasan 7 días sin abrir la carta, salvo
+  que esté agregada a inicio. Dentro de Instagram o Facebook el modo sin conexión puede no funcionar.
+
+Para probarlo a mano: `npm run build && npm run preview`, abrir `http://localhost:4321`, recargar una vez y, en
+las herramientas de desarrollador de Chrome, *Application → Service workers → Offline*; o directamente
+`npm run e2e`.
+
 ## Publicar en Cloudflare Workers (sitio estático)
 
 > Estas son instrucciones; el proyecto no se ha publicado.
@@ -137,15 +180,7 @@ Imprime el número de mesa junto al QR para que el mesero también lo vea.
 1. Genera el sitio: `npm run build` (queda en `dist/`).
 2. Si ya hay dominio, genera con la URL para que salgan la URL canónica y la de Open Graph:
    `SITIO_URL=https://TU-DOMINIO npm run build`.
-3. Crea un `wrangler.jsonc` en esta carpeta:
-
-   ```jsonc
-   {
-     "name": "conchal-menu",
-     "compatibility_date": "2026-11-01",
-     "assets": { "directory": "./dist" }
-   }
-   ```
+3. `wrangler.jsonc` (ya está en esta carpeta) le dice a Cloudflare que publique `dist/` como sitio estático.
 
 4. Inicia sesión y publica con Wrangler, la herramienta de Cloudflare:
 
@@ -156,13 +191,10 @@ Imprime el número de mesa junto al QR para que el mesero también lo vea.
 
 5. En el panel de Cloudflare, en el Worker, agrega tu dominio en **Settings → Domains & Routes**.
 
-Opcional: para que los archivos con huella (`/_astro/…`) se guarden mucho tiempo en el teléfono, crea
-`public/_headers` antes del build:
-
-```
-/_astro/*
-  Cache-Control: public, max-age=31536000, immutable
-```
+`public/_headers` (se copia a `dist/`) le pide a Cloudflare que la carta, `sw.js` y el manifiesto se revisen
+siempre contra el servidor y que los archivos con huella (`/_astro/…`) se guarden un año. En otro hosting hay
+que configurar lo mismo: **`sw.js` nunca debe quedarse guardado en caché**, o los teléfonos tardarían en ver la
+carta nueva.
 
 ## Cómo está hecho
 
@@ -174,8 +206,14 @@ Opcional: para que los archivos con huella (`/_astro/…`) se guarden mucho tiem
   `Visita`, `Pie` y `T` (texto en los dos idiomas). Cada uno con sus estilos.
 - `src/styles/global.css`: colores y medidas (tokens), tema oscuro y lo que pinta el script.
 - `src/scripts/app.ts`: el comportamiento en el navegador, sin dependencias.
+- `src/scripts/pwa.ts`: registra el service worker, el aviso de carta guardada y «Guarda la carta en tu
+  teléfono».
+- `src/sw/plantilla.js` (el service worker) y `src/sw/integracion.ts` (lo escribe en `dist/sw.js` al final del
+  build, con la lista de archivos y la versión).
 - `src/scripts/logica/`: la lógica pura, con pruebas en `tests/` (`node --test`).
 - `src/data/esquema.ts`: las reglas de los JSON (zod).
 - Fuentes autoalojadas (Atkinson Hyperlegible, Jost y Caveat), solo latín y solo los pesos usados.
 - La comanda, el idioma y "Letra grande" se guardan en el teléfono (localStorage); la mesa, 3 horas en
   sessionStorage.
+- Pruebas: `tests/*.test.ts` (lógica, `npm test`) y `tests/e2e/pwa.e2e.ts` (app instalable y sin señal en
+  Chromium, `npm run e2e`).

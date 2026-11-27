@@ -44,6 +44,11 @@ const zona = negocio.zonaHoraria;
     <meta name="description" content={textos.es.metaDesc} />
     {url && <link rel="canonical" href={url} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/iconos/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content={negocio.nombreCorto} />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     {precargas.map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
     <meta property="og:type" content="restaurant" />
     <meta property="og:site_name" content={negocio.nombre} />

@@ -119,7 +119,7 @@
   "textos": {
     "es": {
       "metaTitle": "Conchal Sea Food & Drinks · Menú · Puerto Peñasco",
-      "metaDesc": "Menú de Conchal Sea Food & Drinks, mariscos, sushi, burgers y alitas en Puerto Peñasco, Sonora. Anota tu pedido y enséñalo al mesero o pide para recoger por WhatsApp.",
+      "metaDesc": "Menú de Conchal Sea Food & Drinks: mariscos, sushi, burgers y alitas en Puerto Peñasco, Sonora. Anota tu pedido y enséñalo al mesero.",
       "large": "Letra grande",
       "tagline": "Sea Food & Drinks",
       "place": "Puerto Peñasco, Sonora",
@@ -207,11 +207,20 @@
       "waEncargo": "La charola de sushi es por encargo: ¿con cuánto tiempo la pido?",
       "waTotalPend": "Total: me lo confirman, por favor.",
       "waTotal": "Total: {total}",
-      "waAsk": "¿A qué hora puedo pasar? Gracias."
+      "waAsk": "¿A qué hora puedo pasar? Gracias.",
+      "updated": "Carta actualizada el {f}.",
+      "copiaT": "Carta guardada en tu teléfono",
+      "copiaD": "Sin conexión o con señal lenta. Confirma los precios con tu mesero.",
+      "copiaBtn": "Cargar la más reciente",
+      "installT": "Guarda la carta en tu teléfono",
+      "installD": "Abre al instante, aun sin internet.",
+      "installBtn": "Instalar la carta",
+      "installIos": "Toca el botón Compartir de tu navegador y luego «Agregar a inicio».",
+      "installed": "Listo: la carta ya está en tu pantalla de inicio."
     },
     "en": {
       "metaTitle": "Conchal Sea Food & Drinks · Menu · Rocky Point",
-      "metaDesc": "Menu for Conchal Sea Food & Drinks: seafood, sushi, burgers and wings in Puerto Peñasco (Rocky Point), Sonora. Jot down your order and show it to your server, or order for pickup on WhatsApp.",
+      "metaDesc": "Menu for Conchal Sea Food & Drinks: seafood, sushi, burgers and wings in Puerto Peñasco (Rocky Point), Sonora. Jot down your order and show it to your server.",
       "large": "Large text",
       "tagline": "Sea Food & Drinks",
       "place": "Puerto Peñasco (Rocky Point), Sonora",
@@ -299,7 +308,16 @@
       "waEncargo": "The sushi party tray is pre-order: how much notice do you need?",
       "waTotalPend": "Total: please confirm it for me.",
       "waTotal": "Total: {total}",
-      "waAsk": "What time can I pick it up? Thanks."
+      "waAsk": "What time can I pick it up? Thanks.",
+      "updated": "Menu updated {f}.",
+      "copiaT": "Menu saved on your phone",
+      "copiaD": "You’re offline or the signal is slow. Check prices with your server.",
+      "copiaBtn": "Get the latest",
+      "installT": "Keep the menu on your phone",
+      "installD": "Opens instantly, even without internet.",
+      "installBtn": "Install the menu",
+      "installIos": "Tap your browser’s Share button, then “Add to Home Screen”.",
+      "installed": "Done: the menu is on your home screen."
     }
   }
 }

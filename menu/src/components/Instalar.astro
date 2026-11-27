@@ -1,0 +1,27 @@
+---
+/**
+ * "Guarda la carta en tu teléfono". Empieza oculto; src/scripts/pwa.ts lo muestra solo cuando sirve:
+ * - Android (Chrome, Edge, Samsung Internet): con el botón "Instalar la carta", cuando el navegador lo permite.
+ * - iPhone y iPad: con la instrucción de Compartir → "Agregar a inicio" (Safari no tiene botón de instalar).
+ * No sale si la carta ya está instalada ni dentro de Instagram o Facebook, que no pueden instalarla.
+ */
+import T from './T.astro';
+import { textos } from '../data/index.ts';
+---
+<section class="instalar" id="instalar" aria-labelledby="instalarT" hidden>
+  <h3 id="instalarT"><T k="installT" /></h3>
+  <p class="d"><T k="installD" /></p>
+  <button class="btn btn-secondary" type="button" id="instalarBtn" hidden><T k="installBtn" /></button>
+  <p class="ios" id="instalarIos" hidden><T k="installIos" /></p>
+  <p class="hecho" id="instalarHecho" role="status" data-es={textos.es.installed} data-en={textos.en.installed}></p>
+</section>
+
+<style>
+  .instalar { margin-top: 1.25rem; padding: .9rem 1rem 1rem; border: 1.5px solid var(--edge); border-radius: 12px; background: var(--bg); display: flex; flex-direction: column; gap: .5rem; }
+  h3 { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; line-height: 1.2; }
+  .d { color: var(--muted); }
+  .btn { margin-top: .25rem; }
+  .ios { font-weight: 700; }
+  .hecho { font-weight: 700; color: var(--ok-text); }
+  .hecho:empty { display: none; }
+</style>

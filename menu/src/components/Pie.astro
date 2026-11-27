@@ -1,9 +1,19 @@
 ---
-/** Aviso legal al pie, en el idioma activo. */
+/** Aviso legal al pie, en el idioma activo, y la fecha en que se publicó esta versión de la carta. */
 import T from './T.astro';
+import { negocio, textos } from '../data/index.ts';
+
+const publicada = new Date();
+const fecha = (l: 'es' | 'en') =>
+  textos[l].updated.replace(
+    '{f}',
+    new Intl.DateTimeFormat(l === 'es' ? 'es-MX' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: negocio.zonaHoraria }).format(publicada),
+  );
 ---
 <p class="legal"><T k="legal" /></p>
+<p class="legal"><T b={{ es: fecha('es'), en: fecha('en') }} /></p>
 
 <style>
   .legal { margin-top: 1.25rem; font-size: .92rem; color: var(--muted); }
+  .legal + .legal { margin-top: .5rem; }
 </style>
