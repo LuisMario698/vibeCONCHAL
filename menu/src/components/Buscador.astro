@@ -21,5 +21,6 @@ import { textos } from '../data/index.ts';
   input::placeholder { color: var(--muted); opacity: 1; }
   .search-clear { min-height: var(--tap); padding: 0 .9rem; border: 2px solid var(--edge); border-radius: 10px; background: transparent; font-weight: 700; }
   .search-status { margin-top: .35rem; color: var(--muted); font-size: .95rem; }
-  .search-status:empty { display: none; }
+  /* vacío sigue en la página (sin espacio) para que los lectores de pantalla anuncien el primer cambio */
+  .search-status:empty { margin: 0; }
 </style>

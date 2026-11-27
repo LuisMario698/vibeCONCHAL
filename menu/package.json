@@ -13,7 +13,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "node --test \"tests/**/*.test.ts\"",
-    "e2e": "node tests/e2e/pwa.e2e.ts",
+    "e2e": "node tests/e2e/pwa.e2e.ts && node tests/e2e/carta.e2e.ts",
     "iconos": "node scripts/iconos.ts",
     "fuentes": "node scripts/fuentes.ts",
     "size": "node scripts/peso.ts"

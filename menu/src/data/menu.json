@@ -1,10 +1,10 @@
 {
   "secciones": [
     { "id": "casa", "nombre": { "es": "Lo de la casa", "en": "House favorites" }, "nota": { "es": "Los que más piden en las reseñas", "en": "The ones reviews rave about" } },
-    { "id": "mar", "nombre": { "es": "Del mar", "en": "From the sea" }, "nota": null },
+    { "id": "mar", "nombre": { "es": "Del mar", "en": "From the sea" }, "nota": null, "claves": { "es": "mariscos", "en": "seafood" } },
     { "id": "sushi", "nombre": { "es": "Sushi", "en": "Sushi" }, "nota": null },
     { "id": "burgers", "nombre": { "es": "Burgers y alitas", "en": "Burgers & wings" }, "nota": { "es": "Sin mariscos, menos la de salmón: esa lleva pescado.", "en": "No shellfish here. The salmon burger does have fish." } },
-    { "id": "tomar", "nombre": { "es": "Para tomar", "en": "Drinks" }, "nota": null }
+    { "id": "tomar", "nombre": { "es": "Para tomar", "en": "Drinks" }, "nota": null, "claves": { "es": "bebidas tomar", "en": "drinks beverages" } }
   ],
   "casa": ["gobernador", "atun", "aguachile"],
   "platillos": [

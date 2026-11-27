@@ -35,6 +35,8 @@ const S = {
   c: { items: {}, order: [] } as Comanda,
   q: '',
   editing: null as string | null,
+  /** la nota como estaba antes de editarla: Escape la regresa (lo escrito se guarda mientras se escribe) */
+  notaAntes: '',
   confirmClear: false,
   dia: diaDePromo(new Date(), D.zona, diaForzado),
   mesa: null as string | null,
@@ -205,9 +207,15 @@ function applySearch(): void {
     else b.removeAttribute('aria-disabled');
   });
   $('#noRes').hidden = n > 0;
-  $('#noResT').textContent = t('noResT', { q: raw });
-  $('#qStatus').textContent = n ? t('results', { n: platos(n), q: raw }) : '';
+  // el aviso va pegado al buscador: con el teclado abierto es lo único que se ve de la carta
+  $('#qStatus').textContent = n ? t('results', { n: platos(n), q: raw }) : t('noResT', { q: raw });
   spy(true);
+}
+/** Al empezar a buscar, sube la carta para que los resultados queden justo debajo del buscador. */
+function subirAlBuscador(): void {
+  const caja = $('.search');
+  const y = caja.getBoundingClientRect().top + window.scrollY;
+  if (window.scrollY < y - 4) window.scrollTo({ top: y, behavior: 'auto' });
 }
 
 /* ================= comanda ================= */
@@ -435,6 +443,14 @@ function openLayer(id: Capa, opener: Element | null, focusSel: string): void {
   void el.offsetHeight;
   el.classList.add('open');
   $opt(focusSel)?.focus({ preventScroll: true });
+  // así el botón o gesto de Atrás (Android) cierra la capa en vez de salir de la carta
+  try { history.pushState({ capa: id }, ''); } catch { /* sin historial: se cierra solo con los botones */ }
+}
+/** Cierra la capa de arriba pasando por el historial, para que Atrás y "Cerrar" hagan lo mismo. */
+function requestClose(): void {
+  const st = history.state as { capa?: string } | null;
+  if (stack.length && st?.capa === stack[stack.length - 1]?.id) history.back();
+  else closeTop();
 }
 function closeTop(): void {
   const L = stack.pop();
@@ -444,7 +460,7 @@ function closeTop(): void {
   const done = () => { if (!isOpen(L.id)) el.hidden = true; };
   if (L.id === 'waiter' || reduced) done();
   else setTimeout(done, 280);
-  if (L.id === 'sheet') { S.confirmClear = false; S.editing = null; }
+  if (L.id === 'sheet') { S.confirmClear = false; S.editing = null; S.notaAntes = ''; }
   applyInert();
   const o = L.opener;
   if (o instanceof HTMLElement && document.contains(o) && !o.closest('[hidden]')) {
@@ -459,7 +475,14 @@ function closeTop(): void {
 let spyRaf = 0;
 let currentSec: string | null = null;
 function barH(): number {
-  return $('#bar').getBoundingClientRect().height;
+  const bar = $('#bar');
+  return bar.classList.contains('suelta') ? 0 : bar.getBoundingClientRect().height;
+}
+/** Con 3 renglones de secciones o más, la barra fija taparía media pantalla: se queda en su lugar. */
+function acomodarBarra(): void {
+  const bar = $('#bar');
+  const tab = $opt('.tab', bar);
+  bar.classList.toggle('suelta', !!tab && bar.offsetHeight > tab.offsetHeight * 2.5);
 }
 function spy(force: boolean): void {
   const secs = $$('.sec').filter((s) => !s.hidden);
@@ -507,6 +530,7 @@ function keepPosition(fn: () => void): void {
 }
 
 function measure(): void {
+  acomodarBarra();
   const r = root.style;
   r.setProperty('--bar-h', `${barH()}px`);
   r.setProperty('--peek-h', `${$('#peek').getBoundingClientRect().height}px`);
@@ -563,7 +587,14 @@ function setup(): void {
       if (id) add(id);
       return;
     }
-    if (b.id === 'seeAll') { clearSearch(); $('#q').focus(); return; }
+    if (b.id === 'seeAll') {
+      // al encabezado de la primera sección y no al buscador: en el teléfono abriría el teclado encima de la carta
+      clearSearch();
+      const sec = $('.sec');
+      jumpTo(sec);
+      $('.sec-title', sec).focus({ preventScroll: true });
+      return;
+    }
     const id = b.closest<HTMLElement>('.dish')?.dataset['id'];
     if (!id) return;
     if (b.classList.contains('dish-add')) add(id);
@@ -589,7 +620,12 @@ function setup(): void {
     if (row) { jumpTo(row); $('.dish-add', row).focus({ preventScroll: true }); }
   });
   const qIn = $<HTMLInputElement>('#q');
-  qIn.addEventListener('input', () => { S.q = qIn.value; applySearch(); });
+  qIn.addEventListener('input', () => {
+    const empieza = !S.q.trim() && !!qIn.value.trim();
+    S.q = qIn.value;
+    applySearch();
+    if (empieza) subirAlBuscador();
+  });
   qIn.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && qIn.value) { e.preventDefault(); clearSearch(); }
     if (e.key === 'Enter') qIn.blur();
@@ -616,12 +652,13 @@ function setup(): void {
   $$('[data-copiar]').forEach((b) => b.addEventListener('click', () => copiar(b)));
 
   $('#peekBtn').addEventListener('click', () => { renderSheet(); openLayer('sheet', $('#peekBtn'), '#sheetTitle'); });
-  $('#scrim').addEventListener('click', closeTop);
+  $('#scrim').addEventListener('click', requestClose);
   LAYERS.forEach((id) => {
     $(`#${id}`).addEventListener('click', (e) => {
-      if (e.target instanceof Element && e.target.closest('[data-close]')) closeTop();
+      if (e.target instanceof Element && e.target.closest('[data-close]')) requestClose();
     });
   });
+  window.addEventListener('popstate', () => { if (stack.length) closeTop(); });
 
   $('#sheetBody').addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-act]') : null;
@@ -630,7 +667,7 @@ function setup(): void {
     const id = b.closest('[data-line]')?.getAttribute('data-line') ?? '';
     if (act === 'inc') add(id);
     else if (act === 'dec') removeOne(id);
-    else if (act === 'note') { S.editing = id; renderSheet(); }
+    else if (act === 'note') { S.editing = id; S.notaAntes = S.c.items[id]?.note ?? ''; renderSheet(); }
     else if (act === 'save-note') saveNote();
     else if (act === 'waiter') { renderWaiter(); openLayer('waiter', b, '#waiterTitle'); }
     else if (act === 'clear') { S.confirmClear = true; renderSheet(); }
@@ -647,13 +684,24 @@ function setup(): void {
       announce(t('cleared'));
     }
   });
+  // la nota se guarda mientras se escribe: si el cliente toca "+", "Enseñar al mesero" o "Cerrar" sin "Guardar",
+  // no se pierde y el mesero la ve
+  $('#sheetBody').addEventListener('input', (e) => {
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement) || el.id !== 'noteIn' || !S.editing) return;
+    const it = S.c.items[S.editing];
+    if (it) { it.note = el.value.slice(0, MAX_NOTA); save(); }
+  });
   $('#sheetBody').addEventListener('keydown', (e) => {
     if (!(e.target instanceof HTMLElement) || e.target.id !== 'noteIn') return;
     if (e.key === 'Enter') { e.preventDefault(); saveNote(); }
     if (e.key === 'Escape') {
+      // Escape deshace: regresa la nota como estaba antes de editarla
       e.preventDefault();
       e.stopPropagation();
       const id = S.editing;
+      const it = id ? S.c.items[id] : undefined;
+      if (it) { it.note = S.notaAntes; save(); }
       S.editing = null;
       renderSheet();
       if (id) $opt(`[data-line="${id}"] [data-act="note"]`)?.focus();
@@ -662,11 +710,11 @@ function setup(): void {
   $('#fichaBody').addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-act]') : null;
     // anotar desde la ficha la cierra: regresas a la carta y ves los palitos en el platillo
-    if (b?.dataset['act'] === 'f-add' && fichaId) { add(fichaId); closeTop(); }
+    if (b?.dataset['act'] === 'f-add' && fichaId) { add(fichaId); requestClose(); }
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && stack.length && !e.defaultPrevented) { e.preventDefault(); closeTop(); }
+    if (e.key === 'Escape' && stack.length && !e.defaultPrevented) { e.preventDefault(); requestClose(); }
   });
   window.addEventListener('scroll', () => {
     if (spyRaf) return;
@@ -679,6 +727,8 @@ function setup(): void {
     updateAllDishes();
     renderPeek();
     if (isOpen('sheet')) renderSheet();
+    if (isOpen('ficha')) renderFicha(false);
+    if (isOpen('waiter')) renderWaiter();
   });
   // cada minuto: abierto/cerrado, cambio de día (promo) y caducidad de la mesa
   setInterval(tick, 60_000);
@@ -719,6 +769,17 @@ function renderLang(): void {
 /* ================= arranque ================= */
 load();
 leerMesa(params.get('mesa'));
+{
+  // Se quita ?mesa= de la dirección: si el teléfono recarga la pestaña horas después, no revive una mesa vieja
+  // (la mesa queda guardada 3 horas en el teléfono). Tampoco se vuelve a una capa que estaba abierta.
+  const u = new URL(location.href);
+  const habiaMesa = u.searchParams.has('mesa');
+  u.searchParams.delete('mesa');
+  const st = history.state as { capa?: string } | null;
+  if (habiaMesa || st?.capa) {
+    try { history.replaceState(null, '', u.pathname + u.search + u.hash); } catch { /* sin historial */ }
+  }
+}
 applyPromo();
 setup();
 renderAttrs();

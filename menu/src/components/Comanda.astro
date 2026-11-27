@@ -23,7 +23,8 @@ import T from './T.astro';
   .peek-l { display: flex; flex-direction: column; min-width: 0; }
   .peek-title { font-family: var(--font-display); font-weight: 700; font-size: min(1.2rem, 21px); line-height: 1.2; }
   .peek-sub { color: var(--muted); font-size: min(.95rem, 18px); line-height: 1.3; }
-  .peek-sub.hand { font-family: var(--font-hand); font-weight: 700; font-size: min(1.4rem, 24px); color: var(--hand); line-height: 1.1; }
+  /* 600: la cara que ya se precarga; la gruesa (700) baja solo cuando se abre la comanda */
+  .peek-sub.hand { font-family: var(--font-hand); font-weight: 600; font-size: min(1.4rem, 24px); color: var(--hand); line-height: 1.1; }
   .peek-r { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
   .peek-total { font-family: var(--font-display); font-weight: 700; font-size: min(1.15rem, 20px); }
   .peek-open { font-weight: 700; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font-size: min(.95rem, 18px); }

@@ -43,7 +43,7 @@ import { textos } from '../data/index.ts';
   /* :root[data-large] lo pone el script del <head>: el botón sale marcado desde el primer pintado */
   .toggle[aria-pressed="true"], :global(:root[data-large]) .large-t { background: var(--ink); color: var(--bg); border-color: var(--ink); }
   .toggle[aria-pressed="true"] .box::after, :global(:root[data-large]) .large-t .box::after { content: ""; width: .32rem; height: .6rem; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
-  .brand { display: flex; align-items: center; gap: .9rem; }
+  .brand { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem; }
   /* el encabezado crece poco con "Letra grande": lo que importa leer es la carta */
   .logo { width: min(4rem, 76px); height: min(4rem, 76px); flex: none; }
   h1 { font-family: var(--font-display); font-weight: 700; font-size: min(1.9rem, 36px); line-height: 1; }

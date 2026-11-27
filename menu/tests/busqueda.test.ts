@@ -24,3 +24,20 @@ test('busca en inglés también', () => {
   assert.equal(coincide('alitas wings chicken', 'wings'), true);
   assert.equal(coincide('alitas wings chicken', 'pizza'), false);
 });
+
+test('los plurales encuentran el singular, en español y en inglés', () => {
+  const taco = normalizar('Taco gobernador. Camarón, queso fundido y chile poblano. A shrimp taco with melted cheese');
+  assert.equal(coincide(taco, 'tacos'), true);
+  assert.equal(coincide(taco, 'camarones'), true);
+  assert.equal(coincide(taco, 'shrimp tacos'), true);
+  assert.equal(coincide('margarita coctel clasico', 'margaritas'), true);
+  assert.equal(coincide('hamburguesa de salmon salmon burger', 'hamburguesas'), true);
+  assert.equal(coincide('hamburguesa de salmon salmon burger', 'burgers'), true);
+  assert.equal(coincide('aguachile rojo', 'aguachiles'), true);
+});
+
+test('quitar la s no inventa coincidencias con palabras cortas', () => {
+  assert.equal(coincide('taco gobernador', 'res'), false);
+  assert.equal(coincide('alitas de pollo', 'mas'), false);
+  assert.equal(coincide('tostada de atun', 'tacos'), false);
+});

@@ -15,55 +15,14 @@
  * Necesita Chromium de Playwright (npx playwright install chromium, una sola vez en una máquina nueva).
  */
 import { chromium, devices, type Browser, type BrowserContext, type Page } from 'playwright';
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { strict as assert } from 'node:assert';
 import { setTimeout as dormir } from 'node:timers/promises';
+import { servirDist, prueba, terminar } from './comun.ts';
 
 const PUERTO = Number(process.env['PUERTO'] ?? 4399);
-const BASE = `http://127.0.0.1:${PUERTO}`;
 const telefono = devices['Pixel 7'];
-
-// Servidor mínimo de dist/ (como el hosting: "/" sirve index.html). No usa `astro preview`, que solo deja
-// correr uno por proyecto.
-const DIST = fileURLToPath(new URL('../../dist/', import.meta.url));
-const TIPOS: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp',
-  '.webmanifest': 'application/manifest+json; charset=utf-8', '.json': 'application/json',
-};
-/** Milisegundos que tarda el servidor en contestar la carta (para simular señal muy lenta). */
-let demoraCarta = 0;
-const servidor = createServer(async (req, res) => {
-  const ruta = decodeURIComponent(new URL(req.url ?? '/', BASE).pathname);
-  if (ruta === '/' && demoraCarta) await dormir(demoraCarta);
-  const archivo = path.join(DIST, ruta.endsWith('/') ? `${ruta}index.html` : ruta);
-  if (!archivo.startsWith(DIST)) { res.writeHead(403).end(); return; }
-  try {
-    const cuerpo = await readFile(archivo);
-    // Vary: Origin como `astro preview` y otros hostings: la copia guardada debe encontrarse igual
-    res.writeHead(200, { 'Content-Type': TIPOS[path.extname(archivo)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache', Vary: 'Origin' });
-    res.end(cuerpo);
-  } catch {
-    res.writeHead(404, { 'Content-Type': 'text/plain' }).end('No existe');
-  }
-});
-async function esperarServidor(): Promise<void> {
-  await new Promise<void>((listo, mal) => { servidor.once('error', mal); servidor.listen(PUERTO, '127.0.0.1', () => listo()); });
-}
-
-let fallas = 0;
-async function prueba(nombre: string, fn: () => Promise<void>): Promise<void> {
-  try {
-    await fn();
-    console.log(`ok   ${nombre}`);
-  } catch (e) {
-    fallas++;
-    console.log(`MAL  ${nombre}\n     ${e instanceof Error ? e.message.split('\n').join('\n     ') : String(e)}`);
-  }
-}
+const servidor = await servirDist(PUERTO);
+const BASE = servidor.base;
 
 async function nuevoTelefono(b: Browser): Promise<{ ctx: BrowserContext; page: Page; errores: string[] }> {
   const ctx = await b.newContext({ ...telefono, locale: 'es-MX', timezoneId: 'America/Hermosillo', serviceWorkers: 'allow' });
@@ -85,7 +44,6 @@ async function primeraVisita(page: Page, ruta = '/'): Promise<void> {
   });
 }
 
-await esperarServidor();
 const b = await chromium.launch();
 try {
   await prueba('Chrome la considera instalable y sin errores en consola', async () => {
@@ -143,7 +101,7 @@ try {
   await prueba('red de más de 3 s: usa la copia en vez de esperar', async () => {
     const { ctx, page } = await nuevoTelefono(b);
     await primeraVisita(page);
-    demoraCarta = 6000; // el servidor tarda 6 s en contestar la carta
+    servidor.demoraCarta = 6000; // el servidor tarda 6 s en contestar la carta
     try {
       const inicio = Date.now();
       await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
@@ -151,7 +109,7 @@ try {
       assert.ok(ms < 5000, `tardó ${ms} ms`);
       assert.ok(await page.locator('#copia').isVisible(), 'debe avisar que es la copia');
     } finally {
-      demoraCarta = 0;
+      servidor.demoraCarta = 0;
     }
     await ctx.close();
   });
@@ -178,11 +136,6 @@ try {
   });
 } finally {
   await b.close();
-  servidor.close();
+  await servidor.cerrar();
 }
-
-if (fallas) {
-  console.log(`\n${fallas} prueba(s) fallaron`);
-  process.exit(1);
-}
-console.log('\nTodo bien.');
+terminar();

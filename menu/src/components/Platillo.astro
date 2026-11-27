@@ -23,8 +23,13 @@ const promos = menu.promos
   .filter((x) => x.platillo === p.id)
   .map((x) => ({ ...x, num: (CLAVES_DIA as readonly string[]).indexOf(x.dia) }));
 const etiquetas = p.etiquetas.map((k) => ({ k, e: menu.etiquetas[k] }));
+const claves = menu.secciones.find((s) => s.id === p.seccion)?.claves;
 const busqueda = normalizar(
-  [p.nombre.es, p.nombre.en, p.descripcion.es, p.descripcion.en, ...etiquetas.flatMap(({ e }) => (e ? [e.texto.es, e.texto.en] : []))].join(' '),
+  [
+    p.nombre.es, p.nombre.en, p.descripcion.es, p.descripcion.en,
+    ...etiquetas.flatMap(({ e }) => (e ? [e.texto.es, e.texto.en] : [])),
+    ...(claves ? [claves.es, claves.en] : []),
+  ].join(' '),
 );
 const diasPromo = promos.map((x) => x.num).join(' ');
 ---
@@ -59,7 +64,7 @@ const diasPromo = promos.map((x) => x.num).join(' ');
   .dish-name { font-family: var(--font-display); font-weight: 600; font-size: 1.22rem; line-height: 1.25; flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
   .dish-desc { display: block; color: var(--muted); margin-top: .2rem; line-height: 1.4; }
   .tags { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .45rem; }
-  .dish-foot { display: flex; align-items: center; gap: .5rem; min-height: var(--tap); padding-bottom: .35rem; cursor: pointer; }
+  .dish-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-height: var(--tap); padding-bottom: .35rem; cursor: pointer; }
   .dish:has(.dish-add:active) .cue { background: var(--press); }
   .minus { width: var(--tap); height: var(--tap); flex: none; border: 1.5px solid var(--edge); border-radius: 10px; background: transparent; font-size: 1.6rem; line-height: 1; display: grid; place-items: center; font-weight: 700; }
   .more { margin-left: auto; min-height: var(--tap); padding: 0 .1rem 0 .7rem; border: 0; background: transparent; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: .95rem; }

@@ -66,7 +66,17 @@ const promo = z.strictObject({
 
 export const esquemaMenu = z
   .strictObject({
-    secciones: z.array(z.strictObject({ id, nombre: bilingue, nota: bilingue.nullable() })).min(1),
+    secciones: z
+      .array(
+        z.strictObject({
+          id,
+          nombre: bilingue,
+          nota: bilingue.nullable(),
+          /** palabras extra para el buscador que encuentran todos los platillos de la sección ("bebidas", "drinks") */
+          claves: bilingue.optional(),
+        }),
+      )
+      .min(1),
     casa: z.array(id),
     platillos: z.array(platillo).min(1),
     etiquetas: z.record(id, etiqueta),

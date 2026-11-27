@@ -38,8 +38,10 @@
   --font-hand: "Caveat", "Bradley Hand", "Segoe Print", cursive;
   /* medidas */
   --col: 430px;
-  --gutter: max(1rem, env(safe-area-inset-left, 0px));
-  --gutter-r: max(1rem, env(safe-area-inset-right, 0px));
+  /* el hueco del notch (en horizontal) solo cuenta si la columna llega a la orilla de la pantalla */
+  --fuera: max(0px, (100vw - var(--col)) / 2);
+  --gutter: max(1rem, calc(env(safe-area-inset-left, 0px) - var(--fuera)));
+  --gutter-r: max(1rem, calc(env(safe-area-inset-right, 0px) - var(--fuera)));
   --tap: 2.75rem;              /* 49.5 px: objetivo táctil mínimo */
   --bar-h: 3.5rem;             /* lo actualiza el script */
   --peek-h: 5rem;              /* lo actualiza el script */
@@ -59,6 +61,8 @@
   }
 }
 :root[data-large] { --scale: 1.22; }
+/* teléfono en horizontal: columna más ancha para que las secciones quepan en un renglón y quede pantalla para la carta */
+@media (orientation: landscape) and (max-height: 500px) { :root { --col: min(100vw, 640px); } }
 
 /* ---------- idioma: los dos viajan en el HTML y se muestra el activo ---------- */
 :root:not([lang="en"]) [data-l="en"],
@@ -129,7 +133,7 @@ h1, h2, h3, p { margin: 0; }
 /* hoja de libreta: papel liso, borde de arriba picado (donde se arranca), margen rosa a un dedo del borde
    y renglones azules muy tenues. Nada de texturas.
    Medidas en px: el margen no se come el ancho con "Letra grande" en pantallas de 320 px */
-.peek, .sheet { --ml: max(14px, calc(env(safe-area-inset-left, 0px) + 8px)); --pad-l: calc(var(--ml) + 16px); --pad-r: max(16px, env(safe-area-inset-right, 0px)); }
+.peek, .sheet { --ml: max(14px, calc(env(safe-area-inset-left, 0px) - var(--fuera) + 8px)); --pad-l: calc(var(--ml) + 16px); --pad-r: max(16px, calc(env(safe-area-inset-right, 0px) - var(--fuera))); }
 .peek::before, .sheet::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--ml); width: 2px; background: var(--margin-line); pointer-events: none; z-index: 1; }
 .scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 40; border: 0; padding: 0; width: 100%; }
 .sheet {
@@ -141,7 +145,7 @@ h1, h2, h3, p { margin: 0; }
 @supports (height: 100dvh) { .sheet { max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 1.25rem); } }
 .sheet.open { transform: none; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem var(--pad-r) .5rem var(--pad-l); border-bottom: 1.5px solid var(--ruling); }
-.sheet-head h2 { font-family: var(--font-display); font-weight: 700; font-size: min(1.45rem, 26px); line-height: 1.15; }
+.sheet-head h2 { font-family: var(--font-display); font-weight: 700; font-size: min(1.45rem, 26px); line-height: 1.15; min-width: 0; overflow-wrap: anywhere; }
 .sheet-head h2:focus { outline: none; }
 .close { min-height: var(--tap); min-width: var(--tap); padding: 0 16px; font-size: min(1rem, 19px); border: 1.5px solid var(--edge); border-radius: 999px; background: transparent; font-weight: 700; }
 .sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 1rem var(--pad-r) calc(env(safe-area-inset-bottom, 0px) + 1.4rem) var(--pad-l); display: flex; flex-direction: column; gap: .9rem; }
