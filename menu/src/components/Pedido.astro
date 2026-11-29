@@ -1,0 +1,19 @@
+---
+/**
+ * «Mi pedido»: la hoja que sube desde abajo. Se cierra con «Cerrar», deslizándola hacia abajo, Atrás o Escape.
+ * [data-live]: lo que se anuncia al lector de pantalla mientras está abierta (lo de afuera queda inerte).
+ */
+import T from './T.astro';
+---
+<dialog class="hoja sheet" id="pedido" aria-labelledby="pedidoTitulo">
+  <div class="hoja-in">
+    <div class="grab" aria-hidden="true" data-arrastre></div>
+    <div class="sheet-head" data-arrastre>
+      <h2 class="sheet-h serif" id="pedidoTitulo" tabindex="-1"><T k="order" /></h2>
+      <button type="button" class="txtbtn" data-close><T k="close" /></button>
+    </div>
+    <div class="sheet-body" id="pedidoBody"></div>
+    <div class="sheet-foot" id="pedidoFoot"></div>
+    <p class="sr" aria-live="polite" data-live></p>
+  </div>
+</dialog>

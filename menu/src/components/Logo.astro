@@ -1,0 +1,12 @@
+---
+/**
+ * El logo de la banda: el PNG blanco (src/marca/logo.png, lo recorta `npm run iconos`) y, encima, la misma
+ * silueta usada como máscara y recortada a la ostra, pintada de azul claro (carta.css → .logo-ostra).
+ * La intro (Intro.astro) usa este mismo PNG, en cortes: no baja nada más.
+ */
+import logo from '../marca/logo.png?url';
+---
+<div class="logo" style={`--logo:url(${logo})`}>
+  <img src={logo} width="364" height="270" alt="Conchal Sea Food &amp; Drinks" />
+  <span class="logo-ostra" aria-hidden="true"></span>
+</div>

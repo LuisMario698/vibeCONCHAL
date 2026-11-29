@@ -1,15 +1,7 @@
 ---
-/** Pantalla completa para enseñar al mesero: letra enorme y siempre en español. El script la llena. */
-import T from './T.astro';
+/** Pantalla completa para enseñar al mesero: letra grande y siempre en español, con la mesa si la hay. El script la llena. */
 ---
-<div class="waiter" id="waiter" role="dialog" aria-modal="true" aria-labelledby="waiterTitle" hidden>
-  <div class="w-body" id="waiterBody"></div>
-  <div class="w-foot"><button class="btn btn-secondary" type="button" data-close><T k="waiterClose" /></button></div>
-</div>
-
-<style>
-  .waiter { position: fixed; inset: 0; margin-inline: auto; max-width: var(--col); z-index: 60; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; }
-  .w-body { flex: 1; overflow-y: auto; padding: calc(env(safe-area-inset-top, 0px) + 1.25rem) var(--gutter-r) 1rem var(--gutter); }
-  .w-foot { padding: .75rem var(--gutter-r) calc(env(safe-area-inset-bottom, 0px) + .9rem) var(--gutter); border-top: 1.5px solid var(--line); }
-  .w-foot .btn { min-height: 4rem; font-size: 1.35rem; }
-</style>
+<dialog class="mesero" id="mesero" aria-labelledby="meseroTitulo">
+  <div class="mesero-in" id="meseroIn"></div>
+  <p class="sr" aria-live="polite" data-live></p>
+</dialog>

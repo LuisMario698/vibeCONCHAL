@@ -12,8 +12,13 @@
  * - La copia de la página solo la escribe la instalación de cada versión, junto con el JS y las fuentes que esa
  *   página pide: así la copia nunca queda con un HTML nuevo y un JS viejo (la comanda no funcionaría sin señal).
  *   Cada cambio en la carta produce una versión nueva, que se instala sola la siguiente vez que hay señal.
- * - /_astro/* (JS y fuentes, con huella en el nombre): primero la copia; nunca cambian. Al instalar una versión
- *   nueva, los que ya están en el teléfono no se vuelven a bajar.
+ * - /_astro/* (JS, fuentes y logo, con huella en el nombre): primero la copia; nunca cambian. Al instalar una
+ *   versión nueva, los que ya están en el teléfono no se vuelven a bajar.
+ * - Las fotos (/_astro/*.avif, .webp, .jpg) no se guardan al instalar: son decenas de variantes y cada teléfono
+ *   usa unas pocas. Se guardan conforme se ven, en una copia aparte (conchal-fotos) que pasa de una versión a la
+ *   siguiente y guarda las últimas 80; sin señal, una foto que nunca se vio se queda en su recuadro borroso.
+ *   Las que la página bajó antes de que este service worker la controlara (la primera visita), la página se las
+ *   pasa en un mensaje y se guardan desde la caché del navegador, sin bajarlas otra vez.
  * - Lo demás del sitio (íconos, manifiesto): la copia al instante y se actualiza por detrás.
  * - Otros dominios (Instagram, Facebook): no se tocan.
  * - Ninguna respuesta espera a que se escriba la copia, y si el teléfono no tiene espacio, la carta sigue
@@ -24,6 +29,9 @@ const VERSION = '__VERSION__';
 const ARCHIVOS = [] /* __PRECACHE__ */;
 const PREFIJO = 'conchal-carta-';
 const CACHE = PREFIJO + VERSION;
+const FOTOS = 'conchal-fotos';
+const MAX_FOTOS = 80;
+const FOTO = /^\/_astro\/.+\.(avif|webp|jpe?g)$/;
 const PAGINA = '/';
 const ESPERA_RED = 3000;
 const ESPERA_FRESCA = 20000;
@@ -69,6 +77,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (req.mode === 'navigate') e.respondWith(pagina(e));
+  else if (FOTO.test(url.pathname)) e.respondWith(foto(e, req));
   else if (url.pathname.startsWith('/_astro/')) e.respondWith(primeroCopia(e, req));
   else if (ARCHIVOS.includes(url.pathname)) e.respondWith(copiaYActualiza(e, req));
 });
@@ -128,6 +137,67 @@ async function primeroCopia(e, req) {
   return res;
 }
 
+/** Fotos: primero la copia; si no está, de la red, y se guarda para la próxima (sin pasar de MAX_FOTOS). */
+async function foto(e, req) {
+  const guardada = await caches.match(req, { ...BUSCAR, cacheName: FOTOS });
+  if (guardada) return guardada;
+  try {
+    const res = await fetch(req);
+    if (res.ok && res.type === 'basic') e.waitUntil(guardarFoto(req, res.clone()).catch(() => undefined));
+    return res;
+  } catch {
+    // sin señal: otra variante guardada de la misma foto (otro ancho o formato; por ejemplo la de la lista para la
+    // ficha, que pide una más grande) en vez de dejar el recuadro borroso
+    return (await otraVariante(req.url)) ?? Response.error();
+  }
+}
+
+/** /_astro/burger.DP3qkPJa_Zq6pKE.avif → la variante guardada más grande de /_astro/burger.DP3qkPJa_*. */
+async function otraVariante(u) {
+  const base = /^(\/_astro\/.+_)[^_/]+\.(avif|webp|jpe?g)$/.exec(new URL(u).pathname)?.[1];
+  if (!base) return undefined;
+  const c = await caches.open(FOTOS);
+  let mejor;
+  let peso = -1;
+  for (const k of await c.keys()) {
+    if (!new URL(k.url).pathname.startsWith(base)) continue;
+    const res = await c.match(k, BUSCAR);
+    const n = Number(res?.headers.get('content-length')) || (await res?.clone().blob())?.size || 0;
+    if (res && n > peso) { mejor = res; peso = n; }
+  }
+  return mejor;
+}
+
+async function guardarFoto(req, res) {
+  const c = await caches.open(FOTOS);
+  await c.put(req, res);
+  const claves = await c.keys();
+  // las más viejas primero (la caché guarda en el orden en que se agregaron)
+  await Promise.all(claves.slice(0, Math.max(0, claves.length - MAX_FOTOS)).map((k) => c.delete(k)));
+}
+
+/** La página avisa qué fotos ya bajó antes de que este service worker la controlara: se guardan sin volver a bajarlas. */
+self.addEventListener('message', (e) => {
+  const datos = e.data;
+  if (!datos || datos.tipo !== 'fotos' || !Array.isArray(datos.urls)) return;
+  e.waitUntil(
+    (async () => {
+      for (const u of datos.urls.slice(0, MAX_FOTOS)) {
+        if (typeof u !== 'string') continue;
+        const url = new URL(u, self.location.href);
+        if (url.origin !== self.location.origin || !FOTO.test(url.pathname)) continue;
+        if (await caches.match(url.pathname, { ...BUSCAR, cacheName: FOTOS })) continue;
+        try {
+          const res = await fetch(url.pathname, { cache: 'force-cache' });
+          if (res.ok && res.type === 'basic') await guardarFoto(url.pathname, res);
+        } catch {
+          /* sin señal: se guardará la próxima vez que se vea */
+        }
+      }
+    })(),
+  );
+});
+
 async function copiaYActualiza(e, req) {
   const guardada = await caches.match(req, { ...BUSCAR, ignoreSearch: true });
   const red = fetch(req).then((res) => {
@@ -144,10 +214,10 @@ async function copiaYActualiza(e, req) {
 function sinConexion() {
   const html = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Conchal · Sin conexión</title>
-<body style="font:18px/1.5 system-ui,sans-serif;margin:0;padding:2rem 1.25rem;background:#FFF7F2;color:#1B2538">
+<body style="font:18px/1.5 system-ui,sans-serif;margin:0;padding:2rem 1.25rem;background:#fff;color:#2B1B14">
 <h1 style="font-size:1.5rem">Sin conexión</h1><p>La carta todavía no está guardada en este teléfono. Conéctate y vuelve a abrirla.</p>
 <p lang="en"><b>You’re offline.</b> The menu isn’t saved on this phone yet. Connect and open it again.</p>
-<p><button onclick="location.reload()" style="font:inherit;padding:.6rem 1.2rem;border-radius:12px;border:2px solid #1B2538;background:#fff">Reintentar · Try again</button></p>
+<p><button onclick="location.reload()" style="font:inherit;padding:.6rem 1.2rem;border-radius:12px;border:2px solid #2C4A6E;color:#2C4A6E;background:#fff">Reintentar · Try again</button></p>
 </body></html>`;
   return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }

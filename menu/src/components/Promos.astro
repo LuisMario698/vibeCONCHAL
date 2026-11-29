@@ -1,0 +1,42 @@
+---
+/**
+ * La píldora de sol: la promo de hoy o, los días sin promo, la próxima. Sale impresa una píldora por caso y el
+ * CSS muestra la del día según html[data-dia] (el día se calcula en Hermosillo antes de pintar), así no brinca.
+ * Tocarla lleva al platillo de la promo.
+ */
+import T from './T.astro';
+import Foto from './Foto.astro';
+import { menu, platillo, textos } from '../data/index.ts';
+import { CLAVES_DIA, NOMBRES_DIA } from '../scripts/logica/tiempo.ts';
+import type { Promo } from '../data/esquema.ts';
+
+const diaDe = (p: Promo) => (CLAVES_DIA as readonly string[]).indexOf(p.dia);
+const porDia = new Map(menu.promos.map((p) => [diaDe(p), p]));
+interface Variante { promo: Promo; hoy: boolean; dias: number[] }
+const variantes: Variante[] = [];
+for (let d = 0; d < 7; d++) {
+  let promo = porDia.get(d);
+  const hoy = !!promo;
+  for (let k = 1; !promo && k <= 7; k++) promo = porDia.get((d + k) % 7);
+  if (!promo) continue;
+  const ya = variantes.find((v) => v.promo === promo && v.hoy === hoy);
+  if (ya) ya.dias.push(d);
+  else variantes.push({ promo, hoy, dias: [d] });
+}
+const kicker = (v: Variante, l: 'es' | 'en') =>
+  textos[l][v.hoy ? 'promoToday' : 'promoNext'].replace('{d}', NOMBRES_DIA[l][diaDe(v.promo)] ?? '');
+---
+{variantes.map((v) => {
+  const p = platillo(v.promo.platillo);
+  return (
+    <button type="button" class="promo" data-dias={v.dias.join(' ')} data-goto={p.id}>
+      {p.foto && <Foto archivo={p.foto} sizes="52px" decorativa />}
+      <span class="promo-txt">
+        <span class="promo-k kicker"><T b={{ es: kicker(v, 'es'), en: kicker(v, 'en') }} /></span>
+        <span class="promo-t serif"><T b={v.promo.titulo} /></span>
+        <span class="promo-s">{v.hoy ? <T b={v.promo.frase} /> : <T k="promoNextS" />}</span>
+      </span>
+      <span class="promo-go" aria-hidden="true"><span><T k="see" /></span><b>›</b></span>
+    </button>
+  );
+})}

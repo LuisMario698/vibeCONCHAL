@@ -30,6 +30,15 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   };
   if (document.readyState === 'complete') registrar();
   else window.addEventListener('load', registrar, { once: true });
+  // Las fotos que se bajaron antes de que el service worker controlara la página (la primera visita) no pasaron
+  // por él: se le pasa la lista para que las guarde (de la caché del navegador) y se vean también sin señal.
+  void navigator.serviceWorker.ready.then((reg) => {
+    const fotos = performance
+      .getEntriesByType('resource')
+      .map((e) => e.name)
+      .filter((u) => { const url = new URL(u); return url.origin === location.origin && /^\/_astro\/.+\.(avif|webp|jpe?g)$/.test(url.pathname); });
+    if (fotos.length) reg.active?.postMessage({ tipo: 'fotos', urls: fotos });
+  }).catch(() => undefined);
 }
 
 /* ---------- copia guardada ---------- */

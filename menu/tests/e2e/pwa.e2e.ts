@@ -6,16 +6,18 @@
  * Comprueba:
  *  1. Chrome (completo, no el modo sin pantalla, que dice "instalable" a todo) la considera instalable: la página
  *     enlaza el manifiesto y los íconos miden lo que dicen.
- *  2. Sin señal: la carta abre (también con ?mesa=7 y ?dia=), avisa "carta guardada" y funcionan la comanda,
- *     la ficha y la vista del mesero, con todas sus fuentes. Con señal otra vez, vuelve la versión de la red.
+ *  2. Sin señal: la carta abre (también con ?mesa=7 y ?dia=), avisa "carta guardada" y funcionan el pedido,
+ *     la ficha y la vista del mesero, con todas sus fuentes. Las fotos que ya se vieron (también las de la
+ *     primera visita, antes de que el service worker controlara la página) se ven; las demás se quedan en su
+ *     recuadro borroso sin romper nada. Con señal otra vez, vuelve la versión de la red.
  *  3. Red de más de 3 s o servidor caído (5xx): se usa la copia guardada en vez de esperar o mostrar un error.
  *  4. "Cargar la más reciente" espera a la red aunque tarde más de 3 s y quita el aviso.
  *  5. Versión nueva publicada: se ve a la primera con señal, queda una sola copia y funciona sin señal.
  *  6. Versión nueva con señal mala (la instalación no termina): la copia guardada sigue completa y la comanda
  *     funciona sin señal (no queda un HTML nuevo con el JS viejo).
  *  7. Service worker activo pero sin copia guardada: página de "Sin conexión" en vez de un error del navegador.
- *  8. sw.js armado: con la lista de archivos del sitio y sin los que no van.
- * Sin número de WhatsApp en negocio.json, la comanda no ofrece pedir por WhatsApp (dentro de la 2).
+ *  8. sw.js armado: con la lista de archivos del sitio y sin los que no van (las fotos no se guardan de antemano).
+ * Sin número de WhatsApp en negocio.json, el pedido no ofrece pedir por WhatsApp (dentro de la 2).
  *
  * Necesita Chromium de Playwright (npx playwright install chromium, una sola vez en una máquina nueva).
  */
@@ -53,16 +55,29 @@ async function soloCopia(page: Page, version: string): Promise<void> {
   // (waitForFunction no sirve aquí: una función async devuelve una promesa, que cuenta como "listo" al instante)
   let claves: string[] = [];
   for (let i = 0; i < 60; i++) {
-    claves = await page.evaluate(() => caches.keys());
+    // las fotos van en su propia copia (conchal-fotos), que pasa de una versión a otra
+    claves = (await page.evaluate(() => caches.keys())).filter((k) => k.startsWith('conchal-carta-'));
     if (claves.length === 1 && claves[0] === `conchal-carta-${version}`) return;
     await page.waitForTimeout(250);
   }
   throw new Error(`en el teléfono quedaron las copias ${claves.join(', ')}`);
 }
 
+/** Espera a que el service worker haya guardado al menos `n` fotos (las de la primera visita se las pasa la página). */
+async function fotosGuardadas(page: Page, n: number): Promise<string[]> {
+  let urls: string[] = [];
+  for (let i = 0; i < 40; i++) {
+    urls = await page.evaluate(async () => (await (await caches.open('conchal-fotos')).keys()).map((r) => new URL(r.url).pathname));
+    if (urls.length >= n) return urls;
+    await page.waitForTimeout(250);
+  }
+  throw new Error(`el service worker guardó ${urls.length} fotos`);
+}
+
+/** Agrega el primer platillo de la lista y devuelve el contador de la barra «Mi pedido». */
 async function anotarPrimero(page: Page): Promise<string> {
-  await page.locator('.dish-add').first().click();
-  return page.locator('#peekTitle').innerText();
+  await page.locator('.list .ctl-add').first().click();
+  return page.locator('#barN').innerText();
 }
 
 const b = await chromium.launch();
@@ -98,10 +113,13 @@ try {
     }
   });
 
-  await prueba('sin señal: abre la carta guardada, avisa y funcionan comanda, ficha y mesero', async () => {
+  await prueba('sin señal: abre la carta guardada, avisa y funcionan pedido, ficha y mesero', async () => {
     const { ctx, page, errores } = await nuevoTelefono(b);
     await primeraVisita(page, '/?mesa=7');
     assert.equal(await page.locator('#copia').isVisible(), false, 'con señal no debe avisar');
+    // la foto de la portada bajó antes de que el service worker controlara la página: la página se la pasa
+    const portada = await page.locator('.hero img').evaluate((img) => new URL((img as HTMLImageElement).currentSrc).pathname);
+    assert.ok((await fotosGuardadas(page, 1)).includes(portada), 'no se guardó la foto de la portada de la primera visita');
     await ctx.setOffline(true);
     const fallidas: string[] = [];
     page.on('requestfailed', (r) => fallidas.push(r.url()));
@@ -109,29 +127,35 @@ try {
       await page.goto(BASE + ruta, { waitUntil: 'load' });
       assert.ok(await page.locator('#copia').isVisible(), `sin aviso de copia en ${ruta}`);
       assert.equal(await page.locator('#copiaBtn').isVisible(), false, 'sin señal no se ofrece recargar');
-      assert.ok((await page.locator('.dish').count()) > 5, `no se ven platillos en ${ruta}`);
+      assert.ok((await page.locator('.list .dish').count()) > 5, `no se ven platillos en ${ruta}`);
     }
-    // ficha de un platillo con nombre distinto en inglés (usa la cursiva); anotar desde ahí la cierra
-    await page.locator('#sec-mar .dish[data-id="atun"] .more').click();
+    await page.waitForFunction(() => {
+      const img = document.querySelector<HTMLImageElement>('.hero img');
+      return !!img && img.complete && img.naturalWidth > 0;
+    }, null, { timeout: 5000 });
+    // ficha de un platillo sin foto y con nombre distinto en inglés; agregar desde ahí la cierra
+    await page.locator('#n-atun .abrir').click();
     await page.locator('#ficha.open').waitFor();
     await page.locator('#ficha [data-act="f-add"]').click();
     await page.locator('#ficha').waitFor({ state: 'hidden' });
-    await page.locator('#peekBtn').click();
-    await page.locator('#sheet.open').waitFor();
-    const comanda = await page.locator('#sheetBody').innerText();
-    assert.match(comanda, /Mesa 7/);
-    assert.match(comanda, /Tostada de atún/);
+    await page.locator('#bar').click();
+    await page.locator('#pedido.open').waitFor();
+    const pedido = await page.locator('#pedidoBody').innerText();
+    assert.match(pedido, /Mesa 7/);
+    assert.match(pedido, /Tostada de atún/);
     assert.equal(await page.locator('#waLink').count(), 0, 'no debe ofrecer WhatsApp sin número');
     await page.locator('[data-act="waiter"]').click();
-    await page.locator('#waiter:not([hidden])').waitFor();
-    assert.match(await page.locator('#waiterBody').innerText(), /Mesa 7/);
+    await page.locator('#mesero.open').waitFor();
+    assert.match(await page.locator('#meseroIn').innerText(), /Mesa 7/);
     const fuentes = await page.evaluate(async () => {
       await document.fonts.ready;
-      return [...document.fonts].map((f) => `${f.family} ${f.weight} ${f.style}: ${f.status}`);
+      return [...document.fonts].map((f) => `${f.family.replace(/"/g, '')} ${f.weight} ${f.style}: ${f.status}`);
     });
     assert.ok(!fuentes.some((f) => f.endsWith('error')), `fuentes que no cargaron sin señal: ${fuentes.join(', ')}`);
-    assert.ok(fuentes.includes('Atkinson Hyperlegible 400 italic: loaded'), `la cursiva no cargó: ${fuentes.join(', ')}`);
-    assert.deepEqual(fallidas, [], 'pedidos que fallaron sin señal');
+    assert.ok(fuentes.includes('Fraunces 600 normal: loaded'), `Fraunces no cargó: ${fuentes.join(', ')}`);
+    assert.ok(fuentes.includes('DM Sans 400 800 normal: loaded'), `DM Sans no cargó: ${fuentes.join(', ')}`);
+    // sin señal solo pueden faltar fotos que nunca se vieron (se quedan en su recuadro borroso)
+    assert.deepEqual(fallidas.filter((u) => !/\/_astro\/.+\.(avif|webp|jpe?g)$/.test(new URL(u).pathname)), [], 'pedidos que fallaron sin señal');
     await ctx.setOffline(false);
     await page.goto(`${BASE}/`, { waitUntil: 'load' });
     assert.equal(await page.locator('#copia').isVisible(), false, 'con señal otra vez debe verse la carta de la red');
@@ -197,14 +221,14 @@ try {
       await page.goto(`${BASE}/?mesa=5`, { waitUntil: 'load' });
       const texto = await page.locator('#sec-mar').innerText();
       assert.match(texto, /Versión dos/, `sin señal se ve la versión vieja (copia: ${await page.evaluate(() => document.documentElement.hasAttribute('data-copia'))}) ${texto.slice(0, 120)}`);
-      assert.match(await anotarPrimero(page), /Tu comanda$/, 'sin señal la comanda no funciona');
+      assert.equal(await anotarPrimero(page), '1', 'sin señal el pedido no funciona');
     } finally {
       servidor.dist = DIST;
     }
     await ctx.close();
   });
 
-  await prueba('versión nueva con señal mala: la copia sigue completa y la comanda funciona sin señal', async () => {
+  await prueba('versión nueva con señal mala: la copia sigue completa y el pedido funciona sin señal', async () => {
     const { ctx, page } = await nuevoTelefono(b);
     await primeraVisita(page);
     // se publica una versión con JS nuevo, pero la señal es tan mala que la carta tarda 5 s y sw.js no llega
@@ -217,7 +241,7 @@ try {
       await page.waitForTimeout(4000); // llega tarde la respuesta de la red
       await ctx.setOffline(true);
       await page.goto(`${BASE}/?mesa=4`, { waitUntil: 'load' });
-      assert.match(await anotarPrimero(page), /Tu comanda$/, 'la copia quedó con un HTML que pide un JS que no está');
+      assert.equal(await anotarPrimero(page), '1', 'la copia quedó con un HTML que pide un JS que no está');
     } finally {
       servidor.demoraCarta = 0;
       delete servidor.errores['/sw.js'];
@@ -242,9 +266,12 @@ try {
     assert.doesNotMatch(sw, /__VERSION__|__PRECACHE__/, 'sw.js quedó sin armar');
     assert.match(sw, /const VERSION = "[0-9a-f]{12}"/);
     const lista = JSON.parse(/const ARCHIVOS = (\[.*?\]);/s.exec(sw)?.[1] ?? '[]') as string[];
-    for (const u of ['/', '/manifest.webmanifest', '/iconos/icono-192.png']) assert.ok(lista.includes(u), `falta ${u}`);
+    for (const u of ['/', '/manifest.webmanifest', '/iconos/icono-192.png', '/favicon.png']) assert.ok(lista.includes(u), `falta ${u}`);
     assert.ok(lista.some((u) => u.startsWith('/_astro/') && u.endsWith('.js')), 'falta el JS');
+    assert.equal(lista.filter((u) => u.endsWith('.woff2')).length, 2, 'faltan las fuentes');
+    assert.ok(lista.some((u) => /^\/_astro\/logo\..+\.png$/.test(u)), 'falta el logo');
     assert.ok(!lista.some((u) => ['/sw.js', '/_headers', '/404.html'].includes(u)), 'sobran archivos');
+    assert.ok(!lista.some((u) => /\.(avif|webp|jpe?g)$/.test(u)), 'las fotos no se guardan de antemano');
     for (const u of lista) assert.equal((await fetch(BASE + u)).status, 200, `${u} no existe`);
   });
 } finally {

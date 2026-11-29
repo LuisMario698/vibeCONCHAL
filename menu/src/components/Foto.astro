@@ -1,0 +1,38 @@
+---
+/**
+ * Una foto de src/fotos/ con sus versiones AVIF y WebP (src/data/fotos.ts), el LQIP de fondo mientras carga y
+ * width/height para que no mueva el diseño. `sizes` dice qué tan ancha se ve, para que el teléfono baje solo lo
+ * necesario (y `proporcion`, la forma del recuadro, lo corrige si la foto se recorta por el alto). `abrir`: id del
+ * platillo cuya ficha abre al tocarla.
+ */
+import { foto } from '../data/fotos.ts';
+import { sizesCubrir } from '../scripts/logica/cubrir.ts';
+
+interface Props {
+  archivo: string;
+  sizes: string;
+  /** la foto de la portada: se pide de inmediato y con prioridad alta */
+  eager?: boolean;
+  /** junto a un texto que ya dice lo mismo (categorías, promo): sin texto alternativo */
+  decorativa?: boolean;
+  clase?: string;
+  abrir?: string;
+  /** ancho / alto del recuadro donde se ve: si la foto es más ancha, se recorta por el alto y se pide más grande */
+  proporcion?: number;
+}
+const { archivo, sizes: medida, eager = false, decorativa = false, clase, abrir, proporcion = 1 } = Astro.props;
+const f = await foto(archivo);
+const sizes = sizesCubrir(medida, f.w, f.h, proporcion);
+---
+<div class:list={['ph', f.lq, clase]} style={f.enfoque ? `--enfoque:${f.enfoque}` : undefined} data-open={abrir} data-foto={archivo}>
+  <picture>
+    <source type="image/avif" srcset={f.avif} sizes={sizes} />
+    <source type="image/webp" srcset={f.webp} sizes={sizes} />
+    {decorativa ? (
+      <img src={f.src} width={f.w} height={f.h} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    ) : (
+      <img src={f.src} width={f.w} height={f.h} alt={f.alt.es} data-alt-es={f.alt.es} data-alt-en={f.alt.en}
+        loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" />
+    )}
+  </picture>
+</div>

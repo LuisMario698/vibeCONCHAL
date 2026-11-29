@@ -1,0 +1,125 @@
+/*
+  Intro «La fachada» (src/components/Intro.astro): ~2.9 s, una vez por sesión. Solo existe con html.intro, que pone
+  el script del <head> (Base.astro) antes de pintar; si no, ni se muestra.
+  Medidas en píxeles del PNG del logo (364 × 270) multiplicados por --u: así todo escala con el tamaño del logo.
+  Solo se anima transform y opacity (lo hace la tarjeta de video, aunque el teléfono esté ocupado cargando la carta),
+  el trazo de la ola (stroke-dashoffset, un dibujo chiquito) y el iris del final (el agujero del fondo, con
+  clip-path), cuando la carta ya terminó de cargar.
+
+  Tiempos: disco 0.12 s · ostra 0.38 s · letras 0.66–1.65 s · ola 1.22 s · frase 1.40 s · se va el logo 2.10 s ·
+  iris 2.24–2.90 s (mientras, el disco se desvanece y deja ver la carta).
+*/
+@property --r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+.intro-capa { display: none; }
+html.intro .intro-capa {
+  --L: min(74vw, 290px, 44vh);                  /* ancho del logo */
+  --u: calc(var(--L) / 364);                    /* un píxel del PNG */
+  --cy: calc(47% + 13.7 * var(--u));            /* centro del disco (y del iris): el conjunto queda centrado */
+  display: block; position: fixed; inset: 0; z-index: 100; overflow: hidden; contain: strict;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none;
+}
+/* el toque o la tecla que la salta: se desvanece rápido (el script la quita al terminar) */
+html.intro .intro-capa.saltar { animation: intro-salta 260ms ease-out forwards; }
+
+/* la madera de la fachada, con un poco de luz cálida detrás del logo; al final se le abre el agujero del iris */
+.intro-fondo {
+  position: absolute; inset: 0; background-color: var(--madera);
+  background-image: radial-gradient(circle at 50% var(--cy), rgba(255,228,204,.14), rgba(255,228,204,0) min(72vw, 440px)), var(--listones);
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, calc(50% + var(--r) * 1) calc(var(--cy) + var(--r) * 0),calc(50% + var(--r) * 0.9914) calc(var(--cy) + var(--r) * 0.1305),calc(50% + var(--r) * 0.9659) calc(var(--cy) + var(--r) * 0.2588),calc(50% + var(--r) * 0.9239) calc(var(--cy) + var(--r) * 0.3827),calc(50% + var(--r) * 0.866) calc(var(--cy) + var(--r) * 0.5),calc(50% + var(--r) * 0.7934) calc(var(--cy) + var(--r) * 0.6088),calc(50% + var(--r) * 0.7071) calc(var(--cy) + var(--r) * 0.7071),calc(50% + var(--r) * 0.6088) calc(var(--cy) + var(--r) * 0.7934),calc(50% + var(--r) * 0.5) calc(var(--cy) + var(--r) * 0.866),calc(50% + var(--r) * 0.3827) calc(var(--cy) + var(--r) * 0.9239),calc(50% + var(--r) * 0.2588) calc(var(--cy) + var(--r) * 0.9659),calc(50% + var(--r) * 0.1305) calc(var(--cy) + var(--r) * 0.9914),calc(50% + var(--r) * 0) calc(var(--cy) + var(--r) * 1),calc(50% + var(--r) * -0.1305) calc(var(--cy) + var(--r) * 0.9914),calc(50% + var(--r) * -0.2588) calc(var(--cy) + var(--r) * 0.9659),calc(50% + var(--r) * -0.3827) calc(var(--cy) + var(--r) * 0.9239),calc(50% + var(--r) * -0.5) calc(var(--cy) + var(--r) * 0.866),calc(50% + var(--r) * -0.6088) calc(var(--cy) + var(--r) * 0.7934),calc(50% + var(--r) * -0.7071) calc(var(--cy) + var(--r) * 0.7071),calc(50% + var(--r) * -0.7934) calc(var(--cy) + var(--r) * 0.6088),calc(50% + var(--r) * -0.866) calc(var(--cy) + var(--r) * 0.5),calc(50% + var(--r) * -0.9239) calc(var(--cy) + var(--r) * 0.3827),calc(50% + var(--r) * -0.9659) calc(var(--cy) + var(--r) * 0.2588),calc(50% + var(--r) * -0.9914) calc(var(--cy) + var(--r) * 0.1305),calc(50% + var(--r) * -1) calc(var(--cy) + var(--r) * 0),calc(50% + var(--r) * -0.9914) calc(var(--cy) + var(--r) * -0.1305),calc(50% + var(--r) * -0.9659) calc(var(--cy) + var(--r) * -0.2588),calc(50% + var(--r) * -0.9239) calc(var(--cy) + var(--r) * -0.3827),calc(50% + var(--r) * -0.866) calc(var(--cy) + var(--r) * -0.5),calc(50% + var(--r) * -0.7934) calc(var(--cy) + var(--r) * -0.6088),calc(50% + var(--r) * -0.7071) calc(var(--cy) + var(--r) * -0.7071),calc(50% + var(--r) * -0.6088) calc(var(--cy) + var(--r) * -0.7934),calc(50% + var(--r) * -0.5) calc(var(--cy) + var(--r) * -0.866),calc(50% + var(--r) * -0.3827) calc(var(--cy) + var(--r) * -0.9239),calc(50% + var(--r) * -0.2588) calc(var(--cy) + var(--r) * -0.9659),calc(50% + var(--r) * -0.1305) calc(var(--cy) + var(--r) * -0.9914),calc(50% + var(--r) * 0) calc(var(--cy) + var(--r) * -1),calc(50% + var(--r) * 0.1305) calc(var(--cy) + var(--r) * -0.9914),calc(50% + var(--r) * 0.2588) calc(var(--cy) + var(--r) * -0.9659),calc(50% + var(--r) * 0.3827) calc(var(--cy) + var(--r) * -0.9239),calc(50% + var(--r) * 0.5) calc(var(--cy) + var(--r) * -0.866),calc(50% + var(--r) * 0.6088) calc(var(--cy) + var(--r) * -0.7934),calc(50% + var(--r) * 0.7071) calc(var(--cy) + var(--r) * -0.7071),calc(50% + var(--r) * 0.7934) calc(var(--cy) + var(--r) * -0.6088),calc(50% + var(--r) * 0.866) calc(var(--cy) + var(--r) * -0.5),calc(50% + var(--r) * 0.9239) calc(var(--cy) + var(--r) * -0.3827),calc(50% + var(--r) * 0.9659) calc(var(--cy) + var(--r) * -0.2588),calc(50% + var(--r) * 0.9914) calc(var(--cy) + var(--r) * -0.1305),calc(50% + var(--r) * 1) calc(var(--cy) + var(--r) * 0));
+  animation: intro-iris 660ms cubic-bezier(.7,0,.2,1) 2240ms forwards;
+}
+.intro-c {
+  position: absolute; left: calc(50% - 188 * var(--u)); top: calc(var(--cy) - 173 * var(--u));
+  width: var(--L); height: calc(270 * var(--u)); pointer-events: none;
+}
+.intro-c > *, .intro-marca > *, .intro-c i { position: absolute; display: block; }
+
+/* el disco blanco, con un pequeño rebote */
+.intro-disco {
+  left: calc(101 * var(--u)); top: calc(86 * var(--u)); width: calc(174 * var(--u)); height: calc(174 * var(--u));
+  border-radius: 50%; background: #fff; box-shadow: 0 calc(12 * var(--u)) calc(36 * var(--u)) calc(-10 * var(--u)) rgba(20,10,5,.6);
+  animation: intro-disco 720ms 120ms both, intro-disco-sale 220ms cubic-bezier(.4,0,1,1) 2250ms forwards;
+}
+/* todo lo que va sobre el disco y alrededor: al final se va un poco antes que el disco */
+.intro-marca { inset: 0; transform-origin: calc(188 * var(--u)) calc(173 * var(--u)); animation: intro-sale 220ms cubic-bezier(.5,0,.9,.6) 2100ms forwards; }
+/* la ostra azul sube como la marea: la caja de afuera (con la orilla en ola) sube y la de adentro se queda quieta */
+.intro-ostra {
+  left: calc(98 * var(--u)); top: calc(92 * var(--u)); width: calc(162 * var(--u)); height: calc(125 * var(--u)); overflow: hidden;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 27 9' preserveAspectRatio='none'%3E%3Cpath d='M0 4.5Q6.75 0 13.5 4.5T27 4.5V9H0z'/%3E%3C/svg%3E") 0 0 / calc(27 * var(--u)) calc(9 * var(--u)) repeat-x, linear-gradient(#000 0 0) 0 calc(8.5 * var(--u)) / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 27 9' preserveAspectRatio='none'%3E%3Cpath d='M0 4.5Q6.75 0 13.5 4.5T27 4.5V9H0z'/%3E%3C/svg%3E") 0 0 / calc(27 * var(--u)) calc(9 * var(--u)) repeat-x, linear-gradient(#000 0 0) 0 calc(8.5 * var(--u)) / 100% 100% no-repeat;
+  /* centrada en el disco (en el logo va un poco arriba y a la izquierda) */
+  translate: calc(8 * var(--u)) calc(16 * var(--u)); scale: .94;
+  animation: intro-marea 780ms cubic-bezier(.3,.55,.25,1) 380ms both;
+}
+.intro-ostra i {
+  left: calc(10 * var(--u)); top: calc(4 * var(--u)); width: calc(142 * var(--u)); height: calc(117 * var(--u));
+  background: var(--ostra);
+  -webkit-mask: var(--logo) calc(-108 * var(--u)) calc(-96 * var(--u)) / var(--L) auto no-repeat;
+  mask: var(--logo) calc(-108 * var(--u)) calc(-96 * var(--u)) / var(--L) auto no-repeat;
+  clip-path: polygon(0.1% 76.7%,0.8% 59.6%,1.4% 47.2%,3.7% 41.9%,4.4% 40.9%,32.1% 14.9%,75.7% 1%,79.3% 1.3%,81.3% 2.2%,83.6% 3.8%,99.3% 71.4%,99.3% 76.7%,98.5% 78.6%,97.7% 79.3%,88.5% 88.5%,71.1% 96.1%,62.9% 98.9%,47.8% 100%,47% 100%,36.5% 97.3%,34.2% 96.3%,21.6% 90.6%,0.1% 80.2%);
+  animation: intro-marea-in 780ms cubic-bezier(.3,.55,.25,1) 380ms both;
+}
+/* CONCHAL: cada letra entra girando sobre el centro de su arco, de la C a la L (un poco más abiertas que en el logo) */
+.intro-letras { inset: 0; transform: scale(1.06); transform-origin: calc(188 * var(--u)) calc(173 * var(--u)); }
+.intro-letras i {
+  left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u));
+  background: var(--logo) calc(var(--x) * var(--u) * -1) calc(var(--y) * var(--u) * -1) / var(--L) auto no-repeat;
+  transform-origin: calc((177.5 - var(--x)) * var(--u)) calc((184 - var(--y)) * var(--u));
+  animation: intro-letra 660ms cubic-bezier(.2,.75,.25,1) calc(660ms + var(--k) * 62ms) both;
+}
+/* la ola azul claro que se dibuja bajo el disco */
+.intro-ola { left: calc(128 * var(--u)); top: calc(268 * var(--u)); width: calc(120 * var(--u)); height: calc(16 * var(--u)); overflow: visible; }
+.intro-ola path {
+  fill: none; stroke: var(--azul); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 2; stroke-dashoffset: 1;
+  opacity: 0; animation: intro-trazo 680ms cubic-bezier(.45,0,.2,1) 1220ms forwards;
+}
+/* SEA FOOD & DRINKS abre su espaciado: cada letra se separa del centro */
+.intro-frase { left: 0; top: calc(288 * var(--u)); width: var(--L); height: calc(24 * var(--u)); }
+.intro-frase i {
+  top: 0; height: 100%; left: calc(var(--x) * var(--u)); width: calc(var(--w) * var(--u));
+  background: var(--logo) calc(var(--x) * var(--u) * -1) calc(-229 * var(--u)) / var(--L) auto no-repeat;
+  animation: intro-espacio 800ms cubic-bezier(.2,.8,.2,1) 1400ms both;
+}
+
+@keyframes intro-disco {
+  0% { opacity: 0; transform: scale(.35); animation-timing-function: cubic-bezier(.25,.7,.35,1); }
+  18% { opacity: 1; }
+  55% { transform: scale(1.06); animation-timing-function: cubic-bezier(.45,0,.55,1); }
+  78% { transform: scale(.985); animation-timing-function: cubic-bezier(.45,0,.55,1); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes intro-marea { from { transform: translate(calc(-16 * var(--u)), calc(125 * var(--u))); } }
+@keyframes intro-marea-in { from { transform: translate(calc(16 * var(--u)), calc(-125 * var(--u))); } }
+@keyframes intro-letra { 0% { opacity: 0; transform: rotate(-17deg) scale(.92); } 45% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes intro-trazo { 0% { opacity: 0; stroke-dashoffset: 1; } 3% { opacity: 1; } 100% { opacity: 1; stroke-dashoffset: 0; } }
+@keyframes intro-espacio { from { opacity: 0; transform: translateX(calc(var(--d) * var(--u) * -.24)); } to { opacity: 1; transform: none; } }
+@keyframes intro-sale { to { opacity: 0; transform: scale(1.08); } }
+@keyframes intro-disco-sale { to { opacity: 0; transform: scale(1.1); } }
+@keyframes intro-iris { from { --r: calc(87 * var(--u)); } to { --r: 80vmax; } }
+@keyframes intro-salta { to { opacity: 0; } }
+@keyframes intro-funde { to { opacity: 0; } }
+
+/* modo ligero (poca memoria o ahorro de datos): en vez del iris (clip-path que se recalcula en cada cuadro), la
+   madera se desvanece; lo demás ya es solo transform y opacity */
+html.ligero .intro-fondo { clip-path: none; animation: intro-funde 460ms cubic-bezier(.4,0,.2,1) 2240ms forwards; }
+
+/* ---------- la portada entra cuando el iris empieza a abrirse (html.intro-espera la detiene hasta entonces) ---------- */
+/* (los retrasos llevan .hero para pesar lo mismo que la regla de arriba, que va antes; si no, el atajo `animation`
+   los pisaría y todo entraría junto) */
+html.intro :is(.hero .badge, .hero-name, .hero-desc, .hero-foot) { animation: portada-sube 640ms cubic-bezier(.16,1,.3,1) backwards; }
+html.intro .hero .badge { animation-delay: 120ms; }
+html.intro .hero .hero-name { animation-delay: 170ms; }
+html.intro .hero .hero-desc { animation-delay: 230ms; }
+html.intro .hero .hero-foot { animation-delay: 290ms; }
+html.intro .hero .ph { animation: portada-foto 1300ms cubic-bezier(.2,.7,.2,1) backwards; }
+html.intro .promo { animation: portada-sube 640ms cubic-bezier(.16,1,.3,1) 380ms backwards, sol 900ms ease-in-out 1050ms backwards; }
+html.intro .promo::after { animation-delay: 1050ms; }
+html.intro-espera :is(.hero .badge, .hero-name, .hero-desc, .hero-foot, .hero .ph, .promo) { animation-play-state: paused; }
+html.intro-espera .promo::after { animation-play-state: paused; }
+@keyframes portada-sube { from { opacity: 0; transform: translateY(18px); } }
+@keyframes portada-foto { from { transform: scale(1.12); } }
+
+/* mientras llega el logo (html.intro-carga, lo pone el <head>): todo quieto, solo se ve la madera. Si con señal muy
+   lenta el logo no llega a tiempo, no hay intro (Base.astro) */
+html.intro-carga .intro-capa * { animation-play-state: paused !important; }

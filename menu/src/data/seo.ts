@@ -45,20 +45,19 @@ export function datosEstructurados(url: string | undefined) {
       name: 'Menú',
       inLanguage: ['es', 'en'],
       ...(url ? { url } : {}),
-      hasMenuSection: menu.secciones
-        .filter((s) => s.id !== 'casa')
-        .map((s) => ({
-          '@type': 'MenuSection',
-          name: s.nombre.es,
-          hasMenuItem: menu.platillos
-            .filter((p) => p.seccion === s.id)
-            .map((p) => ({
-              '@type': 'MenuItem',
-              name: p.nombre.es,
-              description: p.descripcion.es,
-              ...(p.precio !== null ? { offers: { '@type': 'Offer', price: p.precio.toFixed(2), priceCurrency: 'MXN' } } : {}),
-            })),
-        })),
+      hasMenuSection: menu.secciones.map((s) => ({
+        '@type': 'MenuSection',
+        name: s.nombre.es,
+        hasMenuItem: menu.platillos
+          .filter((p) => p.seccion === s.id)
+          .map((p) => ({
+            '@type': 'MenuItem',
+            name: p.nombre.es,
+            description: p.descripcion.es,
+            // solo precios reales: los de ejemplo (demo.json) no se publican para Google
+            ...(p.precio !== null ? { offers: { '@type': 'Offer', price: p.precio.toFixed(2), priceCurrency: 'MXN' } } : {}),
+          })),
+      })),
     },
   };
 }

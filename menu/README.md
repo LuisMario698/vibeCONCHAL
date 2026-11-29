@@ -1,19 +1,31 @@
-# Menú digital de Conchal Sea Food & Drinks
+# Carta digital de Conchal Sea Food & Drinks
 
 Carta digital de **Conchal Sea Food & Drinks**, marisquería y bar familiar en Puerto Peñasco (Rocky Point), Sonora.
 Se abre desde el QR de la mesa o desde Google, Instagram y Facebook.
 
-La carta se lee como una carta impresa: una columna, letra grande, nombre, una línea de qué es y el precio a la
-derecha con puntos guía. Cada platillo se anota tocando **Anotar** y la cantidad aparece en palitos, como en la
-libreta del mesero. Abajo asoma **Tu comanda**; al abrirla se puede **Enseñar al mesero** (pantalla completa,
-letra enorme, siempre en español). **Pedir para recoger por WhatsApp** aparece solo cuando `negocio.json` tenga
-número; hoy no lo tiene.
+Diseño **«Fachada»**: arriba, la banda de madera café con las letras blancas y la ostra azul, como la fachada del
+local; abajo, todo blanco y la comida en grande, con fotos reales. El azul (Azul Ostra) solo marca lo que se toca,
+el amarillo sol solo la promo del día y el rojo solo los avisos (crudo, picante). Letra Fraunces para los nombres
+de los platillos y DM Sans para lo demás.
 
-También tiene buscador, secciones fijas, **Letra grande**, English/Español, tema claro u oscuro según el teléfono,
-ficha de cada platillo, notas para la cocina, promo del día y el bloque **Para tu visita**.
+Qué tiene:
+
+- **Portada** con el platillo de la casa, la **píldora de sol** con la promo de hoy (o la próxima) y botones de
+  **categoría** con mini foto; una ola azul marca la sección que se está viendo.
+- Cada platillo con foto, una línea de qué es, precio y **+ Agregar**, que se vuelve **− n +** al tocarlo. Los que
+  aún no tienen foto van juntos en un bloque claro («Más del mar»).
+- Tocar la foto o el nombre abre la **ficha del platillo**: foto grande, precio, avisos, «− n +» y
+  «Agregar · $precio». Se cierra con la ✕, deslizándola hacia abajo, con Atrás o con Escape.
+- La barra café **Mi pedido · n · $total** aparece al agregar el primer platillo. El pedido lleva notas para la
+  cocina y el botón **Enseñar al mesero** (pantalla completa, letra grande, siempre en español, con la mesa del QR).
+  **Pedir para recoger por WhatsApp** aparece solo cuando `negocio.json` tenga número; hoy no lo tiene.
+- Lupa para buscar, **ES | EN** al instante, horario de hoy (abierto o cerrado, con la hora de Hermosillo) y el
+  bloque **Te esperamos en Conchal** (horario, dirección con «Cómo llegar», teléfono que se toca para llamar, redes,
+  «Guarda la carta en tu teléfono»).
+- Mientras no haya precios reales, se ven **precios de ejemplo** con la cinta «Demo · precios de ejemplo».
 
 Es un sitio 100 % estático (Astro): todo el HTML se genera en el build, los dos idiomas van en la misma página y
-la comanda se guarda en el teléfono de cada cliente. No hay servidor ni base de datos.
+el pedido se guarda en el teléfono de cada cliente. No hay servidor ni base de datos.
 
 Es también una **app web instalable (PWA)**: después de la primera visita abre sin señal, se puede instalar en
 Android con un botón y en iPhone con Compartir → «Agregar a inicio». Ver [App instalable y sin
@@ -28,14 +40,14 @@ conexión](#app-instalable-y-sin-conexión).
 ```bash
 npm install        # instala dependencias (una sola vez)
 npm run dev        # servidor de desarrollo en http://localhost:4321
-npm run build      # genera el sitio en dist/
+npm run build      # genera el sitio en dist/ (con las versiones de cada foto)
 npm run preview    # sirve dist/ para revisarlo como quedará publicado
-npm test           # pruebas de la lógica (palitos, horario, promo, WhatsApp, total, mesa, búsqueda)
+npm test           # pruebas de la lógica (horario, promo, WhatsApp, total, mesa, búsqueda)
 npm run check      # revisión de tipos (astro check)
-npm run size       # presupuesto de peso de dist/ (primera carga ≤ 150 KB)
+npm run size       # presupuesto de peso de dist/ (primera carga ≤ 150 KB sin fotos)
 npm run e2e        # pruebas en Chromium sobre dist/: app instalable y sin señal, y la carta en teléfonos
 npm run worker     # arma un Worker con dist/ adentro (ver «Publicar en Cloudflare»)
-npm run iconos     # vuelve a dibujar los íconos de public/iconos/
+npm run iconos     # recorta el logo (src/marca/logo.png) y vuelve a dibujar los íconos de public/
 npm run fuentes    # vuelve a recortar las fuentes de src/fuentes/
 ```
 
@@ -47,12 +59,15 @@ npx playwright install chromium
 
 ## Dónde se cambia cada cosa
 
-Todo lo que el negocio puede querer cambiar vive en dos archivos JSON:
+Todo lo que el negocio puede querer cambiar vive en tres archivos JSON y una carpeta de fotos:
 
-- `src/data/menu.json`: secciones, platillos, etiquetas, promos y todos los textos en español e inglés.
+- `src/data/menu.json`: portada, secciones, platillos, fotos (texto alternativo), etiquetas, promos y todos los
+  textos en español e inglés.
+- `src/data/demo.json`: precios de ejemplo (ver [Precios](#precios)).
 - `src/data/negocio.json`: horario, teléfono, dirección, redes, WhatsApp, formas de pago y WiFi.
+- `src/fotos/`: las fotos de los platillos (ver [Fotos](#fotos)).
 
-Los dos se revisan en cada build. Si algo está mal escrito, el build se detiene y dice el archivo, el campo y
+Los JSON se revisan en cada build. Si algo está mal escrito, el build se detiene y dice el archivo, el campo y
 qué hay que corregir, por ejemplo:
 
 ```
@@ -63,28 +78,78 @@ Hay un error en src/data/menu.json:
 
 Después de cualquier cambio: `npm run build` y volver a publicar.
 
-### Precios
+### Platillos y secciones
 
-En `src/data/menu.json`, cada platillo tiene `"precio"`. Hoy todos están en `null` porque no se conocen.
+En `src/data/menu.json`:
 
 ```json
-{ "id": "gobernador", "precio": null, ... }   // sin precio: la carta muestra solo el nombre
-{ "id": "gobernador", "precio": 65, ... }     // con precio: aparece "Taco gobernador ······ $65"
+{ "id": "coctel", "seccion": "mar", "foto": "coctel.jpg", "etiquetas": [], "precio": null,
+  "nombre": { "es": "Coctel de camarón", "en": "Shrimp cocktail" },
+  "descripcion": { "es": "Camarón en su caldo rojo de coctel.", "en": "Shrimp in a red Mexican-style cocktail broth." } }
 ```
 
-- Escribe el número en pesos, sin `$` ni comillas. Se aceptan centavos (`89.5`).
-- Mientras un platillo no tenga precio, su renglón no muestra puntos guía ni importe.
-- El total de la comanda solo aparece cuando **todos** los platillos anotados tienen precio; si falta alguno,
-  se muestra cuántos platillos lleva. En el mensaje de WhatsApp pasa lo mismo.
+- `foto`: el nombre del archivo en `src/fotos/`, o `null` (entonces va en el bloque «Más del mar» y su ficha abre
+  con un bloque café y el nombre grande). `"destacado": true` pone la foto de orilla a orilla (el estrella de la
+  sección; necesita foto).
+- `etiquetas`: `crudo` y `picante` salen en rojo en la lista; `alcohol` solo en la ficha («Con alcohol», 18+);
+  `encargo` queda lista por si vuelven las charolas de sushi. Se definen en `"etiquetas"` (`"enLista": false` =
+  solo en la ficha).
+- Las descripciones dicen solo lo que es cierto del platillo: lo que no esté confirmado se pregunta al dueño.
+- `"portada"` dice qué platillo va en grande arriba y su etiqueta («El favorito de siempre»).
+- Cada sección lleva su mini foto (`foto`), cómo se cuentan sus platillos (`"unidad": "platillo"` o `"bebida"`),
+  el título del bloque sin foto (`mas`) y, si hace falta, una `nota` bajo el título.
+
+### Fotos
+
+Las fotos van en `src/fotos/` (JPG de 1080 px de ancho está bien) y cada una lleva en `menu.json` → `"fotos"` su
+texto alternativo en los dos idiomas (lo que lee el lector de pantalla) y, si hace falta, qué parte queda a la
+vista al recortarla (`"enfoque": "60% 55%"`). `"fotoVisita"` es la del bloque «Te esperamos en Conchal».
+
+En el build, `src/data/fotos.ts` (astro:assets con sharp) saca de cada foto versiones **AVIF y WebP** de 160 a
+1080 px de ancho; cada teléfono baja solo la que le toca (un botón de categoría, una de 160 px; la portada en un
+teléfono normal, unos 15 KB). Como las fotos se recortan en su recuadro (una foto panorámica en un recuadro
+cuadrado se agranda por el alto), `sizes` se corrige con `src/scripts/logica/cubrir.ts` para no estirar una versión
+chica. En la ficha, las fotos panorámicas (como la del taco) se ven más anchas, hasta 2:1, para que no se corten. Mientras llega, se ve una versión diminuta y borrosa (LQIP, unos 200 bytes) que ya
+viene en el HTML; los recuadros tienen su medida y nada brinca al cargar. Solo la foto de la portada se pide con
+prioridad; las demás, cuando se van a ver.
+
+**Las fotos actuales son del Instagram de Conchal (@conchalseafoodanddrinks) y falta el permiso del dueño para
+usarlas en la carta.** Cuando haya sesión de fotos propia, se reemplazan los archivos con el mismo nombre (o se
+cambia el nombre en `menu.json`).
+
+### Precios
+
+En `src/data/menu.json`, cada platillo tiene `"precio"`. Hoy todos están en `null`: nadie los ha confirmado.
+
+Mientras tanto, para enseñar la carta, `src/data/demo.json` trae **precios de ejemplo**:
+
+```json
+{ "activo": true, "precios": { "gobernador": 95, "coctel": 189 } }
+```
+
+Con `"activo": true`, la carta muestra esos precios y abajo la cinta «Demo · precios de ejemplo» (en el pedido y
+en la vista del mesero también dice «Precios de ejemplo»). Los precios de ejemplo nunca se publican para Google.
+
+Cuando el dueño dé los precios:
+
+1. Escríbelos en `menu.json` en pesos, sin `$` ni comillas (se aceptan centavos: `89.5`).
+2. En `demo.json` pon `"activo": false`. La cinta desaparece.
+
+- Un precio real de `menu.json` siempre gana al de ejemplo.
+- Sin precio (y sin demo), el platillo se muestra sin importe y se puede agregar igual.
+- El total del pedido solo aparece cuando **todos** los platillos agregados tienen precio; si falta alguno, se
+  muestra cuántos lleva y «Tu mesero te confirma el total». En el mensaje de WhatsApp pasa lo mismo.
 - El aviso legal (pesos mexicanos, IVA incluido, propina voluntaria, alcohol solo a mayores de 18) ya está al pie.
 
 ### Promos
 
 En `src/data/menu.json`, la lista `"promos"`. Cada promo dice qué día aplica (`"dia"`: `domingo`, `lunes`, `martes`,
 `miercoles`, `jueves`, `viernes` o `sabado`, sin acentos), a qué platillo (`"platillo"`, el `id`) y sus textos en
-los dos idiomas: título, condiciones, enlace "Ver …", resumen para los días sin promo, etiqueta en la carta,
-etiqueta en la comanda, aviso de la ficha y la etiqueta para el mesero.
+los dos idiomas: `titulo` («Margaritas 2×1»), `frase` («¿Ya tienes con quién brindar?»), `etiqueta` junto al
+platillo («2×1 hoy»), `pedido` (aviso en Mi pedido), `aviso` (en la ficha) y `mesero` (en español, para la vista
+del mesero).
 
+- La píldora de sol muestra la promo de hoy; los días sin promo, la próxima («Próxima promo · jueves»).
 - La promo se calcula con la hora de Hermosillo, no con la del teléfono.
 - Solo puede haber una promo por día.
 - Para quitar una promo, borra su bloque. Para agregar otra, copia uno y cambia día, platillo y textos.
@@ -101,12 +166,12 @@ En `src/data/negocio.json`, `"horario"`, un renglón por día con hora de abrir 
 ```
 
 `null` significa cerrado ese día. Si cierra después de medianoche, escribe la hora tal cual (`"cierra": "02:00"`).
-La franja de hoy dice si está abierto ahora y hasta qué hora, o cuándo abre, calculado en `America/Hermosillo`.
-El bloque "Para tu visita" y los datos para Google se arman solos con este horario.
+Arriba, en la banda café, dice si está abierto ahora y hasta qué hora, o cuándo abre, calculado en
+`America/Hermosillo`. El bloque «Te esperamos en Conchal» y los datos para Google se arman solos con este horario.
 
 ### Número de WhatsApp
 
-En `src/data/negocio.json`, `"whatsapp"`. Hoy está en `null`: la comanda **no** ofrece pedir por WhatsApp; solo
+En `src/data/negocio.json`, `"whatsapp"`. Hoy está en `null`: el pedido **no** ofrece pedir por WhatsApp; solo
 **Enseñar al mesero**. Cuando el negocio tenga número y alguien que conteste, escríbelo con sus 10 dígitos:
 
 ```json
@@ -127,14 +192,25 @@ También en `src/data/negocio.json`. Mientras estén en `null` no se muestran. C
 
 ### Buscador
 
-Busca sin acentos ni mayúsculas en el nombre, la descripción y las etiquetas de cada platillo, en los dos
-idiomas; los plurales encuentran el singular («tacos» → taco, «camarones» → camarón). Para que una palabra
-general encuentre toda una sección, en `menu.json` la sección lleva `"claves"`, por ejemplo:
+La lupa, al principio de la barra de categorías, abre el campo de búsqueda en su lugar. Busca sin acentos ni
+mayúsculas en el nombre, la descripción y las etiquetas de cada platillo, en los dos idiomas; los plurales
+encuentran el singular («tacos» → taco, «camarones» → camarón). Las palabras de menos de 5 letras cuentan solo desde
+el inicio de una palabra («raw» no encuentra «strawberry»); las largas también dentro de otra («chile» encuentra
+«aguachile»). Atrás (Android) cierra el buscador. Para que una palabra general encuentre toda una
+sección, en `menu.json` la sección lleva `"claves"`, por ejemplo:
 
 ```json
-{ "id": "tomar", "nombre": { "es": "Para tomar", "en": "Drinks" }, "nota": null,
-  "claves": { "es": "bebidas tomar", "en": "drinks beverages" } }
+"claves": { "es": "bebidas tomar", "en": "drinks beverages" }
 ```
+
+### Logo e íconos
+
+No hay versión vectorial del logo: `marca/logo-blanco.png` (450 px, blanco sobre transparente) es el original.
+`npm run iconos` lo recorta a `src/marca/logo.png` (el de la banda café; la ostra se pinta de azul claro en CSS con
+el mismo archivo) y dibuja los íconos de `public/iconos/` y `public/favicon.png`: la ostra del logo en Azul Ostra
+sobre el disco blanco, como el letrero de la fachada. Cuando haya logo en vector, conviene rehacerlos.
+**Pendiente: pedir el logo en SVG al dueño.** En la intro el logo se ve a 290 px y el PNG mide 364, así que en
+teléfonos a 2× y 3× sus orillas se ven un poco blandas; con el vector quedaría nítido a cualquier tamaño.
 
 ## QR por mesa
 
@@ -144,7 +220,7 @@ Cada mesa lleva un QR con su número en la dirección:
 https://TU-DOMINIO/?mesa=12
 ```
 
-El número se recuerda 3 horas en ese teléfono y aparece en **Tu comanda** y en la pantalla para el mesero. Al
+El número se recuerda 3 horas en ese teléfono y aparece en **Mi pedido** y en la pantalla para el mesero. Al
 abrir, `?mesa=` se quita de la dirección para que una recarga horas después no reviva una mesa vieja. Sin
 `?mesa=` todo funciona igual, solo no se muestra mesa (por ejemplo, quien llega desde Google o Instagram).
 
@@ -162,9 +238,16 @@ Imprime el número de mesa junto al QR para que el mesero también lo vea.
 ## App instalable y sin conexión
 
 - **Sin señal.** El build escribe `dist/sw.js` (service worker) a partir de `src/sw/plantilla.js`, con la lista
-  de todos los archivos del sitio (unos 116 KB comprimidos). En la primera visita, después de pintar la carta,
-  el teléfono guarda lo que le falte (casi todo ya lo bajó la página; solo la carta se pide dos veces). Desde
-  entonces abre aunque no haya señal, con la comanda, la ficha y la vista para el mesero funcionando.
+  de lo que el teléfono guarda en la primera visita: la carta, el JS, las fuentes, el logo, el manifiesto y los
+  íconos (unos 140 KB). Desde entonces abre aunque no haya señal, con el pedido, la ficha y la vista para el
+  mesero funcionando.
+- **Fotos.** Son decenas de variantes (AVIF y WebP en varios anchos) y cada teléfono usa unas pocas, así que **no
+  se guardan de antemano**: se guardan conforme se ven, en una copia aparte (`conchal-fotos`) que pasa de una
+  versión de la carta a la siguiente y conserva las últimas 80. Las que se vieron en la primera visita, antes de
+  que el service worker tomara el control, la página se las pasa para que también se guarden (salen de la caché
+  del navegador, sin volver a bajarlas). Sin señal, si se pide otra variante de una foto que sí se vio (por
+  ejemplo la ficha, que pide una más grande que la lista), se usa la más grande que haya guardada de esa foto; una
+  foto que nunca se vio se queda en su recuadro borroso y todo lo demás funciona.
 - **Precios al día.** La página siempre se pide primero a la red. Si no hay señal, la red tarda más de
   3 segundos o el servidor falla, se muestra la copia guardada con el aviso «Carta guardada en tu teléfono.
   Sin conexión o con señal lenta. Confirma los precios con tu mesero.». Si el teléfono tiene conexión, el aviso
@@ -176,20 +259,20 @@ Imprime el número de mesa junto al QR para que el mesero también lo vea.
   fuentes de la misma versión): con señal mala puede quedarse un rato la anterior, pero nunca a medias. No hay
   que hacer nada más que publicar. Ojo: volver a generar el sitio otro día cambia la fecha del pie y, con ella,
   la versión.
-- **Instalar.** `src/pages/manifest.webmanifest.ts` arma el manifiesto (nombre, íconos, colores) desde
-  `src/data/manifiesto.ts`. Al pie de la carta, «Guarda la carta en tu teléfono» muestra el botón **Instalar la
-  carta** en Android (Chrome, Edge, Samsung Internet) o, en iPhone y iPad, la instrucción de Compartir (en
-  iOS 26 está dentro del menú •••) → «Agregar a inicio». No aparece dentro de la app instalada ni dentro de
-  Instagram, Facebook, Threads, LinkedIn o TikTok, que no pueden instalarla. En Android tampoco aparece si ya
-  está instalada; en iPhone, Safari no puede saberlo y la sigue mostrando.
+- **Instalar.** `src/pages/manifest.webmanifest.ts` arma el manifiesto (nombre, íconos, colores café) desde
+  `src/data/manifiesto.ts`. En «Te esperamos en Conchal», «Guarda la carta en tu teléfono» muestra el botón
+  **Instalar la carta** en Android (Chrome, Edge, Samsung Internet) o, en iPhone y iPad, la instrucción de
+  Compartir (en iOS 26 está dentro del menú •••) → «Agregar a inicio». No aparece dentro de la app instalada ni
+  dentro de Instagram, Facebook, Threads, LinkedIn o TikTok, que no pueden instalarla. En Android tampoco aparece
+  si ya está instalada; en iPhone, Safari no puede saberlo y la sigue mostrando.
 - **Íconos.** `public/iconos/` (192, 512, 512 «maskable» para Android y 180 para iPhone). Se dibujan con
-  `npm run iconos` desde `scripts/iconos.ts`.
+  `npm run iconos` desde `scripts/iconos.ts` (ver [Logo e íconos](#logo-e-íconos)).
 - **Solo en el sitio publicado.** El service worker se registra solo en el build de producción y solo funciona
   con HTTPS (o en `localhost`). En `npm run dev` no hay modo sin conexión, a propósito.
 - **Límites conocidos.**
   - En iPhone, Safari borra la copia guardada si pasan 7 días de uso de Safari sin abrir la carta.
   - En iPhone, la app agregada a inicio tiene su propio almacenamiento, separado de Safari: hay que abrirla una
-    vez desde el ícono con señal (la instrucción lo dice) y no trae la comanda ni el idioma de Safari.
+    vez desde el ícono con señal (la instrucción lo dice) y no trae el pedido ni el idioma de Safari.
   - Dentro de Instagram o Facebook en iPhone no hay modo sin conexión (esas apps no permiten service workers);
     en Android puede funcionar o no.
   - La primera visita necesita señal: sin ella el teléfono muestra su propio error, porque todavía no hay nada
@@ -235,12 +318,15 @@ npm run worker                                   # arma .worker/index.js desde d
 npx wrangler deploy -c wrangler.embebido.jsonc
 ```
 
-Así se publicó la versión actual. Las dos formas usan el mismo nombre de Worker y la misma dirección.
+Así se publicó la versión anterior. Las dos formas usan el mismo nombre de Worker y la misma dirección. Con las
+fotos, el Worker pesa unos 1.9 MB (1.3 MB comprimido); el límite del plan gratis es de 3 MB comprimido y
+`npm run worker` avisa si se pasa (entonces: publicar con archivos estáticos, o bajar los anchos o la calidad de
+las fotos en `src/data/fotos.ts`).
 
 ### Encabezados
 
 `public/_headers` (se copia a `dist/`) le pide a Cloudflare que la carta, `sw.js` y el manifiesto se revisen
-siempre contra el servidor y que los archivos con huella (`/_astro/…`) se guarden un año. En otro hosting hay
+siempre contra el servidor y que los archivos con huella (`/_astro/…`: JS, fuentes, logo y fotos) se guarden un año. En otro hosting hay
 que configurar lo mismo: **`sw.js` nunca debe quedarse guardado en caché**, o los teléfonos tardarían en ver la
 carta nueva.
 
@@ -248,22 +334,71 @@ carta nueva.
 
 - **Astro 7** con salida estática y TypeScript estricto. Sin framework de UI ni Tailwind.
 - `src/pages/index.astro` arma la página; `src/layouts/Base.astro` el `<head>` (SEO, Open Graph, datos
-  estructurados schema.org `Restaurant`, fuentes) y un script mínimo que, antes de pintar, elige idioma, aplica
-  "Letra grande" y marca el día de la promo.
-- `src/components/`: `Encabezado`, `Copia` (aviso de carta guardada), `Hoy`, `Buscador`, `Secciones`,
-  `Platillo`, `Ficha`, `Comanda`, `Mesero`, `Visita`, `Instalar`, `Pie` y `T` (texto en los dos idiomas).
-  Cada uno con sus estilos. `src/pages/404.astro` es la página de "no existe".
-- `src/styles/global.css`: colores y medidas (tokens), tema oscuro y lo que pinta el script.
+  estructurados schema.org `Restaurant`, fuentes) y un script mínimo que, antes de pintar, elige idioma y marca el
+  día en Hermosillo (promo del día y horario de hoy salen impresos para cada día y el CSS muestra el de hoy).
+- `src/components/`: `Banda` (madera, horario de hoy, ES | EN y `Logo`), `Copia` (aviso de carta guardada),
+  `Portada`, `Promos`, `Categorias` (lupa, categorías y buscador), `Platillo`, `Control` (+ Agregar / − n +),
+  `Foto`, `Visita` (con `Instalar` y `Pie`), `Barra` (Mi pedido y la cinta de la demo), `Pedido`, `Ficha`, `Mesero`,
+  `Intro` (la presentación con el logo) y `T` (texto en los dos idiomas). `src/pages/404.astro` es la página de "no existe".
+- `src/styles/`: `global.css` (colores, medidas, foto con LQIP, botón Agregar, etiquetas, números que ruedan),
+  `carta.css` (la página), `capas.css` (pedido, ficha y vista del mesero, que son `<dialog>` nativos) e `intro.css`.
 - `src/scripts/app.ts`: el comportamiento en el navegador, sin dependencias.
-- `src/scripts/pwa.ts`: registra el service worker, el aviso de carta guardada y «Guarda la carta en tu
-  teléfono».
+- `src/scripts/movimiento.ts`: las animaciones (la ficha que crece desde la foto, la miniatura que vuela a «Mi
+  pedido», los números que ruedan, la ola, deslizar para cerrar). Ver [Animaciones](#animaciones).
+- `src/scripts/pwa.ts`: registra el service worker, le pasa las fotos de la primera visita, el aviso de carta
+  guardada y «Guarda la carta en tu teléfono».
 - `src/sw/plantilla.js` (el service worker) y `src/sw/integracion.ts` (lo escribe en `dist/sw.js` al final del
   build, con la lista de archivos y la versión).
 - `src/scripts/logica/`: la lógica pura, con pruebas en `tests/` (`node --test`).
-- `src/data/esquema.ts`: las reglas de los JSON (zod).
-- Fuentes autoalojadas (Atkinson Hyperlegible, Jost y Caveat), solo latín y solo los pesos usados.
-- La comanda, el idioma y "Letra grande" se guardan en el teléfono (localStorage); la mesa, 3 horas en
-  sessionStorage.
+- `src/data/esquema.ts`: las reglas de los JSON (zod); `src/data/index.ts` los carga (y decide el precio que se
+  muestra: real o de ejemplo); `src/data/fotos.ts` saca las versiones de cada foto y su LQIP.
+- Fuentes autoalojadas y recortadas (`npm run fuentes`): Fraunces (peso 600, versión «soft», tamaño óptico de 18
+  a 40) y DM Sans (pesos 400 a 800), solo latín, unos 35 KB las dos.
+- Colores (contraste WCAG AA o mejor): blanco `#FFFFFF` y hueso `#F6F1EC` de fondo; Café Madera `#5A3325` en la
+  banda y la barra; café tinta `#2B1B14` para texto; Café Piel `#7D5A4C` para descripciones; Azul Ostra `#2C4A6E`
+  solo en lo que se toca y azul claro `#BDD6F5` para detalles; Sol `#F2B33D` solo en la promo; Rojo Aguachile
+  `#B23A1E` solo en avisos. La carta es clara a propósito (`color-scheme: only light`).
+- El pedido y el idioma se guardan en el teléfono (localStorage); la mesa, 3 horas en sessionStorage.
+- Con «reducir movimiento» en el teléfono, todo cambia sin transiciones y no hay intro.
 - Pruebas: `tests/*.test.ts` (lógica, `npm test`) y, en Chromium (`npm run e2e`), `tests/e2e/pwa.e2e.ts` (app
-  instalable, sin señal, versiones nuevas) y `tests/e2e/carta.e2e.ts` (nota, buscador, botón Atrás, mesa,
-  barra de secciones, fuentes de la primera carga).
+  instalable, sin señal, fotos guardadas, versiones nuevas) y `tests/e2e/carta.e2e.ts` (agregar, ficha, nota,
+  buscador, botón Atrás, mesa, idioma, movimiento reducido, pantallas de 320 px a escritorio, la intro, la ficha
+  con la foto compartida, la miniatura que vuela, fuentes de la primera carga, consola sin errores).
+
+### Animaciones
+
+Adaptadas de la carta de Makizen a la fachada de Conchal (madera, blanco y la ostra azul; nada dorado). Solo se
+anima transform, opacity y clip-path (el trazo de la ola y el del aro usan stroke-dashoffset, dibujos chicos); nada
+mueve el diseño y ninguna animación retrasa poder leer un precio o tocar un botón.
+
+- **Intro «La fachada»** (`src/components/Intro.astro` y `src/styles/intro.css`, ~2.9 s): sobre la madera, el disco
+  blanco aparece con un rebote, la ostra azul sube como una ola, las letras de CONCHAL entran siguiendo su arco, se
+  dibuja una ola azul claro y «SEA FOOD & DRINKS» abre su espaciado; luego el disco se vuelve un iris que se abre y
+  deja ver la carta (que ya estaba cargada debajo) y entra la portada, escalonada. No baja nada: son cortes del
+  mismo PNG del logo de la banda. La decide el script del `<head>` (`Base.astro`) antes de pintar: **una vez por
+  sesión** (sessionStorage `conchal-intro`), nunca con «reducir movimiento» ni en pruebas automáticas
+  (`navigator.webdriver`). Para verla otra vez: abrir la carta con **`?intro=1`**. Se salta con un toque, una tecla
+  o la rueda, y ese toque (solo ese) no llega como clic a la carta. Como son cortes del logo, espera quieta sobre la
+  madera a que llegue; con señal tan lenta que el logo no llega en 1.2 s, no hay intro y la carta se ve de una vez.
+  Si cambia el logo, hay que volver a medir los cortes (están en `Intro.astro`, en píxeles del PNG de 364 × 270).
+- **Abrir un platillo** (`src/scripts/movimiento.ts`): la ficha crece desde la foto que se tocó (o desde el
+  platillo, si no tiene foto): la hoja se recorta a esa caja y se abre mientras la foto vuela hasta arriba (FLIP con
+  Web Animations; la foto nunca se deforma), cae el velo café, un aro azul se dibuja alrededor de la foto, el nombre
+  sube desde una ranura, el precio entra rodando y lo demás aparece escalonado. Al cerrar (✕, Escape, Atrás) la
+  foto regresa a su lugar; deslizándola, baja como hoja. Si se cierra mientras todavía abre, la apertura se rebobina
+  desde donde iba. Si la foto está medio tapada por una barra fija, la ficha sube como hoja (la foto que vuela iría
+  encima de la barra). Donde el navegador lo permite (Chrome), la hoja deja de ser modal en cuanto empieza a
+  cerrarse: la carta ya responde a los toques mientras termina de irse.
+- **Deslizar en la ficha**: sobre la foto, hacia arriba hace scroll (con inercia) y hacia abajo, con la ficha hasta
+  arriba, la cierra. En pantallas bajitas (teléfono en horizontal, o con la letra al 200 %) la foto de la ficha es
+  más bajita y «Mi pedido» hace scroll completo, con el total después de los platillos.
+- **Agregar**: una miniatura redonda de la foto vuela en arco hasta «Mi pedido» (en la capa de arriba, así se ve
+  aunque la ficha se esté cerrando); al llegar, el contador y el total ruedan como odómetro y la barra late. Al
+  quitar, ruedan hacia abajo (y las miniaturas que iban en camino se cancelan). El texto real cambia al instante
+  (es lo que lee el lector de pantalla); lo que rueda es un dibujo encima que se quita al terminar. Con una capa
+  abierta, los avisos para el lector de pantalla salen dentro de ella (lo de afuera queda inerte).
+- **Detalles**: la ola azul bajo la categoría activa se desliza, las fotos entran con un fundido desde su LQIP, la
+  píldora de sol late una vez con un destello y el «n» de «− n +» rueda.
+- Con **«reducir movimiento»**, todo es instantáneo y no hay intro. En **modo ligero** (Chrome dice que el teléfono
+  tiene 4 GB de memoria o menos, o está activo el ahorro de datos; el `<head>` pone `html.ligero`): la ficha sube
+  como hoja, sin aro, y la intro termina con un fundido en vez del iris.

@@ -10,20 +10,10 @@
 import T from './T.astro';
 ---
 <section class="instalar" id="instalar" aria-labelledby="instalarT" hidden>
-  <h3 id="instalarT"><T k="installT" /></h3>
+  <h3 class="serif" id="instalarT"><T k="installT" /></h3>
   <p class="d"><T k="installD" /></p>
-  <button class="btn btn-secondary" type="button" id="instalarBtn" hidden><T k="installBtn" /></button>
+  <button class="btn" type="button" id="instalarBtn" hidden><T k="installBtn" /></button>
   <p class="ios" id="instalarIos" hidden><T k="installIos" /></p>
   <p class="hecho" id="instalarHecho" tabindex="-1" hidden></p>
   <template id="instalarHechoT"><T k="installed" /></template>
 </section>
-
-<style>
-  .instalar { margin-top: 1.25rem; padding: .9rem 1rem 1rem; border: 1.5px solid var(--edge); border-radius: 12px; background: var(--bg); display: flex; flex-direction: column; gap: .5rem; }
-  h3 { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; line-height: 1.2; }
-  .d { color: var(--muted); }
-  .btn { margin-top: .25rem; }
-  .ios { font-weight: 700; }
-  .hecho { font-weight: 700; color: var(--ok-text); }
-  .hecho:focus { outline: none; }
-</style>

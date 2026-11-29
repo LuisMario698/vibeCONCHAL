@@ -1,0 +1,22 @@
+{
+  "activo": true,
+  "precios": {
+    "gobernador": 95,
+    "coctel": 189,
+    "atun": 120,
+    "aguachile": 240,
+    "ceviche": 165,
+    "manitas": 240,
+    "burrito": 165,
+    "rollo": 189,
+    "sushi-aguachile": 240,
+    "pizza": 240,
+    "hamburguesa": 189,
+    "alitas": 165,
+    "cocteles": 165,
+    "margarita": 120,
+    "michelada": 95,
+    "caguama": 120,
+    "limonada": 60
+  }
+}

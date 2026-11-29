@@ -1,0 +1,39 @@
+---
+/**
+ * «¿Qué se te antoja?» y la barra fija de categorías: la lupa y un botón por sección, con su mini foto.
+ * La ola azul marca la sección que se está viendo y se desliza a la siguiente. La lupa abre el buscador en el
+ * lugar de las categorías (el script).
+ */
+import T from './T.astro';
+import Foto from './Foto.astro';
+import { menu, textos } from '../data/index.ts';
+---
+<h2 class="crave serif"><T k="crave" /></h2>
+<div class="catnav" id="catnav">
+  <div class="cats-row" id="catsRow">
+    <button type="button" class="lupa" id="buscarBtn" aria-expanded="false" aria-controls="buscador">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.4 15.4 20 20" /></svg>
+      <span class="sr"><T k="searchOpen" /></span>
+    </button>
+    <nav class="cats" id="cats" aria-labelledby="catsLabel">
+      <span class="sr" id="catsLabel"><T k="navLabel" /></span>
+      {menu.secciones.map((s) => (
+        <a class:list={['chip', !s.foto && 'sin-foto']} href={`#sec-${s.id}`} data-sec={s.id}>
+          {s.foto && <Foto archivo={s.foto} sizes="36px" decorativa />}
+          <span><T b={s.nombre} /></span>
+        </a>
+      ))}
+      <span class="wave" id="wave" aria-hidden="true"></span>
+    </nav>
+  </div>
+  <div class="buscador" id="buscador" role="search" hidden>
+    <div class="buscador-campo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.4 15.4 20 20" /></svg>
+      <label for="q" class="sr"><T k="searchLabel" /></label>
+      <input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder={textos.es.searchPh}
+        data-ph-es={textos.es.searchPh} data-ph-en={textos.en.searchPh} />
+    </div>
+    <button type="button" class="txtbtn" id="qClose"><T k="searchClose" /></button>
+  </div>
+  <p class="q-status" id="qStatus" aria-live="polite"></p>
+</div>

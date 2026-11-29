@@ -10,10 +10,13 @@
  * sirve lo mismo y solo necesita el token normal para subirse.
  *
  * Sirve dist/ igual que Cloudflare con archivos estáticos: "/" → index.html, /index.html → "/", los encabezados
- * de public/_headers, 304 con ETag y la página 404.html para lo que no existe. dist/ pesa unos 220 KB: muy
- * por debajo del límite de 3 MB del plan gratis.
+ * de public/_headers, 304 con ETag y la página 404.html para lo que no existe. dist/ pesa unos 1.7 MB con todas las
+ * variantes de las fotos; el Worker comprimido queda por debajo del límite de 3 MB del plan gratis (el script lo
+ * revisa y avisa si se pasa: entonces hay que publicar con archivos estáticos o bajar los anchos de las fotos en
+ * src/data/fotos.ts).
  */
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +27,7 @@ const salida = path.join(raiz, '.worker');
 
 const TIPOS: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.avif': 'image/avif', '.jpg': 'image/jpeg', '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json; charset=utf-8', '.json': 'application/json; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
 };
 
@@ -105,4 +108,9 @@ export default {
 await mkdir(salida, { recursive: true });
 await writeFile(path.join(salida, 'index.js'), codigo);
 const kb = (Buffer.byteLength(codigo) / 1024).toFixed(0);
-console.log(`.worker/index.js: ${Object.keys(archivos).length} archivos, ${kb} KB`);
+const comprimido = gzipSync(codigo).length;
+console.log(`.worker/index.js: ${Object.keys(archivos).length} archivos, ${kb} KB (${(comprimido / 1024).toFixed(0)} KB comprimido)`);
+if (comprimido > 3 * 1024 * 1024) {
+  console.error('Se pasa del límite de 3 MB (comprimido) de un Worker del plan gratis.');
+  process.exit(1);
+}

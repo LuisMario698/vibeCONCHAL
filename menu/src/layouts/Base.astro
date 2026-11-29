@@ -1,55 +1,49 @@
 ---
 import '../styles/global.css';
-import atkinson400 from '../fuentes/atkinson-400.woff2?url';
-import atkinson400i from '../fuentes/atkinson-400-italic.woff2?url';
-import atkinson700 from '../fuentes/atkinson-700.woff2?url';
-import jost from '../fuentes/jost-600-700.woff2?url';
-import caveat600 from '../fuentes/caveat-600.woff2?url';
-import caveat700 from '../fuentes/caveat-700.woff2?url';
-import { CARACTERES_MANO, unicodeRange } from '../fuentes/conjunto.ts';
-import { negocio, textos } from '../data/index.ts';
+import '../styles/carta.css';
+import '../styles/capas.css';
+import '../styles/intro.css';
+import logo from '../marca/logo.png?url';
+import fraunces from '../fuentes/fraunces-600.woff2?url';
+import dmSans from '../fuentes/dm-sans-400-800.woff2?url';
+import { unicodeRange } from '../fuentes/conjunto.ts';
+import { negocio, textos, hayDemo } from '../data/index.ts';
 import { datosEstructurados } from '../data/seo.ts';
 
 const url = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
 
-// Fuentes recortadas por scripts/fuentes.ts: solo los caracteres de la carta y solo los pesos que se usan.
-// `inicial`: la usa lo que se ve al abrir la carta; se precarga y cuenta en el presupuesto de la primera carga
-// (npm run size). Las demás (cursiva de la ficha, Caveat gruesa de la comanda) se bajan cuando se necesitan.
-const TEXTO = unicodeRange();
-const MANO = unicodeRange(CARACTERES_MANO);
-const caras: { familia: string; peso: string; estilo: string; src: string; rango: string; inicial: boolean }[] = [
-  { familia: 'Atkinson Hyperlegible', peso: '400', estilo: 'normal', src: atkinson400, rango: TEXTO, inicial: true },
-  { familia: 'Atkinson Hyperlegible', peso: '700', estilo: 'normal', src: atkinson700, rango: TEXTO, inicial: true },
-  { familia: 'Atkinson Hyperlegible', peso: '400', estilo: 'italic', src: atkinson400i, rango: TEXTO, inicial: false },
-  { familia: 'Jost', peso: '600 700', estilo: 'normal', src: jost, rango: TEXTO, inicial: true },
-  { familia: 'Caveat', peso: '600', estilo: 'normal', src: caveat600, rango: MANO, inicial: true },
-  { familia: 'Caveat', peso: '700', estilo: 'normal', src: caveat700, rango: MANO, inicial: false },
+// Fuentes recortadas por scripts/fuentes.ts: solo los caracteres de la carta y solo los pesos y ejes que se usan.
+// Las dos se ven al abrir la carta: se precargan y cuentan en el presupuesto de la primera carga (npm run size).
+const RANGO = unicodeRange();
+const caras = [
+  { familia: 'Fraunces', peso: '600', src: fraunces },
+  { familia: 'DM Sans', peso: '400 800', src: dmSans },
 ];
 const fuentes = caras
-  .map((c) => `@font-face{font-family:"${c.familia}";font-style:${c.estilo};font-weight:${c.peso};font-display:swap;src:url(${c.src}) format("woff2");unicode-range:${c.rango}}`)
+  .map((c) => `@font-face{font-family:"${c.familia}";font-style:normal;font-weight:${c.peso};font-display:swap;src:url(${c.src}) format("woff2");unicode-range:${RANGO}}`)
   .join('');
-const precargas = caras.filter((c) => c.inicial).map((c) => c.src);
 const jsonLd = JSON.stringify(datosEstructurados(url)).replace(/</g, '\\u003c');
 const zona = negocio.zonaHoraria;
 ---
 <!doctype html>
-<html lang="es">
+<html lang="es" data-demo={hayDemo ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#F6DCD5" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1E2740" media="(prefers-color-scheme: dark)" />
+    <!-- La carta es clara a propósito (la fachada: madera café, blanco y la ostra azul). «only light» evita que
+         Chrome o Samsung Internet la oscurezcan a la fuerza. -->
+    <meta name="color-scheme" content="only light" />
+    <meta name="theme-color" content="#5A3325" />
     <title>{textos.es.metaTitle}</title>
     <meta name="description" content={textos.es.metaDesc} />
     {url && <link rel="canonical" href={url} />}
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/iconos/apple-touch-icon.png" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content={negocio.nombreCorto} />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    {precargas.map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+    {caras.map((c) => <link rel="preload" href={c.src} as="font" type="font/woff2" crossorigin />)}
     <meta property="og:type" content="restaurant" />
     <meta property="og:site_name" content={negocio.nombre} />
     <meta property="og:title" content={textos.es.metaTitle} />
@@ -59,11 +53,15 @@ const zona = negocio.zonaHoraria;
     {url && <meta property="og:url" content={url} />}
     <meta name="twitter:card" content="summary" />
     <Fragment set:html={`<style>${fuentes}</style>`} />
+    <slot name="head" />
     <script type="application/ld+json" set:html={jsonLd} />
-    <!-- Antes de pintar: idioma (guardado o del teléfono), "Letra grande" y día de la promo en Hermosillo.
+    <!-- Antes de pintar: idioma (guardado o del teléfono), día en Hermosillo (promo y horario de hoy), la marca
+         .js (las fotos entran con un fundido solo si hay JavaScript para quitarlo), el modo ligero y si toca la
+         intro «La fachada» (src/components/Intro.astro).
          El cálculo del día es el mismo de src/scripts/logica/promo.ts. -->
-    <script is:inline define:vars={{ zona }}>
+    <script is:inline define:vars={{ zona, logo }}>
       var d = document.documentElement, p = null, l = '';
+      d.classList.add('js');
       try { p = JSON.parse(localStorage.getItem('conchal-prefs-v1') || 'null'); } catch (e) {}
       if (p && (p.lang === 'es' || p.lang === 'en')) l = p.lang;
       if (!l) {
@@ -71,7 +69,6 @@ const zona = negocio.zonaHoraria;
         for (var i = 0; i < ls.length; i++) { var c = String(ls[i]).slice(0, 2).toLowerCase(); if (c === 'es' || c === 'en') { l = c; break; } }
       }
       d.lang = l || 'es';
-      if (p && p.large) d.setAttribute('data-large', '');
       var f = '';
       try { f = (new URLSearchParams(location.search).get('dia') || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); } catch (e) {}
       var n = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'].indexOf(f);
@@ -81,6 +78,74 @@ const zona = negocio.zonaHoraria;
         if (n < 0) n = new Date().getDay();
       }
       d.setAttribute('data-dia', String(n));
+
+      // Modo ligero: poca memoria o ahorro de datos. Sin efectos caros (src/scripts/movimiento.ts).
+      try {
+        var cn = navigator.connection, dm = navigator.deviceMemory;
+        if ((dm && dm <= 4) || (cn && cn.saveData)) d.classList.add('ligero');
+      } catch (e) {}
+
+      // Intro «La fachada»: una vez por sesión; nunca con «reducir movimiento» ni en pruebas automáticas (salvo
+      // ?intro=1). Se salta con un toque, una tecla o la rueda, y ese toque (solo ese) no llega como clic a la carta.
+      // html.intro-espera detiene la entrada de la portada hasta que el iris empieza a abrirse. Como la intro son
+      // cortes del logo, espera quieta (html.intro-carga) a que llegue; si con señal muy lenta no llega en 1.2 s,
+      // no hay intro y la carta se ve de inmediato.
+      var ver = false;
+      try {
+        var forzar = /[?&]intro=1(&|$)/.test(location.search);
+        ver = (forzar || !navigator.webdriver) && !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+          (forzar || !sessionStorage.getItem('conchal-intro'));
+        if (ver) sessionStorage.setItem('conchal-intro', '1');
+      } catch (e) { ver = false; }
+      if (ver) {
+        d.classList.add('intro', 'intro-espera');
+        var hecho = false, tragarUno = false, evs = ['pointerdown', 'keydown', 'wheel'];
+        var arranca = function () { d.classList.remove('intro-espera'); };
+        var tragar = function (e) { if (tragarUno) { tragarUno = false; e.preventDefault(); e.stopPropagation(); } };
+        var quitar = function () {
+          if (hecho) return;
+          hecho = true;
+          arranca();
+          var c = document.getElementById('intro');
+          if (c) c.remove();
+          evs.forEach(function (t) { removeEventListener(t, saltar, true); });
+          setTimeout(function () { removeEventListener('click', tragar, true); }, 800);
+        };
+        var saltar = function (e) {
+          var c = document.getElementById('intro');
+          if (!c || c.classList.contains('saltar')) return;
+          if (e.type === 'pointerdown') { tragarUno = true; setTimeout(function () { tragarUno = false; }, 1000); }
+          arranca();
+          c.classList.add('saltar');
+          setTimeout(quitar, 300);
+        };
+        evs.forEach(function (t) { addEventListener(t, saltar, { capture: true, passive: true }); });
+        addEventListener('click', tragar, true);
+        var fin = /^intro-(iris|funde|salta)$/;
+        document.addEventListener('animationstart', function (e) { if (fin.test(e.animationName)) arranca(); });
+        document.addEventListener('animationend', function (e) { if (fin.test(e.animationName)) quitar(); });
+        d.classList.add('intro-carga');
+        var empezo = false, im = new Image();
+        var empieza = function () {
+          if (empezo || hecho) return;
+          empezo = true;
+          d.classList.remove('intro-carga');
+          setTimeout(arranca, 2400);
+          setTimeout(quitar, 4500); // por si algo falla: la carta nunca se queda tapada
+        };
+        var cancela = function () {
+          if (empezo) return;
+          empezo = true;
+          d.classList.remove('intro', 'intro-carga');
+          quitar();
+        };
+        im.fetchPriority = 'high';
+        im.src = logo;
+        (im.decode ? im.decode() : Promise.reject()).then(empieza, function () {
+          if (im.complete && im.naturalWidth) empieza(); else im.onload = empieza;
+        });
+        setTimeout(cancela, 1200);
+      }
     </script>
   </head>
   <body>

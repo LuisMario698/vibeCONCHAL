@@ -1,45 +1,49 @@
 /**
- * Comportamiento de la carta: anotar, palitos, "Tu comanda", ficha, vista para el mesero,
- * WhatsApp (solo si negocio.json tiene número), buscador, secciones, idioma y "Letra grande".
- * Lo de app instalable (service worker, "Instalar la carta", aviso de copia guardada) está en pwa.ts.
- * La carta ya viene impresa en el HTML; aquí solo se pinta lo que depende del cliente
- * (su comanda, la hora en Hermosillo, la mesa del QR).
+ * Comportamiento de la carta: agregar platillos (− n +), la barra y la hoja «Mi pedido», la ficha de cada
+ * platillo, la vista para el mesero, notas para la cocina, WhatsApp (solo si negocio.json tiene número),
+ * buscador, categorías con la ola, idioma y horario de hoy.
+ * Lo de app instalable (service worker, «Instalar la carta», aviso de copia guardada) está en pwa.ts; las
+ * animaciones (ficha que crece desde la foto, miniatura que vuela, números que ruedan), en movimiento.ts.
+ * La carta ya viene impresa en el HTML en los dos idiomas; aquí solo se pinta lo que depende del cliente
+ * (su pedido, la hora en Hermosillo, la mesa del QR) y las capas.
  */
 import type { DatosCliente } from '../data/index.ts';
 import type { ClaveTexto } from '../data/esquema.ts';
-import { palitosSvg } from './logica/palitos.ts';
-import { horaEnZona, estadoHorario, textoEstado, type Idioma } from './logica/tiempo.ts';
+import type { FotoLista } from '../data/fotos.ts';
+import { sizesCubrir } from './logica/cubrir.ts';
+import { horaEnZona, estadoHorario, textoEstadoCorto, type Idioma } from './logica/tiempo.ts';
 import { diaDePromo, promoDelDia } from './logica/promo.ts';
 import { totalComanda, contarPlatillos, formatoPrecio, sanearComanda, MAX_CANTIDAD, MAX_NOTA, type Comanda } from './logica/comanda.ts';
 import { mensajeWhatsApp, urlWhatsApp } from './logica/whatsapp.ts';
 import { resolverMesa, CLAVE_MESA } from './logica/mesa.ts';
 import { coincide } from './logica/busqueda.ts';
-import { dibujoSvg } from './dibujos.ts';
+import { abrirCapa, cerrarCapa, deslizarParaCerrar, moverOla, contador, cifra, numero, alAgregar, latir, reducido } from './movimiento.ts';
 
-type Platillo = DatosCliente['platillos'][number];
-type Promo = DatosCliente['promos'][number];
+type Datos = DatosCliente & { fotos: Record<string, FotoLista> };
+type Platillo = Datos['platillos'][number];
+type Promo = Datos['promos'][number];
 
 /* ================= datos ================= */
-const D = JSON.parse(document.getElementById('datos')?.textContent ?? '{}') as DatosCliente;
+const D = JSON.parse(document.getElementById('datos')?.textContent ?? '{}') as Datos;
 const PLAT = new Map<string, Platillo>(D.platillos.map((p) => [p.id, p]));
 const KEY = 'conchal-comanda-v1';
 const PREFS = 'conchal-prefs-v1'; // también lo lee el script del <head> en Base.astro
 const root = document.documentElement;
 const params = new URLSearchParams(location.search);
 const diaForzado = params.get('dia');
-const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 const S = {
   lang: (root.lang === 'en' ? 'en' : 'es') as Idioma,
-  large: root.hasAttribute('data-large'),
   c: { items: {}, order: [] } as Comanda,
   q: '',
+  buscando: false,
   editing: null as string | null,
   /** la nota como estaba antes de editarla: Escape la regresa (lo escrito se guarda mientras se escribe) */
   notaAntes: '',
   confirmClear: false,
   dia: diaDePromo(new Date(), D.zona, diaForzado),
   mesa: null as string | null,
+  ficha: { id: null as string | null, n: 1 },
 };
 let promo: Promo | null = promoDelDia(D.promos, S.dia);
 
@@ -64,12 +68,6 @@ const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"
 function esc(s: string): string {
   return String(s).replace(/[&<>"']/g, (c) => ESC[c] ?? c);
 }
-/** Texto en los dos idiomas para partes del HTML que no se vuelven a pintar al cambiar de idioma. */
-function bi(k: ClaveTexto): string {
-  const es = D.textos.es[k];
-  const en = D.textos.en[k];
-  return es === en ? esc(es) : `<span data-l="es" lang="es">${esc(es)}</span><span data-l="en" lang="en">${esc(en)}</span>`;
-}
 function plat(id: string): Platillo {
   const p = PLAT.get(id);
   if (!p) throw new Error(`Platillo desconocido: ${id}`);
@@ -78,8 +76,11 @@ function plat(id: string): Platillo {
 function nombre(id: string, lang: Idioma = S.lang): string {
   return plat(id).nombre[lang];
 }
+function cantidad(id: string): number {
+  return S.c.items[id]?.q ?? 0;
+}
 function lineas() {
-  return S.c.order.map((id) => ({ id, cantidad: S.c.items[id]?.q ?? 0, precio: plat(id).precio, nota: S.c.items[id]?.note ?? '' }));
+  return S.c.order.map((id) => ({ id, cantidad: cantidad(id), precio: plat(id).precio, nota: S.c.items[id]?.note ?? '' }));
 }
 function count(): number {
   return contarPlatillos(lineas());
@@ -87,13 +88,22 @@ function count(): number {
 function total(): number | null {
   return totalComanda(lineas());
 }
-function platos(n: number, lang: Idioma = S.lang): string {
-  return `${n} ${n === 1 ? t('plato1', undefined, lang) : t('platoN', undefined, lang)}`;
+function articulos(n: number, lang: Idioma = S.lang): string {
+  return `${n} ${t(n === 1 ? 'item1' : 'itemN', undefined, lang)}`;
 }
+/**
+ * Lo dice el lector de pantalla. Con una capa abierta (diálogo modal), lo de afuera queda fuera del árbol de
+ * accesibilidad y no se oiría: se anuncia en la región de la capa de arriba.
+ */
 function announce(msg: string): void {
-  const l = $('#live');
+  const top = stack[stack.length - 1];
+  const l = (top ? $opt('[data-live]', dialogo(top.id)) : null) ?? $('#live');
   l.textContent = '';
   setTimeout(() => { l.textContent = msg; }, 30);
+}
+/** El precio como lo debe leer el lector de pantalla: en inglés, «$95» se leería «95 dollars». */
+function precioLeido(pesos: number): string {
+  return S.lang === 'en' ? `${formatoPrecio(pesos).replace('$', '')} pesos` : formatoPrecio(pesos);
 }
 function esPromo(id: string): boolean {
   return promo?.platillo === id;
@@ -111,7 +121,7 @@ function save(): void {
   try { localStorage.setItem(KEY, JSON.stringify(S.c)); } catch { /* sin almacenamiento */ }
 }
 function savePrefs(): void {
-  try { localStorage.setItem(PREFS, JSON.stringify({ lang: S.lang, large: S.large })); } catch { /* sin almacenamiento */ }
+  try { localStorage.setItem(PREFS, JSON.stringify({ lang: S.lang })); } catch { /* sin almacenamiento */ }
 }
 function leerMesa(param: string | null): void {
   let guardado: string | null = null;
@@ -125,140 +135,133 @@ function leerMesa(param: string | null): void {
   if (r.mesa || r.borrar || guardado !== null) S.mesa = r.mesa;
 }
 
-/* ================= idioma (textos que no son spans dobles) ================= */
+/* ================= fotos ================= */
+/** Las fotos entran con un fundido cuando terminan de bajar; si una falla (sin señal), se queda el LQIP. */
+function wireImages(r: ParentNode = document): void {
+  $$<HTMLImageElement>('.ph img', r).forEach((img) => {
+    if (img.dataset['w']) return;
+    img.dataset['w'] = '1';
+    const ok = () => img.classList.add('ok');
+    if (img.complete && img.naturalWidth) ok();
+    else {
+      img.addEventListener('load', ok, { once: true });
+      img.addEventListener('error', () => img.classList.add('ko'), { once: true });
+    }
+  });
+}
+/** La foto de la ficha va a 4:3, salvo las panorámicas (el taco), que se ven más completas: hasta 2:1. */
+function fichaProporcion(f: FotoLista): number {
+  return Math.min(2, Math.max(4 / 3, f.w / f.h));
+}
+function fotoHtml(f: FotoLista, sizes: string, proporcion?: number): string {
+  const css = [f.enfoque ? `--enfoque:${esc(f.enfoque)}` : '', proporcion ? `--ficha-ar:${proporcion.toFixed(3)}` : ''].filter(Boolean).join(';');
+  const style = css ? ` style="${css}"` : '';
+  return `<div class="ph ${esc(f.lq)}"${style}><picture>` +
+    `<source type="image/avif" srcset="${esc(f.avif)}" sizes="${sizes}">` +
+    `<source type="image/webp" srcset="${esc(f.webp)}" sizes="${sizes}">` +
+    `<img src="${esc(f.src)}" width="${f.w}" height="${f.h}" alt="${esc(f.alt[S.lang])}" decoding="async" draggable="false">` +
+    '</picture></div>';
+}
+
+/* ================= idioma y horario ================= */
 function renderAttrs(): void {
   root.lang = S.lang;
   document.title = t('metaTitle');
-  $$('[data-i18n-attr]').forEach((el) => {
-    const attr = el.getAttribute('data-i18n-attr');
-    const v = el.getAttribute(`data-${S.lang}`);
-    if (attr && v !== null) el.setAttribute(attr, v);
+  $$<HTMLImageElement>('img[data-alt-en]').forEach((img) => {
+    img.alt = img.getAttribute(`data-alt-${S.lang}`) ?? img.alt;
   });
-  $('#largeBtn').setAttribute('aria-pressed', S.large ? 'true' : 'false');
-  $$('.copy-status').forEach((el) => { el.textContent = ''; });
+  const q = $<HTMLInputElement>('#q');
+  q.placeholder = q.getAttribute(`data-ph-${S.lang}`) ?? q.placeholder;
+  $$('.lang [data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset['lang'] === S.lang ? 'true' : 'false'));
+  $$('.copiar-ok').forEach((el) => { el.textContent = ''; });
 }
-
-/* ================= franja de hoy ================= */
-function renderToday(): void {
-  const txt = textoEstado(estadoHorario(D.horario, horaEnZona(new Date(), D.zona)), S.lang);
-  const row = $('#hoyHorario');
-  row.hidden = txt === null;
-  if (txt !== null) $('#hoyEstado').textContent = txt;
+function renderStatus(): void {
+  const estado = estadoHorario(D.horario, horaEnZona(new Date(), D.zona));
+  const txt = textoEstadoCorto(estado, S.lang);
+  if (txt === null) return;
+  $('#statusTxt').textContent = txt;
+  $('#status').classList.toggle('abierto', estado.abierto);
 }
 
 /* ================= promo del día ================= */
 function applyPromo(): void {
   root.setAttribute('data-dia', String(S.dia));
-  $$('.dish').forEach((row) => {
-    if (!row.dataset['searchBase']) row.dataset['searchBase'] = row.dataset['search'] ?? '';
+  $$('.list .dish').forEach((row) => {
+    if (row.dataset['searchBase'] === undefined) row.dataset['searchBase'] = row.dataset['search'] ?? '';
     const id = row.dataset['id'] ?? '';
-    const extra = promo && promo.platillo === id ? ` ${promo.etiqueta.es} ${promo.etiqueta.en} 2x1` : '';
+    const extra = promo && promo.platillo === id ? ` ${promo.etiqueta.es} ${promo.etiqueta.en} 2x1 promo` : '';
     row.dataset['search'] = (row.dataset['searchBase'] ?? '') + extra;
   });
 }
 
-/* ================= carta ================= */
-function updateDish(id: string, animate: boolean): void {
-  const q = S.c.items[id]?.q ?? 0;
-  $$(`.dish[data-id="${id}"]`).forEach((row) => {
-    const qty = $('.qty', row);
-    const minus = $<HTMLButtonElement>('.minus', row);
-    qty.innerHTML = q
-      ? palitosSvg(q, animate && !reduced) + `<span class="sr">${esc(t('inOrder', { n: q }))}</span>`
-      : `<span class="cue" aria-hidden="true">${bi('cue')}</span>`;
-    if (!q && document.activeElement === minus) $('.dish-add', row).focus();
-    minus.hidden = !q;
-    minus.setAttribute('aria-label', t('minus') + nombre(id));
+/* ================= botones Agregar y barra ================= */
+function updateCtl(id: string, rodar = false): void {
+  const q = cantidad(id);
+  $$(`.ctl[data-id="${id}"]`).forEach((c) => {
+    c.classList.toggle('on', q > 0);
+    const n = $opt('.ctl-n', c);
+    if (!n) return;
+    // el número de «− n +» rueda al tocar + o − (los de la lista; el pedido se vuelve a pintar entero)
+    if (rodar && c.closest('main')) numero(n, String(q));
+    else if (n.textContent !== String(q)) n.textContent = String(q);
   });
 }
-function updateAllDishes(): void {
-  PLAT.forEach((_p, id) => updateDish(id, false));
+function updateAllCtl(): void {
+  PLAT.forEach((_p, id) => updateCtl(id));
+}
+let barAntes = 0;
+/** La barra «Mi pedido». `origen`: la foto del platillo recién agregado, de donde vuela la miniatura. */
+function renderBar(origen: Element | null = null): void {
+  const n = count();
+  const tot = total();
+  const bar = $<HTMLButtonElement>('#bar');
+  const aparece = barAntes === 0 && n > 0;
+  bar.classList.toggle('off', n === 0);
+  // el número y el total cambian cuando la miniatura llega a la barra (el texto real, ya)
+  const llegada = n > barAntes ? alAgregar(origen, $('#barN'), bar) : null;
+  contador($('#barN'), n, barAntes, llegada);
+  barAntes = n;
+  cifra($('#barT'), tot === null ? '' : formatoPrecio(tot), llegada, aparece);
+  $('#barSr').textContent = t('barAria', { n: articulos(n) + (tot === null ? '' : `, ${precioLeido(tot)}`) });
+  if (n === 0 && document.activeElement === bar) $('#carta').focus({ preventScroll: true });
 }
 
-/* ================= búsqueda ================= */
-function applySearch(): void {
-  const raw = S.q.trim();
-  const casa = $opt('#sec-casa');
-  $('#qClear').hidden = !S.q;
-  if (!raw) {
-    $$('.dish').forEach((r) => { r.hidden = false; });
-    $$('.sec').forEach((s) => { s.hidden = false; });
-    $('#noRes').hidden = true;
-    $('#qStatus').textContent = '';
-    $$('.tab').forEach((b) => b.removeAttribute('aria-disabled'));
-    spy(true);
-    return;
-  }
-  let n = 0;
-  if (casa) casa.hidden = true;
-  $$('.sec').forEach((s) => {
-    if (s === casa) return;
-    let any = false;
-    $$('.dish', s).forEach((r) => {
-      const ok = coincide(r.dataset['search'] ?? '', raw);
-      r.hidden = !ok;
-      if (ok) { any = true; n++; }
-    });
-    s.hidden = !any;
-  });
-  $$('.tab').forEach((b) => {
-    const sec = $opt(`#sec-${b.dataset['tab'] ?? ''}`);
-    if (!sec || sec.hidden) b.setAttribute('aria-disabled', 'true');
-    else b.removeAttribute('aria-disabled');
-  });
-  $('#noRes').hidden = n > 0;
-  // el aviso va pegado al buscador: con el teclado abierto es lo único que se ve de la carta
-  $('#qStatus').textContent = n ? t('results', { n: platos(n), q: raw }) : t('noResT', { q: raw });
-  spy(true);
-}
-/** Al empezar a buscar, sube la carta para que los resultados queden justo debajo del buscador. */
-function subirAlBuscador(): void {
-  const caja = $('.search');
-  const y = caja.getBoundingClientRect().top + window.scrollY;
-  if (window.scrollY < y - 4) window.scrollTo({ top: y, behavior: 'auto' });
-}
-
-/* ================= comanda ================= */
-function add(id: string): void {
-  let it = S.c.items[id];
-  if (!it) { it = S.c.items[id] = { q: 0, note: '' }; S.c.order.push(id); }
-  if (it.q >= MAX_CANTIDAD) return;
-  it.q++;
-  save(); updateDish(id, true); renderPeek();
-  if (isOpen('sheet')) renderSheet();
-  if (isOpen('ficha') && fichaId === id) renderFicha(true);
-  announce(t('added', { d: nombre(id), n: it.q }));
-}
-function removeOne(id: string): void {
-  const it = S.c.items[id];
-  if (!it) return;
-  it.q--;
-  if (it.q <= 0) {
+/**
+ * Suma (o resta) a un platillo. `origen`: la foto desde donde vuela la miniatura a «Mi pedido» al agregar.
+ * Devuelve lo que se anuncia al lector de pantalla (`anunciar` false: lo anuncia quien llama, más tarde).
+ */
+function sumar(id: string, delta: number, origen: Element | null = null, anunciar = true): string {
+  const antes = cantidad(id);
+  const q = Math.max(0, Math.min(MAX_CANTIDAD, antes + delta));
+  if (q === antes) return '';
+  if (q > 0) {
+    const it = S.c.items[id];
+    if (it) it.q = q;
+    else { S.c.items[id] = { q, note: '' }; S.c.order.push(id); }
+  } else {
     delete S.c.items[id];
     S.c.order = S.c.order.filter((x) => x !== id);
     if (S.editing === id) S.editing = null;
-    announce(t('removedAll', { d: nombre(id) }));
-  } else {
-    announce(t('removed', { d: nombre(id), n: it.q }));
   }
-  save(); updateDish(id, false); renderPeek();
-  if (isOpen('sheet')) renderSheet();
-  if (isOpen('ficha') && fichaId === id) renderFicha(false);
-}
-
-function renderPeek(): void {
-  const n = count();
+  save();
+  updateCtl(id, true);
+  renderBar(q > antes ? origen : null);
   const tot = total();
-  $('#peekTitle').textContent = n ? t('peekTitle') : t('peekEmpty');
-  const sub = $('#peekSub');
-  sub.textContent = n ? platos(n) : t('peekEmptySub');
-  sub.className = 'peek-sub' + (n ? '' : ' hand');
-  $('#peekR').hidden = !n;
-  const pt = $('#peekTotal');
-  pt.hidden = tot === null;
-  pt.textContent = tot === null ? '' : `${t('total')} ${formatoPrecio(tot)}`;
+  const msg = q > antes
+    ? (tot === null ? t('added', { d: nombre(id), n: q }) : t('addedTotal', { d: nombre(id), n: q, t: precioLeido(tot) }))
+    : (q ? t('removed', { d: nombre(id), n: q }) : t('removedAll', { d: nombre(id) }));
+  if (anunciar) announce(msg);
+  if (isOpen('pedido')) renderPedido();
+  if (isOpen('ficha') && S.ficha.id === id) renderFichaEstado();
+  return msg;
 }
 
+/** La foto de un platillo en la lista (o en la portada): de ahí vuela a la ficha y a «Mi pedido». */
+function fotoDe(id: string, cerca?: Element | null): Element | null {
+  return cerca?.closest('.dish, .hero')?.querySelector('.ph') ?? $opt(`#d-${id} .ph`);
+}
+
+/* ================= pedido ================= */
 function waHref(): string {
   const tot = total();
   const texto = mensajeWhatsApp({
@@ -270,81 +273,98 @@ function waHref(): string {
   return urlWhatsApp(D.whatsapp, texto);
 }
 
-function renderSheet(): void {
-  const body = $('#sheetBody');
+function ctlPedido(id: string): string {
+  const nm = nombre(id);
+  return `<div class="ctl on" data-id="${id}"><div class="ctl-step" role="group" aria-label="${esc(nm)}">` +
+    `<button type="button" data-act="dec" aria-label="${esc(`${t('decPre')} ${nm}`)}">−</button>` +
+    `<span class="ctl-n">${cantidad(id)}</span>` +
+    `<button type="button" data-act="inc" aria-label="${esc(`${t('incPre')} ${nm}`)}">+</button></div></div>`;
+}
+
+let totalPedido = '';
+function renderPedido(): void {
+  const body = $('#pedidoBody');
+  const foot = $('#pedidoFoot');
+  const dlg = $('#pedido');
   const n = count();
   const f = document.activeElement;
-  const fAct = f instanceof HTMLElement && body.contains(f) ? f.getAttribute('data-act') : null;
+  const fAct = f instanceof HTMLElement && dlg.contains(f) ? f.getAttribute('data-act') : null;
   const focusId = fAct && f instanceof HTMLElement ? f.closest('[data-line]')?.getAttribute('data-line') ?? null : null;
   if (!n) {
-    body.innerHTML = `<div class="empty"><p class="hand">${esc(t('emptyHand'))}</p><p>${esc(t('emptyD'))}</p>` +
-      `<button class="btn btn-secondary" type="button" data-close>${esc(t('backMenu'))}</button></div>`;
+    body.innerHTML = `<div class="empty"><p class="serif">${esc(t('empty1'))}</p><p>${esc(t('empty2'))}</p></div>`;
+    foot.innerHTML = `<button type="button" class="btn" data-close>${esc(t('seeMenu'))}</button>`;
     S.confirmClear = false;
-    if (fAct) $('#sheetTitle').focus();
+    totalPedido = '';
+    if (fAct) $('#pedidoTitulo').focus();
     return;
   }
   const tot = total();
-  let h = S.mesa
-    ? `<p class="mesa"><span class="mesa-n">${esc(t('mesa', { m: S.mesa }))}</span><small>${esc(t('mesaNote'))}</small></p>`
-    : '';
-  h += '<ol class="lines">';
+  let h = S.mesa ? `<p class="mesa"><span class="mesa-n">${esc(t('mesa', { m: S.mesa }))}</span><small>${esc(t('mesaNote'))}</small></p>` : '';
+  h += '<ul class="lines">';
   for (const id of S.c.order) {
     const it = S.c.items[id];
     if (!it) continue;
     const p = plat(id);
     const nm = nombre(id);
-    h += `<li class="line" data-line="${id}"><div class="line-top"><span class="line-name"><span class="sr">${it.q} </span>${esc(nm)}</span>` +
-      (p.precio !== null ? `<span class="lead" aria-hidden="true"></span><span class="price">${esc(formatoPrecio(p.precio * it.q))}</span>` : '') +
-      '</div>';
-    if (esPromo(id) && promo) h += `<p class="line-tag"><span class="tag tag-promo">${esc(promo.comanda[S.lang])}</span></p>`;
+    let meta = p.precio !== null ? `<span>${esc(formatoPrecio(p.precio))} ${esc(t('each'))}</span>` : '';
+    if (esPromo(id) && promo) meta += `<span class="tag tag--promo">${esc(promo.etiqueta[S.lang])}</span>`;
     for (const k of p.etiquetas) {
       const e = D.etiquetas[k];
-      if (e?.comanda) h += `<p class="line-tag"><span class="tag">${esc(e.comanda[S.lang])}</span></p>`;
+      if (e?.comanda) meta += `<span class="tag">${esc(e.comanda[S.lang])}</span>`;
     }
-    if (it.note && S.editing !== id) h += `<p class="line-note">${esc(it.note)}</p>`;
+    h += `<li class="line" data-line="${id}"><span class="line-name serif"><span class="sr">${it.q} × </span>${esc(nm)}</span>` +
+      `<span class="line-tot">${p.precio !== null ? esc(formatoPrecio(p.precio * it.q)) : ''}</span>` +
+      `<span class="line-meta">${meta}</span>${ctlPedido(id)}`;
     if (S.editing === id) {
-      h += `<div class="note-edit"><label for="noteIn">${esc(t('noteLabel'))}</label><div class="row">` +
+      h += `<div class="note-edit"><label for="noteIn">${esc(t('noteLabel'))}: ${esc(nm)}</label><div class="row">` +
         `<input id="noteIn" maxlength="${MAX_NOTA}" autocomplete="off" enterkeyhint="done" placeholder="${esc(t('notePh'))}" value="${esc(it.note)}">` +
-        `<button class="btn btn-ok" type="button" data-act="save-note">${esc(t('save'))}</button></div></div>`;
+        `<button class="btn" type="button" data-act="save-note">${esc(t('save'))}</button></div></div>`;
+    } else if (it.note) {
+      h += `<div class="line-note"><p><b>${esc(t('noteLabel'))}:</b> ${esc(it.note)}</p>` +
+        `<button class="txtbtn" type="button" data-act="note">${esc(t('editNote'))}<span class="sr">: ${esc(nm)}</span></button></div>`;
+    } else {
+      h += `<div class="line-note"><button class="txtbtn" type="button" data-act="note">+ ${esc(t('addNote'))}<span class="sr">: ${esc(nm)}</span></button></div>`;
     }
-    h += `<div class="line-ctrl"><div class="stepper" role="group" aria-label="${esc(t('qtyOf') + nm)}">` +
-      `<button type="button" data-act="dec" aria-label="${esc(t('dec') + nm)}">−</button><output aria-live="polite">${it.q}</output>` +
-      `<button type="button" data-act="inc" aria-label="${esc(t('inc') + nm)}">+</button></div>` +
-      (S.editing === id ? '' : `<button class="btn-quiet" type="button" data-act="note">${esc(it.note ? t('editNote') : t('addNote'))}<span class="sr">: ${esc(nm)}</span></button>`) +
-      '</div></li>';
+    h += '</li>';
   }
-  h += '</ol>';
-  if (tot !== null) {
-    const nota = platos(n) + (S.c.order.some(esPromo) ? `. ${t('promoDiscount')}` : '');
-    h += `<div class="total"><span>${esc(t('total'))}</span><span class="lead" aria-hidden="true"></span><span>${esc(formatoPrecio(tot))}</span></div>` +
-      `<p class="total-note">${esc(nota)}</p>`;
-  } else {
-    h += `<div class="total"><span>${esc(platos(n))}</span></div>`;
-  }
-  h += `<div class="actions"><button class="btn btn-primary" type="button" data-act="waiter">${esc(t('waiterBtn'))}</button>` +
-    // pedir por WhatsApp solo aparece cuando negocio.json tiene número
-    (D.whatsapp ? `<a class="btn btn-secondary" id="waLink" target="_blank" rel="noopener" href="${esc(waHref())}">${esc(t('waBtn'))}</a>` : '') +
-    '</div>' +
-    `<p class="fine strong">${esc(t('notCharge'))}</p>`;
-  if (S.confirmClear) {
-    h += `<div class="confirm" role="group" aria-labelledby="clearQ"><p id="clearQ">${esc(t('clearQ', { n: platos(n) }))}</p><div class="two">` +
-      `<button class="btn btn-primary" type="button" data-act="clear-yes">${esc(t('clearYes'))}</button>` +
-      `<button class="btn btn-line" type="button" data-act="clear-no">${esc(t('clearNo'))}</button></div></div>`;
-  } else {
-    h += `<div><button class="btn-quiet danger" type="button" data-act="clear">${esc(t('clearBtn'))}</button></div>`;
+  h += '</ul>';
+  if (promo && S.c.order.some(esPromo)) {
+    h += `<p class="promo-note"><span class="tag tag--promo">2×1</span><span>${esc(promo.pedido[S.lang])}</span></p>`;
   }
   body.innerHTML = h;
+
+  let pie = tot !== null
+    ? `<div class="sum"><span>${esc(t('total'))}</span><strong>${esc(formatoPrecio(tot))}</strong></div>`
+    : `<div class="sum"><span>${esc(articulos(n))}</span></div>`;
+  pie += `<p class="fine">${esc(D.demo ? t('fineDemo') : tot === null ? `${t('noTotal')} ${t('fine')}` : t('fine'))}</p>`;
+  pie += `<button type="button" class="btn" data-act="waiter">${esc(t('show'))}</button>`;
+  // pedir por WhatsApp solo aparece cuando negocio.json tiene número
+  if (D.whatsapp) pie += `<a class="btn btn--linea" id="waLink" target="_blank" rel="noopener" href="${esc(waHref())}">${esc(t('waBtn'))}</a>`;
+  if (S.confirmClear) {
+    pie += `<div class="confirm" role="group" aria-labelledby="clearQ"><p id="clearQ">${esc(t('clearQ', { n: articulos(n) }))}</p><div class="two">` +
+      `<button class="btn btn--alerta" type="button" data-act="clear-yes">${esc(t('clearYes'))}</button>` +
+      `<button class="btn btn--linea" type="button" data-act="clear-no">${esc(t('clearNo'))}</button></div></div>`;
+  } else {
+    pie += `<div class="sheet-sec"><button type="button" class="txtbtn" data-close>${esc(t('keep'))}</button>` +
+      `<button type="button" class="txtbtn txtbtn--quieto" data-act="clear">${esc(t('clearBtn'))}</button></div>`;
+  }
+  foot.innerHTML = pie;
+  // el total rueda cuando cambia con el pedido abierto
+  const suma = $opt('.sum strong', foot);
+  if (suma && totalPedido && totalPedido !== suma.textContent) { suma.dataset['visto'] = totalPedido; cifra(suma, suma.textContent ?? ''); }
+  totalPedido = suma?.textContent ?? '';
+
   // devolver el foco a donde estaba
   let target: HTMLElement | null = null;
   if (fAct === 'dec' || fAct === 'inc' || fAct === 'note' || fAct === 'save-note') {
     const li = focusId ? $opt(`[data-line="${focusId}"]`, body) : null;
     if (li) target = fAct === 'save-note' ? $opt('[data-act="note"]', li) : $opt(`[data-act="${fAct}"]`, li);
     if (!target && li) target = $opt('[data-act="inc"]', li);
-    if (!target) target = $('#sheetTitle');
+    if (!target) target = $('#pedidoTitulo');
   } else if (fAct === 'clear') {
-    target = $opt('[data-act="clear-no"]', body);
+    target = $opt('[data-act="clear-no"]', foot);
   } else if (fAct === 'clear-no') {
-    target = $opt('[data-act="clear"]', body);
+    target = $opt('[data-act="clear"]', foot);
   }
   if (S.editing) {
     const inp = $opt<HTMLInputElement>('#noteIn');
@@ -353,100 +373,130 @@ function renderSheet(): void {
   target?.focus();
 }
 
-function renderWaiter(): void {
+function renderMesero(): void {
   const n = count();
   const tot = total();
-  const titulo = S.mesa ? `Mesa ${S.mesa}` : D.textos.es.waiterTitle;
-  // sin mesa el título ya dice "Comanda": el subtítulo solo explica, en inglés, por qué va en español
-  const sub = [S.mesa ? t('waiterSub') : '', t('waiterEn')].filter(Boolean).join('. ');
-  let h = `<h2 class="w-mesa" id="waiterTitle" tabindex="-1" lang="es">${esc(titulo)}</h2>` +
-    (sub ? `<p class="w-sub">${esc(sub)}</p>` : '') + '<ol class="w-lines" lang="es">';
+  const es = (k: ClaveTexto, v?: Record<string, string | number>) => t(k, v, 'es');
+  const titulo = S.mesa ? `Mesa ${S.mesa}` : es('waiterTitle');
+  const logo = $opt('.band .logo');
+  let h = `<div class="mesero-band"><div class="mesero-band-txt"><p class="kicker" lang="es">${esc(es('waiterK'))}</p>` +
+    `<h2 class="mesero-h serif" id="meseroTitulo" lang="es" tabindex="-1">${esc(titulo)}</h2>` +
+    (t('waiterNote') ? `<p class="mesero-note">${esc(t('waiterNote'))}</p>` : '') +
+    `</div>${logo ? logo.outerHTML.replace(/alt="[^"]*"/, 'alt="" aria-hidden="true"') : ''}</div>`;
+  h += '<div class="mesero-body"><ol class="mesero-list" lang="es">';
   for (const id of S.c.order) {
     const it = S.c.items[id];
     if (!it) continue;
-    h += `<li><span class="w-q">${it.q} ×</span> ${esc(nombre(id, 'es'))}` +
-      (esPromo(id) && promo ? `<span class="w-promo">${esc(promo.mesero)}</span>` : '') +
-      (it.note ? `<span class="w-note">${esc(it.note)}</span>` : '') + '</li>';
+    const p = plat(id);
+    h += `<li><span class="mesero-q">${it.q}</span><span class="mesero-n serif">${esc(p.nombre.es)}` +
+      (p.precio !== null ? `<span class="mesero-x">${esc(formatoPrecio(p.precio))} c/u</span>` : '') +
+      (it.note ? `<span class="mesero-x nota">${esc(es('noteLabel'))}: ${esc(it.note)}</span>` : '') +
+      '</span></li>';
   }
-  const cuenta = t('waiterCount', { n: platos(n, 'es') }, 'es') + (tot !== null ? ` ${t('total', undefined, 'es')}: ${formatoPrecio(tot)}` : '');
-  h += `</ol><p class="w-total" lang="es">${esc(cuenta)}</p>`;
-  $('#waiterBody').innerHTML = h;
+  h += '</ol>';
+  if (promo && S.c.order.some(esPromo)) {
+    h += `<p class="mesero-promo" lang="es"><span class="tag tag--promo">2×1</span><span><strong>${esc(es('waiterPromo'))}</strong> ${esc(promo.mesero)}</span></p>`;
+  }
+  h += '</div><div class="mesero-foot">';
+  h += tot !== null
+    ? `<div class="sum" lang="es"><span>${esc(es('total'))}</span><strong>${esc(formatoPrecio(tot))}</strong></div>`
+    : `<div class="sum" lang="es"><span>${esc(es('waiterCount', { n: articulos(n, 'es') }))}</span></div>`;
+  if (D.demo) h += `<p class="fine" lang="es">${esc(es('waiterDemo'))}</p>`;
+  h += `<button type="button" class="btn" data-close>${esc(t('back'))}</button></div>`;
+  $('#meseroIn').innerHTML = h;
 }
 
-/* ================= ficha ================= */
-let fichaId: string | null = null;
-function renderFicha(animate: boolean): void {
-  if (!fichaId) return;
-  const id = fichaId;
+/* ================= ficha del platillo ================= */
+function renderFicha(): void {
+  const id = S.ficha.id;
+  if (!id) return;
   const p = plat(id);
-  const q = S.c.items[id]?.q ?? 0;
   const L = S.lang;
   const otro: Idioma = L === 'es' ? 'en' : 'es';
-  $('#fichaTitle').textContent = p.nombre[L];
-  let h = `<div class="art">${dibujoSvg(p.dibujo)}</div>`;
+  const f = p.foto ? D.fotos[p.foto] : undefined;
+  const titulo = `<h2 class="ficha-h serif" id="fichaTitulo" tabindex="-1"><span class="ficha-h-in">${esc(p.nombre[L])}</span></h2>`;
+  const seccion = D.secciones.find((s) => s.id === p.seccion);
+  const ar = f ? fichaProporcion(f) : 4 / 3;
+  $('#fichaMedia').innerHTML = f
+    ? fotoHtml(f, sizesCubrir('(min-width: 431px) 430px, 100vw', f.w, f.h, ar), ar) + '<div class="grab" aria-hidden="true"></div>'
+    : `<div class="ficha-sin">${titulo}</div>`;
+  let h = seccion ? `<p class="ficha-k kicker">${esc(seccion.nombre[L])}</p>` : '';
+  if (f) h += titulo;
   if (p.nombre[otro] !== p.nombre[L]) {
     h += L === 'en'
-      ? `<p class="f-en" lang="es">${esc(p.nombre.es)} <span class="sr" lang="en">${esc(t('inSpanish'))}</span></p>`
-      : `<p class="f-en" lang="en">${esc(p.nombre.en)}</p>`;
+      ? `<p class="ficha-otro" lang="es">${esc(p.nombre.es)} <span class="sr" lang="en">${esc(t('inSpanish'))}</span></p>`
+      : `<p class="ficha-otro" lang="en">${esc(p.nombre.en)}</p>`;
   }
-  h += `<p class="f-desc">${esc(p.descripcion[L])}</p>`;
-  if (p.precio !== null) {
-    h += `<p class="f-price"><span>${esc(t('price'))}</span><span class="lead" aria-hidden="true"></span><span>${esc(formatoPrecio(p.precio))}</span></p>`;
+  if (p.precio !== null) h += `<p class="ficha-precio price" id="fichaPrecio">${esc(formatoPrecio(p.precio))}</p>`;
+  const tags: string[] = [];
+  if (esPromo(id) && promo) tags.push(`<li class="tag tag--promo">${esc(promo.etiqueta[L])}</li>`);
+  for (const k of p.etiquetas) {
+    const e = D.etiquetas[k];
+    if (e?.enLista) tags.push(`<li class="tag${e.alerta ? ' tag--alerta' : ''}">${esc(e.texto[L])}</li>`);
   }
+  if (tags.length) h += `<ul class="tags">${tags.join('')}</ul>`;
+  h += `<p class="ficha-desc">${esc(p.descripcion[L])}</p>`;
   const avisos: string[] = [];
   if (esPromo(id) && promo) avisos.push(`<li class="promo-a"><b>${esc(promo.aviso.titulo[L])}</b>${esc(promo.aviso.texto[L])}</li>`);
   for (const k of p.etiquetas) {
     const e = D.etiquetas[k];
-    if (e) avisos.push(`<li class="${e.alerta ? 'warn' : ''}"><b>${esc(e.aviso.titulo[L])}</b>${esc(e.aviso.texto[L])}</li>`);
+    if (e) avisos.push(`<li class="${e.alerta ? 'alerta' : ''}"><b>${esc(e.aviso.titulo[L])}</b>${esc(e.aviso.texto[L])}</li>`);
   }
   if (avisos.length) h += `<ul class="avisos">${avisos.join('')}</ul>`;
-  h += `<div class="f-qty"><span class="lbl">${esc(q ? t('fQty') : t('fNone'))}</span><span class="qty">${palitosSvg(q, animate && !reduced)}${q ? `<span class="sr">${q}</span>` : ''}</span></div>` +
-    `<button class="btn btn-primary" type="button" data-act="f-add">${esc(q ? t('fAddMore') : t('fAdd'))}</button>`;
-  const body = $('#fichaBody');
-  const f = document.activeElement;
-  const fAct = f instanceof HTMLElement && body.contains(f) ? f.getAttribute('data-act') : null;
-  body.innerHTML = h;
-  if (fAct) ($opt(`[data-act="${fAct}"]`, body) ?? $('[data-act="f-add"]', body)).focus();
+  h += '<p class="ficha-ya" id="fichaYa" aria-live="polite"></p>';
+  $('#fichaBody').innerHTML = h;
+  $('#fichaFoot').innerHTML =
+    `<div class="paso" role="group" aria-label="${esc(t('fichaQty'))}">` +
+    `<button type="button" data-act="f-dec" aria-label="${esc(`${t('decPre')} ${p.nombre[L]}`)}">−</button>` +
+    `<output id="fichaN">1</output>` +
+    `<button type="button" data-act="f-inc" aria-label="${esc(`${t('incPre')} ${p.nombre[L]}`)}">+</button></div>` +
+    `<button type="button" class="btn" data-act="f-add" id="fichaAdd"></button>`;
+  wireImages($('#fichaMedia'));
+  renderFichaEstado();
 }
-function openFicha(id: string, opener: HTMLElement): void {
-  fichaId = id;
-  renderFicha(false);
-  openLayer('ficha', opener, '#fichaTitle');
+/** Lo que cambia sin volver a pintar la ficha: la cantidad elegida, el botón «Agregar · $» y cuántos ya lleva. */
+function renderFichaEstado(): void {
+  const id = S.ficha.id;
+  if (!id) return;
+  const p = plat(id);
+  const ya = cantidad(id);
+  const max = Math.max(1, MAX_CANTIDAD - ya);
+  S.ficha.n = Math.min(Math.max(1, S.ficha.n), max);
+  $('#fichaN').textContent = String(S.ficha.n);
+  $<HTMLButtonElement>('[data-act="f-dec"]', $('#fichaFoot')).disabled = S.ficha.n <= 1;
+  $<HTMLButtonElement>('[data-act="f-inc"]', $('#fichaFoot')).disabled = S.ficha.n >= max;
+  $('#fichaAdd').textContent = p.precio !== null ? `${t('fichaAdd')} · ${formatoPrecio(p.precio * S.ficha.n)}` : t('fichaAdd');
+  $('#fichaYa').textContent = ya ? t('fichaHave', { n: ya }) : '';
+}
+function abrirFicha(id: string, opener: HTMLElement): void {
+  S.ficha = { id, n: 1 };
+  renderFicha();
+  openLayer('ficha', opener, '#fichaTitulo', fotoDe(id, opener) ?? opener.closest('.dish'));
 }
 
 /* ================= capas ================= */
-type Capa = 'sheet' | 'ficha' | 'waiter';
-const LAYERS: Capa[] = ['sheet', 'ficha', 'waiter'];
+type Capa = 'pedido' | 'ficha' | 'mesero';
 const stack: { id: Capa; opener: Element | null }[] = [];
+/** Lo que se anuncia cuando la capa de arriba termine de cerrarse (agregar desde la ficha la cierra). */
+let anuncioPendiente = '';
 function isOpen(id: Capa): boolean {
   return stack.some((l) => l.id === id);
 }
-function applyInert(): void {
-  const top = stack.length ? stack[stack.length - 1]?.id ?? null : null;
-  (['app', 'peek', ...LAYERS] as const).forEach((id) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const on = !!top && id !== top;
-    el.inert = on;
-    if (on) el.setAttribute('aria-hidden', 'true');
-    else el.removeAttribute('aria-hidden');
-  });
-  $('#scrim').hidden = !top || top === 'waiter';
-  root.classList.toggle('locked', !!top);
-  $('#peekBtn').setAttribute('aria-expanded', isOpen('sheet') ? 'true' : 'false');
+function dialogo(id: Capa): HTMLDialogElement {
+  return $<HTMLDialogElement>(`#${id}`);
 }
-function openLayer(id: Capa, opener: Element | null, focusSel: string): void {
-  const el = $(`#${id}`);
+function openLayer(id: Capa, opener: Element | null, focusSel: string, origen: Element | null = null): void {
   stack.push({ id, opener: opener ?? document.activeElement });
-  el.hidden = false;
-  applyInert();
-  void el.offsetHeight;
-  el.classList.add('open');
-  $opt(focusSel)?.focus({ preventScroll: true });
+  root.classList.add('locked');
+  const dlg = dialogo(id);
+  $opt('[data-live]', dlg)?.replaceChildren();
+  abrirCapa(dlg, origen);
+  $opt(focusSel, dlg)?.focus({ preventScroll: true });
+  $('#bar').setAttribute('aria-expanded', isOpen('pedido') ? 'true' : 'false');
   // así el botón o gesto de Atrás (Android) cierra la capa en vez de salir de la carta
   try { history.pushState({ capa: id }, ''); } catch { /* sin historial: se cierra solo con los botones */ }
 }
-/** Cierra la capa de arriba pasando por el historial, para que Atrás y "Cerrar" hagan lo mismo. */
+/** Cierra la capa de arriba pasando por el historial, para que Atrás y «Cerrar» hagan lo mismo. */
 function requestClose(): void {
   const st = history.state as { capa?: string } | null;
   if (stack.length && st?.capa === stack[stack.length - 1]?.id) history.back();
@@ -455,97 +505,188 @@ function requestClose(): void {
 function closeTop(): void {
   const L = stack.pop();
   if (!L) return;
-  const el = $(`#${L.id}`);
-  el.classList.remove('open');
-  const done = () => { if (!isOpen(L.id)) el.hidden = true; };
-  if (L.id === 'waiter' || reduced) done();
-  else setTimeout(done, 280);
-  if (L.id === 'sheet') { S.confirmClear = false; S.editing = null; S.notaAntes = ''; }
-  applyInert();
-  const o = L.opener;
-  if (o instanceof HTMLElement && document.contains(o) && !o.closest('[hidden]')) {
-    o.focus({ preventScroll: true });
-  } else if (stack.length) {
-    const top = stack[stack.length - 1];
-    if (top) $opt('h2', $(`#${top.id}`))?.focus();
-  }
+  const fichaId = S.ficha.id;
+  if (L.id === 'pedido') { S.confirmClear = false; S.editing = null; S.notaAntes = ''; }
+  if (L.id === 'ficha') S.ficha = { id: null, n: 1 };
+  if (!stack.length) root.classList.remove('locked');
+  $('#bar').setAttribute('aria-expanded', isOpen('pedido') ? 'true' : 'false');
+  const dlg = dialogo(L.id);
+  const origen = L.id === 'ficha' && fichaId ? fotoDe(fichaId, L.opener) ?? (L.opener instanceof Element ? L.opener.closest('.dish') : null) : null;
+  const agrego = L.id === 'ficha' && dlg.dataset['salida'] === 'agregar';
+  cerrarCapa(dlg, () => {
+    // el foco regresa cuando la capa ya cerró (mientras está abierta, lo de abajo está inerte)
+    const o = L.opener;
+    const bar = $('#bar');
+    // (la barra es fija: offsetParent no sirve para saber si se ve; getClientRects sí)
+    if (o instanceof HTMLElement && o.isConnected && o.getClientRects().length > 0 && !(o === bar && bar.classList.contains('off'))) {
+      o.focus({ preventScroll: true });
+    } else if (stack.length) {
+      const top = stack[stack.length - 1];
+      if (top) $opt<HTMLElement>('h2', dialogo(top.id))?.focus();
+    } else {
+      $('#carta').focus({ preventScroll: true });
+    }
+    // agregar desde la ficha: que se vea el botón ya en azul («− n +»), sin que lo tape la barra que acaba de salir
+    if (agrego && fichaId) {
+      const ctl = (L.opener instanceof Element ? L.opener.closest('.dish, .hero')?.querySelector<HTMLElement>('.ctl') : null) ?? $opt(`#d-${fichaId} .ctl`);
+      ctl?.scrollIntoView({ block: 'nearest', behavior: reducido() ? 'auto' : 'smooth' });
+    }
+    // (ya fuera de la capa: el lector de pantalla oye la región de la carta)
+    if (anuncioPendiente) { const m = anuncioPendiente; anuncioPendiente = ''; announce(m); }
+  }, origen);
 }
 
-/* ================= navegación ================= */
-let spyRaf = 0;
-let currentSec: string | null = null;
-function barH(): number {
-  const bar = $('#bar');
-  return bar.classList.contains('suelta') ? 0 : bar.getBoundingClientRect().height;
+/* ================= categorías, ola y scroll ================= */
+let activa: string | null = null;
+let bloqueo = false;
+function chips(): HTMLElement[] {
+  return $$('.chip');
 }
-/** Con 3 renglones de secciones o más, la barra fija taparía media pantalla: se queda en su lugar. */
-function acomodarBarra(): void {
-  const bar = $('#bar');
-  const tab = $opt('.tab', bar);
-  bar.classList.toggle('suelta', !!tab && bar.offsetHeight > tab.offsetHeight * 2.5);
+function ponerOla(instantaneo: boolean): void {
+  const chip = activa ? $opt(`.chip[data-sec="${activa}"]`) : null;
+  chips().forEach((c) => c.setAttribute('aria-current', c === chip ? 'true' : 'false'));
+  const ola = $('#wave');
+  if (!chip) { ola.classList.remove('on'); return; }
+  moverOla(ola, chip, instantaneo || S.buscando);
+  // que el botón activo quede a la vista dentro de la barra
+  const cats = $('#cats');
+  const izq = chip.offsetLeft - 16;
+  const der = chip.offsetLeft + chip.offsetWidth + 16 - cats.clientWidth;
+  const behavior: ScrollBehavior = instantaneo || reducido() ? 'auto' : 'smooth';
+  if (cats.scrollLeft > izq) cats.scrollTo({ left: izq, behavior });
+  else if (cats.scrollLeft < der) cats.scrollTo({ left: der, behavior });
 }
-function spy(force: boolean): void {
+function setActiva(id: string | null): void {
+  if (id === activa) return;
+  activa = id;
+  ponerOla(false);
+}
+function navAbajo(): number {
+  return $('#catnav').getBoundingClientRect().bottom;
+}
+function spy(): void {
+  if (bloqueo) return;
   const secs = $$('.sec').filter((s) => !s.hidden);
-  if (!secs.length) {
-    currentSec = null;
-    $$('.tab').forEach((b) => b.removeAttribute('aria-current'));
-    return;
-  }
-  const limit = barH() + 24;
+  if (!secs.length) { setActiva(null); return; }
+  const lim = navAbajo();
   let cur = secs[0];
-  for (const s of secs) if (s.getBoundingClientRect().top <= limit) cur = s;
+  for (const s of secs) if (s.getBoundingClientRect().top - lim <= 40) cur = s;
   const doc = document.documentElement;
-  if (window.innerHeight + window.scrollY >= doc.scrollHeight - 4 && $('#visit').getBoundingClientRect().top > window.innerHeight) {
-    cur = secs[secs.length - 1];
+  if (window.innerHeight + window.scrollY >= doc.scrollHeight - 4) {
+    const ultima = secs[secs.length - 1];
+    if (ultima && ultima.getBoundingClientRect().top < window.innerHeight * 0.6) cur = ultima;
   }
-  const id = cur?.dataset['sec'] ?? null;
-  if (id === currentSec && !force) return;
-  currentSec = id;
-  $$('.tab').forEach((b) => {
-    if (b.dataset['tab'] === id) b.setAttribute('aria-current', 'true');
-    else b.removeAttribute('aria-current');
-  });
+  setActiva(cur?.dataset['sec'] ?? null);
 }
-function jumpTo(el: Element): void {
-  el.scrollIntoView({ block: 'start', behavior: 'auto' });
+/** Lleva a un elemento dejándolo justo debajo de la barra de categorías. */
+function irA(el: Element, gap = 16): void {
+  const y = el.getBoundingClientRect().top + window.scrollY - $('#catnav').offsetHeight - gap;
+  bloqueo = true;
+  let listo = false;
+  const soltar = () => {
+    if (listo) return;
+    listo = true;
+    bloqueo = false;
+    window.removeEventListener('scrollend', soltar);
+    spy();
+  };
+  window.addEventListener('scrollend', soltar, { once: true });
+  setTimeout(soltar, 900);
+  window.scrollTo({ top: Math.max(0, y), behavior: reducido() ? 'auto' : 'smooth' });
 }
-
-/** Conserva lo que estabas leyendo al cambiar idioma o tamaño de letra. */
+/** Conserva lo que se estaba leyendo al cambiar de idioma (los textos cambian de largo). */
 function keepPosition(fn: () => void): void {
-  const lim = barH();
-  let anchor: string | null = null;
+  const lim = navAbajo();
+  let ancla: HTMLElement | null = null;
   let off = 0;
-  for (const c of $$('[data-key]')) {
+  for (const c of $$('.sec-head, .dish')) {
     if (c.offsetParent === null) continue;
     const r = c.getBoundingClientRect();
-    if (r.bottom > lim + 4) { anchor = c.dataset['key'] ?? null; off = r.top; break; }
+    if (r.bottom > lim + 4) { ancla = c; off = r.top; break; }
   }
-  const atTop = window.scrollY < 4;
+  const arriba = window.scrollY < 4;
   fn();
-  if (atTop) { window.scrollTo(0, 0); return; }
-  if (anchor) {
-    const el = $opt(`[data-key="${anchor}"]`);
-    if (el) window.scrollBy(0, el.getBoundingClientRect().top - off);
-  }
+  if (arriba) { window.scrollTo(0, 0); return; }
+  if (ancla) window.scrollBy(0, ancla.getBoundingClientRect().top - off);
+}
+function measure(): void {
+  root.style.setProperty('--nav-h', `${$('#catnav').offsetHeight}px`);
 }
 
-function measure(): void {
-  acomodarBarra();
-  const r = root.style;
-  r.setProperty('--bar-h', `${barH()}px`);
-  r.setProperty('--peek-h', `${$('#peek').getBoundingClientRect().height}px`);
+/* ================= búsqueda ================= */
+const centinela = document.createElement('div');
+/** Pasos del historial que se quitan a mano (al cerrar el buscador con «Cerrar»): su popstate no hace nada. */
+let popsIgnorados = 0;
+function abrirBusqueda(): void {
+  S.buscando = true;
+  $('#app').classList.add('buscando');
+  $('#buscador').hidden = false;
+  $('#buscarBtn').setAttribute('aria-expanded', 'true');
+  measure();
+  // la barra queda arriba y los resultados justo debajo, aunque se abra el teclado
+  window.scrollTo({ top: centinela.getBoundingClientRect().top + window.scrollY, behavior: 'auto' });
+  $('#q').focus({ preventScroll: true });
+  applySearch();
+  // así Atrás (Android) cierra el buscador en vez de salir de la carta; al volver, la posición la pone el script
+  // (si el navegador la restaurara, se pelearía con el scroll de «Ver toda la carta»)
+  try {
+    history.scrollRestoration = 'manual';
+    history.pushState({ busqueda: 1 }, '');
+  } catch { /* sin historial: se cierra con «Cerrar» */ }
+}
+function cerrarBusqueda(enfocar: boolean): void {
+  S.q = '';
+  $<HTMLInputElement>('#q').value = '';
+  S.buscando = false;
+  $('#app').classList.remove('buscando');
+  $('#buscador').hidden = true;
+  $('#buscarBtn').setAttribute('aria-expanded', 'false');
+  applySearch();
+  measure();
+  window.scrollTo({ top: centinela.getBoundingClientRect().top + window.scrollY, behavior: 'auto' });
+  if (enfocar) $('#buscarBtn').focus({ preventScroll: true });
+  ponerOla(true);
+  // se quita su paso del historial (si se cerró con Atrás, ya no está)
+  if ((history.state as { busqueda?: number } | null)?.busqueda) { popsIgnorados++; history.back(); }
+}
+function applySearch(): void {
+  const raw = S.q.trim();
+  if (!raw) {
+    $$('.list .dish, .sec, .more').forEach((el) => { el.hidden = false; });
+    $('#noRes').hidden = true;
+    $('#qStatus').textContent = '';
+    spy();
+    return;
+  }
+  let n = 0;
+  $$('.sec').forEach((s) => {
+    let alguno = false;
+    $$('.dish', s).forEach((r) => {
+      const ok = coincide(r.dataset['search'] ?? '', raw);
+      r.hidden = !ok;
+      if (ok) { alguno = true; n++; }
+    });
+    $$('.more', s).forEach((m) => { m.hidden = !$$('.dish', m).some((r) => !r.hidden); });
+    s.hidden = !alguno;
+  });
+  $('#noRes').hidden = n > 0;
+  // el aviso va pegado al buscador: con el teclado abierto es lo único que se ve de la carta
+  $('#qStatus').textContent = n ? t('results', { n: articulos(n), q: raw }) : t('noResT', { q: raw });
+  // los resultados empiezan justo debajo del buscador (el navegador movería la página al esconder platillos)
+  if (S.buscando) window.scrollTo({ top: centinela.getBoundingClientRect().top + window.scrollY, behavior: 'auto' });
+  spy();
 }
 
 /* ================= copiar ================= */
 function copiar(btn: HTMLElement): void {
   const target = document.getElementById(btn.dataset['copiar'] ?? '');
-  const st = btn.parentElement?.querySelector('.copy-status');
+  const st = btn.parentElement?.querySelector('.copiar-ok');
   if (!target || !st) return;
   const texto = (target.textContent ?? '').trim();
   const ok = () => { st.textContent = t('copied'); };
   // sin API de portapapeles (navegadores dentro de Instagram o Facebook, páginas sin HTTPS):
   // se selecciona el texto y se intenta el copiado clásico; si tampoco, la persona lo copia a mano
-  const fallback = () => {
+  const respaldo = () => {
     try {
       const r = document.createRange();
       r.selectNodeContents(target);
@@ -557,186 +698,222 @@ function copiar(btn: HTMLElement): void {
     } catch { /* nada más que hacer */ }
     st.textContent = t('copyFail');
   };
-  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texto).then(ok, fallback);
-  else fallback();
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texto).then(ok, respaldo);
+  else respaldo();
 }
 
-/* ================= eventos ================= */
+/* ================= notas ================= */
 function saveNote(): void {
   const inp = $opt<HTMLInputElement>('#noteIn');
   const id = S.editing;
   const it = id ? S.c.items[id] : undefined;
   if (inp && it) { it.note = inp.value.trim().slice(0, MAX_NOTA); save(); }
   S.editing = null;
-  renderSheet();
+  renderPedido();
   if (id) $opt(`[data-line="${id}"] [data-act="note"]`)?.focus();
 }
-function clearSearch(): void {
-  S.q = '';
-  $<HTMLInputElement>('#q').value = '';
-  applySearch();
-}
 
+/* ================= eventos ================= */
 function setup(): void {
-  $('#menu').addEventListener('click', (e) => {
+  const main = $('main');
+  main.addEventListener('click', (e) => {
     const tgt = e.target instanceof Element ? e.target : null;
-    const b = tgt?.closest('button');
-    if (!b) {
-      // tocar el espacio de abajo del platillo (o la palabra "Anotar") también lo anota
-      const id = tgt?.closest('.dish-foot')?.closest<HTMLElement>('.dish')?.dataset['id'];
-      if (id) add(id);
+    if (!tgt) return;
+    // la foto o el nombre abren la ficha
+    const abre = tgt.closest<HTMLElement>('[data-open]');
+    if (abre) {
+      const id = abre.dataset['open'] ?? '';
+      const opener = abre.tagName === 'BUTTON' ? abre : $opt<HTMLElement>(`[data-open="${id}"].abrir`, abre.closest('.dish, .hero') ?? document) ?? abre;
+      abrirFicha(id, opener);
       return;
     }
-    if (b.id === 'seeAll') {
-      // al encabezado de la primera sección y no al buscador: en el teléfono abriría el teclado encima de la carta
-      clearSearch();
+    const chip = tgt.closest<HTMLAnchorElement>('.chip');
+    if (chip) {
+      e.preventDefault();
+      const sec = $opt(`#sec-${chip.dataset['sec'] ?? ''}`);
+      if (!sec || sec.hidden) return;
+      activa = chip.dataset['sec'] ?? null;
+      ponerOla(false);
+      irA($('.sec-head', sec), 18);
+      $('.sec-h', sec).focus({ preventScroll: true });
+      return;
+    }
+    const promoBtn = tgt.closest<HTMLElement>('[data-goto]');
+    if (promoBtn) {
+      const id = promoBtn.dataset['goto'] ?? '';
+      const d = $opt(`#d-${id}`);
+      if (!d) return;
+      irA(d);
+      $opt(`#n-${id} .abrir`)?.focus({ preventScroll: true });
+      setTimeout(() => latir(d, 'pulse'), reducido() ? 0 : 500);
+      return;
+    }
+    const b = tgt.closest<HTMLElement>('[data-act]');
+    const ctl = b?.closest<HTMLElement>('.ctl');
+    if (b && ctl) {
+      const id = ctl.dataset['id'] ?? '';
+      const act = b.dataset['act'];
+      if (act === 'add' || act === 'inc') {
+        sumar(id, 1, fotoDe(id, ctl));
+        // «Agregar» se esconde al volverse «− n +»: el foco pasa al «+»
+        if (act === 'add') $opt('[data-act="inc"]', ctl)?.focus();
+      } else if (act === 'dec') {
+        sumar(id, -1);
+        if (!cantidad(id)) $opt('[data-act="add"]', ctl)?.focus();
+      }
+      return;
+    }
+    if (tgt.closest('#seeAll')) {
+      // a la primera sección y no al buscador: en el teléfono abriría el teclado encima de la carta
+      cerrarBusqueda(false);
       const sec = $('.sec');
-      jumpTo(sec);
-      $('.sec-title', sec).focus({ preventScroll: true });
-      return;
+      irA($('.sec-head', sec), 18);
+      $('.sec-h', sec).focus({ preventScroll: true });
     }
-    const id = b.closest<HTMLElement>('.dish')?.dataset['id'];
-    if (!id) return;
-    if (b.classList.contains('dish-add')) add(id);
-    else if (b.classList.contains('minus')) removeOne(id);
-    else if (b.classList.contains('more')) openFicha(id, b);
   });
-  $('#tabs').addEventListener('click', (e) => {
-    const b = e.target instanceof Element ? e.target.closest<HTMLElement>('.tab') : null;
-    if (!b) return;
-    const sec = $opt(`#sec-${b.dataset['tab'] ?? ''}`);
-    if (!sec || sec.hidden) return;
-    jumpTo(sec);
-    $$('.tab').forEach((x) => { if (x === b) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
-    currentSec = b.dataset['tab'] ?? null;
-    $('.sec-title', sec).focus({ preventScroll: true });
-  });
-  $('#today').addEventListener('click', (e) => {
-    const b = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-goto]') : null;
-    const id = b?.dataset['goto'];
-    if (!id) return;
-    if (S.q) clearSearch();
-    const row = $opt(`.dish[data-key="${plat(id).seccion}-${id}"]`);
-    if (row) { jumpTo(row); $('.dish-add', row).focus({ preventScroll: true }); }
-  });
-  const qIn = $<HTMLInputElement>('#q');
-  qIn.addEventListener('input', () => {
-    const empieza = !S.q.trim() && !!qIn.value.trim();
-    S.q = qIn.value;
-    applySearch();
-    if (empieza) subirAlBuscador();
-  });
-  qIn.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && qIn.value) { e.preventDefault(); clearSearch(); }
-    if (e.key === 'Enter') qIn.blur();
-  });
-  $('#qClear').addEventListener('click', () => { clearSearch(); qIn.focus(); });
 
-  $('#langBtn').addEventListener('click', () => {
+  $$('.lang [data-lang]').forEach((b) => b.addEventListener('click', () => {
+    const l = b.dataset['lang'] === 'en' ? 'en' : 'es';
+    if (l === S.lang) return;
     keepPosition(() => {
-      S.lang = S.lang === 'es' ? 'en' : 'es';
+      S.lang = l;
       savePrefs();
       renderLang();
     });
-  });
-  $('#largeBtn').addEventListener('click', () => {
-    keepPosition(() => {
-      S.large = !S.large;
-      savePrefs();
-      if (S.large) root.setAttribute('data-large', '');
-      else root.removeAttribute('data-large');
-      $('#largeBtn').setAttribute('aria-pressed', S.large ? 'true' : 'false');
-    });
-    measure();
+  }));
+
+  $('#buscarBtn').addEventListener('click', abrirBusqueda);
+  $('#qClose').addEventListener('click', () => cerrarBusqueda(true));
+  const qIn = $<HTMLInputElement>('#q');
+  qIn.addEventListener('input', () => { S.q = qIn.value; applySearch(); });
+  qIn.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); if (qIn.value) { S.q = ''; qIn.value = ''; applySearch(); } else cerrarBusqueda(true); }
+    if (e.key === 'Enter') qIn.blur();
   });
   $$('[data-copiar]').forEach((b) => b.addEventListener('click', () => copiar(b)));
 
-  $('#peekBtn').addEventListener('click', () => { renderSheet(); openLayer('sheet', $('#peekBtn'), '#sheetTitle'); });
-  $('#scrim').addEventListener('click', requestClose);
-  LAYERS.forEach((id) => {
-    $(`#${id}`).addEventListener('click', (e) => {
-      if (e.target instanceof Element && e.target.closest('[data-close]')) requestClose();
-    });
-  });
-  window.addEventListener('popstate', () => { if (stack.length) closeTop(); });
+  $('#bar').addEventListener('click', () => { renderPedido(); openLayer('pedido', $('#bar'), '#pedidoTitulo'); });
 
-  $('#sheetBody').addEventListener('click', (e) => {
+  (['pedido', 'ficha', 'mesero'] as const).forEach((id) => {
+    const dlg = dialogo(id);
+    // Escape (o el gesto de cerrar del sistema): pasa por el historial como «Cerrar»
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); requestClose(); });
+    dlg.addEventListener('click', (e) => {
+      const tgt = e.target instanceof Element ? e.target : null;
+      if (tgt?.closest('[data-close]')) { requestClose(); return; }
+      // toque en el fondo oscuro: solo cuenta si cae fuera de la hoja (al arrastrar, el clic también llega al <dialog>)
+      if (tgt === dlg && id !== 'mesero') {
+        const r = dlg.getBoundingClientRect();
+        if (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right) requestClose();
+      }
+    });
+    if (id !== 'mesero') deslizarParaCerrar(dlg, requestClose);
+  });
+  window.addEventListener('popstate', () => {
+    const st = history.state as { capa?: string; busqueda?: number } | null;
+    if (!st?.capa && !st?.busqueda) { try { history.scrollRestoration = 'auto'; } catch { /* sin historial */ } }
+    if (popsIgnorados) { popsIgnorados--; return; }
+    if (stack.length) closeTop();
+    else if (S.buscando) cerrarBusqueda(false);
+  });
+
+  const pedido = dialogo('pedido');
+  pedido.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-act]') : null;
     if (!b) return;
     const act = b.dataset['act'];
     const id = b.closest('[data-line]')?.getAttribute('data-line') ?? '';
-    if (act === 'inc') add(id);
-    else if (act === 'dec') removeOne(id);
-    else if (act === 'note') { S.editing = id; S.notaAntes = S.c.items[id]?.note ?? ''; renderSheet(); }
+    if (act === 'inc') sumar(id, 1);
+    else if (act === 'dec') sumar(id, -1);
+    else if (act === 'note') { S.editing = id; S.notaAntes = S.c.items[id]?.note ?? ''; renderPedido(); }
     else if (act === 'save-note') saveNote();
-    else if (act === 'waiter') { renderWaiter(); openLayer('waiter', b, '#waiterTitle'); }
-    else if (act === 'clear') { S.confirmClear = true; renderSheet(); }
-    else if (act === 'clear-no') { S.confirmClear = false; renderSheet(); }
+    else if (act === 'waiter') { renderMesero(); openLayer('mesero', b, '#meseroTitulo'); }
+    else if (act === 'clear') { S.confirmClear = true; renderPedido(); }
+    else if (act === 'clear-no') { S.confirmClear = false; renderPedido(); }
     else if (act === 'clear-yes') {
       const ids = S.c.order.slice();
       S.c = { items: {}, order: [] };
       S.confirmClear = false;
       S.editing = null;
       save();
-      ids.forEach((x) => updateDish(x, false));
-      renderPeek(); renderSheet();
-      $('#sheetTitle').focus();
+      ids.forEach((x) => updateCtl(x));
+      renderBar();
+      renderPedido();
+      $('#pedidoTitulo').focus();
       announce(t('cleared'));
     }
   });
-  // la nota se guarda mientras se escribe: si el cliente toca "+", "Enseñar al mesero" o "Cerrar" sin "Guardar",
+  // la nota se guarda mientras se escribe: si el cliente toca «+», «Enseñar al mesero» o «Cerrar» sin «Guardar»,
   // no se pierde y el mesero la ve
-  $('#sheetBody').addEventListener('input', (e) => {
+  pedido.addEventListener('input', (e) => {
     const el = e.target;
     if (!(el instanceof HTMLInputElement) || el.id !== 'noteIn' || !S.editing) return;
     const it = S.c.items[S.editing];
     if (it) { it.note = el.value.slice(0, MAX_NOTA); save(); }
   });
-  $('#sheetBody').addEventListener('keydown', (e) => {
+  pedido.addEventListener('keydown', (e) => {
     if (!(e.target instanceof HTMLElement) || e.target.id !== 'noteIn') return;
     if (e.key === 'Enter') { e.preventDefault(); saveNote(); }
     if (e.key === 'Escape') {
-      // Escape deshace: regresa la nota como estaba antes de editarla
+      // Escape deshace: regresa la nota como estaba antes de editarla (y no cierra la hoja)
       e.preventDefault();
       e.stopPropagation();
       const id = S.editing;
       const it = id ? S.c.items[id] : undefined;
       if (it) { it.note = S.notaAntes; save(); }
       S.editing = null;
-      renderSheet();
+      renderPedido();
       if (id) $opt(`[data-line="${id}"] [data-act="note"]`)?.focus();
     }
   });
-  $('#fichaBody').addEventListener('click', (e) => {
+
+  $('#fichaFoot').addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-act]') : null;
-    // anotar desde la ficha la cierra: regresas a la carta y ves los palitos en el platillo
-    if (b?.dataset['act'] === 'f-add' && fichaId) { add(fichaId); requestClose(); }
+    const id = S.ficha.id;
+    if (!b || !id) return;
+    const act = b.dataset['act'];
+    if (act === 'f-dec') { S.ficha.n--; renderFichaEstado(); }
+    else if (act === 'f-inc') { S.ficha.n++; renderFichaEstado(); }
+    else if (act === 'f-add') {
+      // agregar desde la ficha la cierra: la hoja baja, la miniatura vuela a «Mi pedido» y ves el botón ya en azul;
+      // el aviso para el lector de pantalla sale cuando la ficha ya cerró (dentro de ella se perdería)
+      anuncioPendiente = sumar(id, S.ficha.n, $opt('#fichaMedia .ph'), false);
+      dialogo('ficha').dataset['salida'] = 'agregar';
+      requestClose();
+    }
   });
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && stack.length && !e.defaultPrevented) { e.preventDefault(); requestClose(); }
-  });
+  let raf = 0;
   window.addEventListener('scroll', () => {
-    if (spyRaf) return;
-    spyRaf = requestAnimationFrame(() => { spyRaf = 0; spy(false); });
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; spy(); });
   }, { passive: true });
-  window.addEventListener('resize', measure);
+  window.addEventListener('resize', () => { measure(); ponerOla(true); });
   window.addEventListener('storage', (e) => {
     if (e.key !== KEY) return;
     load();
-    updateAllDishes();
-    renderPeek();
-    if (isOpen('sheet')) renderSheet();
-    if (isOpen('ficha')) renderFicha(false);
-    if (isOpen('waiter')) renderWaiter();
+    updateAllCtl();
+    renderBar();
+    if (isOpen('pedido')) renderPedido();
+    if (isOpen('ficha')) renderFichaEstado();
+    if (isOpen('mesero')) renderMesero();
   });
   // cada minuto: abierto/cerrado, cambio de día (promo) y caducidad de la mesa
   setInterval(tick, 60_000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+
+  // sombra bajo la barra de categorías cuando se queda fija arriba
+  const catnav = $('#catnav');
+  catnav.before(centinela);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([en]) => {
+      if (en) catnav.classList.toggle('stuck', !en.isIntersecting && en.boundingClientRect.top < 0);
+    }).observe(centinela);
+  }
 }
 
 function tick(): void {
-  renderToday();
+  renderStatus();
   const mesaAntes = S.mesa;
   leerMesa(null);
   const dia = diaDePromo(new Date(), D.zona, diaForzado);
@@ -748,48 +925,49 @@ function tick(): void {
     if (S.q) applySearch();
   }
   if (cambioDia || mesaAntes !== S.mesa) {
-    if (isOpen('sheet')) renderSheet();
-    if (isOpen('ficha')) renderFicha(false);
-    if (isOpen('waiter')) renderWaiter();
+    if (isOpen('pedido')) renderPedido();
+    if (isOpen('ficha')) renderFicha();
+    if (isOpen('mesero')) renderMesero();
   }
 }
 
 function renderLang(): void {
   renderAttrs();
-  renderToday();
-  updateAllDishes();
+  renderStatus();
+  renderBar();
   applySearch();
-  renderPeek();
-  if (isOpen('sheet')) renderSheet();
-  if (isOpen('ficha')) renderFicha(false);
-  if (isOpen('waiter')) renderWaiter();
+  if (isOpen('pedido')) renderPedido();
+  if (isOpen('ficha')) renderFicha();
+  if (isOpen('mesero')) renderMesero();
   measure();
+  ponerOla(true);
 }
 
 /* ================= arranque ================= */
+// la intro (Intro.astro) viene en el HTML; si el <head> decidió no mostrarla, se quita
+if (!root.classList.contains('intro')) document.getElementById('intro')?.remove();
 load();
 leerMesa(params.get('mesa'));
 {
   // Se quita ?mesa= de la dirección: si el teléfono recarga la pestaña horas después, no revive una mesa vieja
-  // (la mesa queda guardada 3 horas en el teléfono). Tampoco se vuelve a una capa que estaba abierta.
+  // (la mesa queda guardada 3 horas en el teléfono). Tampoco se vuelve a una capa o al buscador que estaban abiertos.
   const u = new URL(location.href);
   const habiaMesa = u.searchParams.has('mesa');
   u.searchParams.delete('mesa');
-  const st = history.state as { capa?: string } | null;
-  if (habiaMesa || st?.capa) {
+  const st = history.state as { capa?: string; busqueda?: number } | null;
+  if (habiaMesa || st?.capa || st?.busqueda) {
     try { history.replaceState(null, '', u.pathname + u.search + u.hash); } catch { /* sin historial */ }
   }
 }
 applyPromo();
 setup();
+wireImages();
 renderAttrs();
-renderToday();
-updateAllDishes();
-renderPeek();
-spy(true);
+renderStatus();
+updateAllCtl();
+barAntes = count();
+renderBar();
 measure();
-if ('ResizeObserver' in window) {
-  new ResizeObserver(measure).observe($('#peek'));
-  new ResizeObserver(measure).observe($('#bar'));
-}
-document.fonts?.ready.then(() => { measure(); spy(true); });
+spy();
+ponerOla(true);
+document.fonts?.ready.then(() => { measure(); ponerOla(true); });

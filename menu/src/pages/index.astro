@@ -1,60 +1,75 @@
 ---
 import Base from '../layouts/Base.astro';
-import Encabezado from '../components/Encabezado.astro';
-import Buscador from '../components/Buscador.astro';
-import Secciones from '../components/Secciones.astro';
+import Intro from '../components/Intro.astro';
+import Copia from '../components/Copia.astro';
+import Banda from '../components/Banda.astro';
+import Portada from '../components/Portada.astro';
+import Promos from '../components/Promos.astro';
+import Categorias from '../components/Categorias.astro';
 import Platillo from '../components/Platillo.astro';
-import Ficha from '../components/Ficha.astro';
-import Comanda from '../components/Comanda.astro';
-import Mesero from '../components/Mesero.astro';
 import Visita from '../components/Visita.astro';
+import Barra from '../components/Barra.astro';
+import Pedido from '../components/Pedido.astro';
+import Ficha from '../components/Ficha.astro';
+import Mesero from '../components/Mesero.astro';
 import T from '../components/T.astro';
-import { menu, platillo, datosCliente } from '../data/index.ts';
-import { CLAVES_DIA } from '../scripts/logica/tiempo.ts';
+import { menu, datosCliente, textos } from '../data/index.ts';
+import { foto, fotosUsadas, cssLqip } from '../data/fotos.ts';
 
-const diaNum = (d: string) => String((CLAVES_DIA as readonly string[]).indexOf(d));
-// promos agrupadas por platillo: en "Lo de la casa" cada platillo en promo sale una vez, solo su día
-const promoPorPlatillo = new Map<string, string[]>();
-for (const p of menu.promos) promoPorPlatillo.set(p.platillo, [...(promoPorPlatillo.get(p.platillo) ?? []), diaNum(p.dia)]);
-const diasConPromo = [...new Set(menu.promos.map((p) => diaNum(p.dia)))].join(' ');
-const diasSinPromo = ['0', '1', '2', '3', '4', '5', '6'].filter((d) => !diasConPromo.split(' ').includes(d)).join(' ');
-const resumen = (l: 'es' | 'en') => [...menu.promos.map((p) => p.resumen[l]), menu.textos[l].noPromoD].join('. ');
-const datos = JSON.stringify(datosCliente()).replace(/</g, '\\u003c');
+// la ficha se pinta en el navegador: necesita las versiones de cada foto
+const fotos = Object.fromEntries(await Promise.all(fotosUsadas().map(async (f) => [f, await foto(f)] as const)));
+const datos = JSON.stringify({ ...datosCliente(), fotos }).replace(/</g, '\\u003c');
+const lqip = await cssLqip();
+const cuenta = (n: number, unidad: 'platillo' | 'bebida', l: 'es' | 'en') =>
+  `${n} ${textos[l][unidad === 'bebida' ? (n === 1 ? 'drink1' : 'drinkN') : (n === 1 ? 'dish1' : 'dishN')]}`;
 ---
 <Base>
+  <Fragment slot="head" set:html={`<style>${lqip}</style>`} />
+  <Intro />
+  <a class="skip" href="#carta"><T k="skip" /></a>
   <div class="app" id="app">
-    <Encabezado />
-    <Buscador />
-    <Secciones />
-    <main class="menu" id="menu">
-      {menu.secciones.map((s) => (
-        <section class="sec" id={`sec-${s.id}`} data-sec={s.id} aria-labelledby={`h-${s.id}`}>
-          <h2 class="sec-title" id={`h-${s.id}`} tabindex="-1" data-key={`h-${s.id}`}><T b={s.nombre} /></h2>
-          {s.nota && <p class="sec-note"><T b={s.nota} /></p>}
-          {s.id === 'casa' ? (
-            <>
-              {menu.casa.map((id) => <Platillo platillo={platillo(id)} ctx="casa" />)}
-              {diasConPromo && <h3 class="sub" data-promo-dias={diasConPromo}><T k="promoToday" /></h3>}
-              {[...promoPorPlatillo.entries()].map(([id, dias]) => <Platillo platillo={platillo(id)} ctx="casa" soloDias={dias.join(' ')} />)}
-              {diasSinPromo && menu.promos.length > 0 && (
-                <p class="nopromo" data-promo-dias={diasSinPromo}><T k="noPromoT" />. <T b={{ es: resumen('es'), en: resumen('en') }} /></p>
-              )}
-            </>
-          ) : (
-            menu.platillos.filter((p) => p.seccion === s.id).map((p) => <Platillo platillo={p} ctx={s.id} />)
-          )}
-        </section>
-      ))}
-      <!-- "No encontramos…" lo dice el aviso junto al buscador (#qStatus); aquí, la sugerencia y la salida -->
-      <div class="noresults" id="noRes" hidden>
-        <p><T k="noResD" /></p>
-        <button class="btn btn-line" type="button" id="seeAll"><T k="seeAll" /></button>
+    <Copia />
+    <Banda />
+    <main>
+      <Portada />
+      <Promos />
+      <Categorias />
+      <div class="list" id="carta" tabindex="-1">
+        {menu.secciones.map((s) => {
+          const todos = menu.platillos.filter((p) => p.seccion === s.id);
+          const conFoto = todos.filter((p) => p.foto);
+          const sinFoto = todos.filter((p) => !p.foto);
+          return (
+            <section class="sec" id={`sec-${s.id}`} data-sec={s.id} aria-labelledby={`h-${s.id}`}>
+              <div class="sec-head">
+                <h2 class="sec-h serif" id={`h-${s.id}`} tabindex="-1"><T b={s.nombre} /></h2>
+                <p class="sec-k kicker"><T b={{ es: cuenta(todos.length, s.unidad, 'es'), en: cuenta(todos.length, s.unidad, 'en') }} /></p>
+              </div>
+              {s.nota && <p class="sec-nota"><T b={s.nota} /></p>}
+              <div class="dishes">
+                {conFoto.map((p) => <Platillo platillo={p} />)}
+                {sinFoto.length > 0 && (
+                  <div class="more">
+                    <p class="more-k kicker"><T b={s.mas} /></p>
+                    <div class="more-list">{sinFoto.map((p) => <Platillo platillo={p} />)}</div>
+                  </div>
+                )}
+              </div>
+            </section>
+          );
+        })}
+        <!-- "No encontramos…" lo dice el aviso junto al buscador (#qStatus); aquí, la sugerencia y la salida -->
+        <div class="noresults" id="noRes" hidden>
+          <p><T k="noResD" /></p>
+          <button class="btn btn--linea" type="button" id="seeAll"><T k="seeAll" /></button>
+        </div>
       </div>
+      <Visita />
     </main>
-    <Visita />
+    <Barra />
   </div>
 
-  <Comanda />
+  <Pedido />
   <Ficha />
   <Mesero />
   <p class="sr" id="live" aria-live="polite"></p>
@@ -65,18 +80,3 @@ const datos = JSON.stringify(datosCliente()).replace(/</g, '\\u003c');
     import '../scripts/pwa.ts';
   </script>
 </Base>
-
-<style>
-  .menu { padding: 0 var(--gutter-r) 2.5rem var(--gutter); }
-  .sec { scroll-margin-top: -1rem; padding-top: 2.1rem; }
-  .sec:first-child { padding-top: 1.5rem; }
-  .sec-title { font-family: var(--font-display); font-weight: 700; font-size: 1.7rem; line-height: 1.1; padding-bottom: .4rem; border-bottom: 2px solid var(--ink); }
-  .sec-title:focus { outline: none; }
-  .sec-title:focus-visible { outline: 3px solid var(--focus); }
-  .sec-note { font-family: var(--font-hand); font-weight: 600; font-size: 1.35rem; line-height: 1.15; color: var(--hand); margin-top: .5rem; margin-bottom: -.2rem; }
-  /* "Promo de hoy": subrayado con marcador amarillo, como el mesero marca la carta; no parece botón */
-  .sub { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; line-height: 1.3; margin-top: 1.4rem; color: var(--ink); text-decoration: underline; text-decoration-color: var(--promo); text-decoration-thickness: .3em; text-underline-offset: .06em; text-decoration-skip-ink: none; }
-  .nopromo { margin-top: 1rem; color: var(--muted); font-size: .95rem; border-top: 1.5px dashed var(--line); padding-top: .8rem; }
-  .noresults { padding: 1.5rem 0; display: flex; flex-direction: column; gap: .75rem; align-items: flex-start; }
-  .noresults .btn { width: auto; }
-</style>

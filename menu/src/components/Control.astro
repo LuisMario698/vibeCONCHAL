@@ -1,0 +1,22 @@
+---
+/**
+ * «+ Agregar», que al tocarlo se llena de azul y se vuelve «− n +». El script cambia la clase .on y el número.
+ * Los nombres para el lector de pantalla van en los dos idiomas (T), como el resto de la carta.
+ */
+import T from './T.astro';
+import type { Bilingue } from '../data/esquema.ts';
+
+interface Props {
+  id: string;
+  nombre: Bilingue;
+}
+const { id, nombre } = Astro.props;
+---
+<div class="ctl" data-id={id}>
+  <button type="button" class="ctl-add" data-act="add"><span aria-hidden="true">+</span><T k="add" /><span class="sr"> <T b={nombre} /></span></button>
+  <div class="ctl-step">
+    <button type="button" data-act="dec"><span aria-hidden="true">−</span><span class="sr"><T k="decPre" /> <T b={nombre} /></span></button>
+    <span class="ctl-n">0</span>
+    <button type="button" data-act="inc"><span aria-hidden="true">+</span><span class="sr"><T k="incPre" /> <T b={nombre} /></span></button>
+  </div>
+</div>

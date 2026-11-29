@@ -11,14 +11,3 @@ import T from './T.astro';
   <p><b><T k="copiaT" />.</b> <T k="copiaD" /></p>
   <button class="btn-mini" type="button" id="copiaBtn" hidden><T k="copiaBtn" /></button>
 </div>
-
-<style>
-  .copia { display: none; }
-  :global(:root[data-copia]) .copia {
-    display: flex; flex-direction: column; align-items: flex-start; gap: .5rem;
-    margin-bottom: .75rem; padding: .6rem .85rem; border-radius: 6px;
-    background: var(--bg); border: 1.5px solid var(--edge); border-left: 6px solid var(--promo);
-    font-size: min(.95rem, 18px); line-height: 1.35;
-  }
-  .copia .btn-mini { background: var(--bg); }
-</style>

@@ -4,18 +4,20 @@
  */
 import { z } from 'astro/zod';
 import { CLAVES_DIA } from '../scripts/logica/tiempo.ts';
-import { DIBUJOS, type Dibujo } from '../scripts/dibujos.ts';
 
 export const CLAVES_TEXTO = [
-  'metaTitle', 'metaDesc', 'large', 'tagline', 'place', 'searchLabel', 'searchPh', 'clear', 'navLabel', 'langBtn',
-  'cue', 'hoursToday', 'pay', 'noPromoT', 'noPromoD', 'promoToday', 'addPrefix', 'more', 'minus', 'inOrder',
-  'results', 'noResT', 'noResD', 'seeAll', 'plato1', 'platoN', 'peekEmpty', 'peekEmptySub', 'peekTitle', 'open',
-  'total', 'sheetTitle', 'close', 'mesa', 'mesaNote', 'dec', 'inc', 'qtyOf', 'addNote', 'editNote', 'noteLabel',
-  'notePh', 'save', 'promoDiscount', 'waiterBtn', 'waBtn', 'notCharge', 'clearBtn', 'clearQ', 'clearYes', 'clearNo',
-  'cleared', 'emptyHand', 'emptyD', 'backMenu', 'waiterTitle', 'waiterSub', 'waiterEn', 'waiterClose', 'waiterCount',
-  'fAdd', 'fAddMore', 'fQty', 'fNone', 'price', 'inSpanish', 'added', 'removed', 'removedAll', 'visitTitle', 'hoursT',
-  'closedDay', 'hoursRange', 'payT', 'whereT', 'phoneT', 'wifiT', 'wifiNet', 'wifiPass', 'socialT', 'copyAddr',
-  'copyPhone', 'copied', 'copyFail', 'legal', 'waHello', 'waEncargo', 'waTotalPend', 'waTotal', 'waAsk',
+  'metaTitle', 'metaDesc', 'skip', 'h1', 'langLabel', 'todayHours', 'todayClosed', 'crave', 'navLabel',
+  'searchOpen', 'searchLabel', 'searchPh', 'searchClose', 'results', 'noResT', 'noResD', 'seeAll',
+  'item1', 'itemN', 'dish1', 'dishN', 'drink1', 'drinkN', 'add', 'decPre', 'incPre',
+  'promoToday', 'promoNext', 'promoNextS', 'see', 'bar', 'view', 'barAria', 'ribbon',
+  'order', 'close', 'each', 'total', 'fineDemo', 'fine', 'noTotal', 'show', 'waBtn', 'keep',
+  'clearBtn', 'clearQ', 'clearYes', 'clearNo', 'cleared', 'empty1', 'empty2', 'seeMenu', 'mesa', 'mesaNote',
+  'addNote', 'editNote', 'noteLabel', 'notePh', 'save',
+  'waiterK', 'waiterTitle', 'waiterNote', 'waiterCount', 'waiterDemo', 'waiterPromo', 'back',
+  'fichaAdd', 'fichaHave', 'fichaQty', 'inSpanish', 'added', 'addedTotal', 'removed', 'removedAll',
+  'visitTitle', 'hoursT', 'closedDay', 'hoursRange', 'payT', 'whereT', 'phoneT', 'wifiT', 'wifiNet', 'wifiPass',
+  'socialT', 'copyAddr', 'copyPhone', 'copied', 'copyFail', 'legal', 'directions',
+  'waHello', 'waEncargo', 'waTotalPend', 'waTotal', 'waAsk',
   'updated', 'copiaT', 'copiaD', 'copiaBtn', 'installT', 'installD', 'installBtn', 'installIos', 'installed',
 ] as const;
 
@@ -24,29 +26,33 @@ const bilingue = z.strictObject({ es: texto, en: texto });
 const id = z.string().regex(/^[a-z0-9-]+$/, 'Usa solo minúsculas, números y guiones (sin acentos ni espacios)');
 const hora = z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/, 'Hora en formato de 24 horas, por ejemplo "12:00" o "22:30"');
 const dia = z.enum(CLAVES_DIA, { error: `Día no válido. Usa: ${CLAVES_DIA.join(', ')} (sin acentos)` });
-const dibujo = z.enum(Object.keys(DIBUJOS) as [Dibujo, ...Dibujo[]], {
-  error: `Dibujo no válido. Usa: ${Object.keys(DIBUJOS).join(', ')}`,
-});
 const precio = z
   .number({ error: 'El precio va como número sin signo de pesos (por ejemplo 145), o null si aún no se sabe' })
-  .positive('El precio debe ser mayor que cero')
-  .nullable();
+  .positive('El precio debe ser mayor que cero');
+/** Nombre de un archivo de src/fotos/ (sin carpeta). */
+const foto = z.string().regex(/^[a-z0-9-]+\.(jpe?g|png|webp)$/, 'Va el nombre del archivo de src/fotos/, por ejemplo "taco-camaron.jpg" (minúsculas, sin espacios)');
 
 const textos = z.record(z.enum(CLAVES_TEXTO), z.string());
 
 const etiqueta = z.strictObject({
   texto: bilingue,
+  /** true: se pinta en rojo (crudo, picante) */
   alerta: z.boolean(),
+  /** false: solo sale en la ficha del platillo, no en la lista (por ejemplo «Con alcohol») */
+  enLista: z.boolean(),
   aviso: z.strictObject({ titulo: bilingue, texto: bilingue }),
+  /** texto que se agrega al renglón del pedido */
   comanda: bilingue.optional(),
 });
 
 const platillo = z.strictObject({
   id,
   seccion: id,
-  dibujo,
+  foto: foto.nullable(),
+  /** foto grande, de orilla a orilla (el platillo estrella de la sección) */
+  destacado: z.boolean().optional(),
   etiquetas: z.array(id),
-  precio,
+  precio: precio.nullable(),
   nombre: bilingue,
   descripcion: bilingue,
 });
@@ -54,31 +60,49 @@ const platillo = z.strictObject({
 const promo = z.strictObject({
   dia,
   platillo: id,
+  /** «Margaritas 2×1» */
   titulo: bilingue,
-  condiciones: bilingue,
-  ver: bilingue,
-  resumen: bilingue,
+  /** «¿Ya tienes con quién brindar?» */
+  frase: bilingue,
+  /** etiqueta junto al platillo: «2×1 hoy» */
   etiqueta: bilingue,
-  comanda: bilingue,
+  /** aviso en el pedido cuando el platillo está en él */
+  pedido: bilingue,
+  /** aviso en la ficha del platillo */
   aviso: z.strictObject({ titulo: bilingue, texto: bilingue }),
+  /** para el mesero, en español: «margaritas 2×1, en consumo en el local.» */
   mesero: texto,
 });
 
 export const esquemaMenu = z
   .strictObject({
+    portada: z.strictObject({ platillo: id, etiqueta: bilingue }),
     secciones: z
       .array(
         z.strictObject({
           id,
           nombre: bilingue,
+          /** mini foto del botón de la categoría */
+          foto: foto.nullable(),
+          /** cómo se cuentan: «7 platillos» o «5 bebidas» */
+          unidad: z.enum(['platillo', 'bebida'], { error: 'La unidad es "platillo" o "bebida"' }),
+          /** título del bloque de los que no tienen foto: «Más del mar» */
+          mas: bilingue,
           nota: bilingue.nullable(),
           /** palabras extra para el buscador que encuentran todos los platillos de la sección ("bebidas", "drinks") */
           claves: bilingue.optional(),
         }),
       )
       .min(1),
-    casa: z.array(id),
     platillos: z.array(platillo).min(1),
+    /** texto alternativo (para quien no ve la foto) y encuadre de cada foto */
+    fotos: z.record(foto, z.strictObject({
+      alt: bilingue,
+      /** qué parte de la foto queda a la vista cuando se recorta, como en CSS: "60% 55%" */
+      enfoque: z.string().regex(/^\d{1,3}% \d{1,3}%$/, 'El enfoque va como "50% 50%" (horizontal y vertical)').optional(),
+    })),
+    /** foto del bloque «Te esperamos en Conchal» */
+    fotoVisita: foto.nullable(),
     etiquetas: z.record(id, etiqueta),
     promos: z.array(promo),
     textos: z.strictObject({ es: textos, en: textos }),
@@ -87,26 +111,26 @@ export const esquemaMenu = z
     const problema = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message });
     const secciones = new Set(m.secciones.map((s) => s.id));
     const ids = new Set<string>();
+    const conFoto = (f: string | null, path: (string | number)[]) => {
+      if (f && !m.fotos[f]) problema(path, `La foto "${f}" no está en "fotos" (agrega su texto alternativo)`);
+    };
     if (secciones.size !== m.secciones.length) problema(['secciones'], 'Hay dos secciones con el mismo id');
-    if (!secciones.has('casa')) problema(['secciones'], 'Falta la sección "casa" (Lo de la casa)');
     m.platillos.forEach((p, i) => {
       if (ids.has(p.id)) problema(['platillos', i, 'id'], `El id "${p.id}" está repetido`);
       ids.add(p.id);
-      if (!secciones.has(p.seccion) || p.seccion === 'casa') {
-        problema(['platillos', i, 'seccion'], `La sección "${p.seccion}" no existe (o es "casa", que solo lleva accesos)`);
-      }
+      if (!secciones.has(p.seccion)) problema(['platillos', i, 'seccion'], `La sección "${p.seccion}" no existe`);
+      if (p.destacado && !p.foto) problema(['platillos', i, 'destacado'], 'Un platillo destacado necesita foto');
+      conFoto(p.foto, ['platillos', i, 'foto']);
       p.etiquetas.forEach((e, j) => {
         if (!m.etiquetas[e]) problema(['platillos', i, 'etiquetas', j], `La etiqueta "${e}" no está definida en "etiquetas"`);
       });
     });
     m.secciones.forEach((s, i) => {
-      if (s.id !== 'casa' && !m.platillos.some((p) => p.seccion === s.id)) {
-        problema(['secciones', i], `La sección "${s.id}" no tiene platillos`);
-      }
+      if (!m.platillos.some((p) => p.seccion === s.id)) problema(['secciones', i], `La sección "${s.id}" no tiene platillos`);
+      conFoto(s.foto, ['secciones', i, 'foto']);
     });
-    m.casa.forEach((c, i) => {
-      if (!ids.has(c)) problema(['casa', i], `El platillo "${c}" no existe`);
-    });
+    conFoto(m.fotoVisita, ['fotoVisita']);
+    if (!ids.has(m.portada.platillo)) problema(['portada', 'platillo'], `El platillo "${m.portada.platillo}" no existe`);
     const dias = new Set<string>();
     m.promos.forEach((p, i) => {
       if (!ids.has(p.platillo)) problema(['promos', i, 'platillo'], `El platillo "${p.platillo}" no existe`);
@@ -114,6 +138,13 @@ export const esquemaMenu = z
       dias.add(p.dia);
     });
   });
+
+/** Precios de ejemplo para enseñar la carta mientras el dueño confirma los reales (src/data/demo.json). */
+export const esquemaDemo = z.strictObject({
+  /** true: se muestran los precios de ejemplo con la cinta «Demo · precios de ejemplo» */
+  activo: z.boolean({ error: '"activo" va como true o false' }),
+  precios: z.record(id, precio),
+});
 
 const telefono = z
   .string()
@@ -156,8 +187,10 @@ export const esquemaNegocio = z.strictObject({
 });
 
 export type Menu = z.infer<typeof esquemaMenu>;
+export type Demo = z.infer<typeof esquemaDemo>;
 export type Negocio = z.infer<typeof esquemaNegocio>;
 export type Platillo = Menu['platillos'][number];
+export type Seccion = Menu['secciones'][number];
 export type Promo = Menu['promos'][number];
 export type Bilingue = z.infer<typeof bilingue>;
 export type ClaveTexto = (typeof CLAVES_TEXTO)[number];

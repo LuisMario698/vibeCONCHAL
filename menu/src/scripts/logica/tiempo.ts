@@ -137,3 +137,19 @@ export function textoEstado(estado: Estado, idioma: Idioma): string | null {
   const cuando = estado.cuando === 'hoy' ? 'today' : estado.cuando === 'manana' ? 'tomorrow' : NOMBRES_DIA.en[estado.cuando] ?? '';
   return `Closed now. Opens ${cuando} at ${h}`;
 }
+
+/** Frase corta para la banda de arriba: «Abierto · hasta las 22:00», «Cerrado · abre mañana a las 12:00». */
+export function textoEstadoCorto(estado: Estado, idioma: Idioma): string | null {
+  if (estado.abierto) {
+    const h = formatoHora(estado.cierra, idioma);
+    return idioma === 'es' ? `Abierto · hasta las ${h}` : `Open · until ${h}`;
+  }
+  if (estado.abre === null) return null;
+  const h = formatoHora(estado.abre, idioma);
+  if (idioma === 'es') {
+    const cuando = estado.cuando === 'hoy' ? 'hoy' : estado.cuando === 'manana' ? 'mañana' : `el ${NOMBRES_DIA.es[estado.cuando] ?? ''}`;
+    return `Cerrado · abre ${cuando} a las ${h}`;
+  }
+  const cuando = estado.cuando === 'hoy' ? 'today' : estado.cuando === 'manana' ? 'tomorrow' : NOMBRES_DIA.en[estado.cuando] ?? '';
+  return `Closed · opens ${cuando} at ${h}`;
+}

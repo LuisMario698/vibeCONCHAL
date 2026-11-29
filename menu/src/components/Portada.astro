@@ -1,0 +1,23 @@
+---
+/** La portada: el platillo de la casa en grande, con su foto (la única que se pide con prioridad alta). */
+import T from './T.astro';
+import Foto from './Foto.astro';
+import Control from './Control.astro';
+import { menu, platillo, precioDe } from '../data/index.ts';
+import { formatoPrecio } from '../scripts/logica/comanda.ts';
+
+const p = platillo(menu.portada.platillo);
+const precio = precioDe(p);
+---
+<section class="hero" aria-labelledby="hero-name" data-id={p.id}>
+  <p class="badge kicker"><T b={menu.portada.etiqueta} /></p>
+  {p.foto && <Foto archivo={p.foto} sizes="(min-width: 431px) 398px, calc(100vw - 32px)" proporcion={358 / 204} eager abrir={p.id} />}
+  <div class="hero-body">
+    <h2 class="hero-name serif" id="hero-name"><button type="button" class="abrir" data-open={p.id} aria-haspopup="dialog"><T b={p.nombre} /></button></h2>
+    <p class="hero-desc"><T b={p.descripcion} /></p>
+    <div class="hero-foot">
+      {precio !== null ? <span class="price">{formatoPrecio(precio)}</span> : <span></span>}
+      <Control id={p.id} nombre={p.nombre} />
+    </div>
+  </div>
+</section>

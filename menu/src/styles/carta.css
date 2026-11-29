@@ -1,0 +1,275 @@
+/* La página de la carta: banda de madera, portada, promo, categorías, lista, «Te esperamos» y la barra «Mi pedido». */
+
+.skip { position: absolute; left: 12px; top: -60px; z-index: 50; background: #fff; color: var(--ostra); font-weight: 700; padding: 12px 16px; border-radius: 12px; transition: top 150ms var(--ease); }
+.skip:focus-visible { top: 12px; }
+
+.app {
+  position: relative; max-width: 430px; margin: 0 auto; min-height: 100vh; min-height: 100dvh;
+  background: var(--blanco); overflow-x: clip; padding-bottom: calc(var(--bar-espacio) + env(safe-area-inset-bottom));
+}
+@media (min-width: 431px) { .app { box-shadow: 0 0 0 1px rgba(43,27,20,.06), 0 40px 90px -40px rgba(43,27,20,.45); } }
+
+/* ---------- aviso de carta guardada (sin señal) ---------- */
+.copia { display: none; }
+:root[data-copia] .copia {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  padding: 12px 16px 14px; background: var(--sol-claro); color: var(--tinta); font-size: 14px; line-height: 1.35;
+  box-shadow: inset 0 -1px 0 #EBD9B4;
+}
+
+/* ---------- banda de madera (la fachada) ---------- */
+.band { position: relative; color: #fff; background-color: var(--madera); background-image: var(--listones); padding: 4px 16px 82px; padding-top: max(4px, env(safe-area-inset-top)); }
+.band :focus-visible { outline-color: var(--azul); }
+.band-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; }
+.status { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; font-weight: 500; line-height: 1.25; color: var(--hueso); }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: #D9C7BA; flex: none; }
+.status.abierto i { background: var(--azul); box-shadow: 0 0 0 3px rgba(189,214,245,.22); }
+.lang { display: flex; flex: none; border-radius: 999px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.45); }
+.lang button { min-width: 50px; height: 44px; border-radius: 999px; font-size: 13px; font-weight: 700; letter-spacing: .1em; color: #fff; text-align: center; transition: background-color 180ms var(--ease), color 180ms var(--ease); }
+/* el idioma activo sale marcado desde el primer pintado (el script del <head> ya puso html[lang]) */
+:root:not([lang="en"]) .lang [data-lang="es"], :root[lang="en"] .lang [data-lang="en"] { background: #fff; color: var(--madera); }
+
+/* ---------- logo: el PNG blanco y, encima, la misma silueta recortada a la ostra y teñida de azul claro ----------
+   No es un dibujo nuevo: es la ostra del logo, como en el letrero real (letras blancas, ostra azul). */
+.logo { --s: 1; position: relative; width: calc(150px * var(--s)); height: calc(111px * var(--s)); margin: 0 auto; }
+.logo img, .logo-ostra { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.logo-ostra {
+  background: var(--azul);
+  -webkit-mask: var(--logo) 0 0 / 100% 100% no-repeat; mask: var(--logo) 0 0 / 100% 100% no-repeat;
+  clip-path: polygon(29.7% 68.8%, 30% 61.4%, 30.2% 56%, 31.1% 53.7%, 31.4% 53.3%, 42.2% 42%, 59.2% 36%, 60.6% 36.1%, 61.4% 36.5%, 62.3% 37.2%, 68.4% 66.5%, 68.4% 68.8%, 68.1% 69.6%, 67.8% 69.9%, 64.2% 73.9%, 57.4% 77.2%, 54.2% 78.4%, 48.3% 78.9%, 48% 78.9%, 43.9% 77.7%, 43% 77.3%, 38.1% 74.8%, 29.7% 70.3%);
+}
+
+/* ---------- portada: el platillo de la casa ---------- */
+.hero {
+  position: relative; z-index: 1; margin: -68px 16px 0; background: #fff; border-radius: 24px; overflow: hidden;
+  box-shadow: 0 24px 40px -26px rgba(43,27,20,.6), 0 0 0 1px rgba(43,27,20,.05);
+}
+.hero .ph { aspect-ratio: 358 / 204; }
+.badge { position: absolute; z-index: 2; top: 12px; left: 12px; background: rgba(255,255,255,.95); color: var(--tinta); padding: 7px 11px 6px; border-radius: 999px; font-size: 11px; pointer-events: none; }
+.hero-body { padding: 14px 16px; }
+.hero-name { font-size: 34px; line-height: 1; letter-spacing: -.022em; }
+.hero-desc { margin: 7px 0 12px; color: var(--piel); font-size: 15px; line-height: 1.4; }
+.hero-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hero-foot .price { font-size: 21px; }
+
+/* el nombre del platillo abre su ficha; ::after agranda la zona que se toca a 44 px de alto sin mover el texto */
+.abrir { position: relative; display: inline; font: inherit; letter-spacing: inherit; text-align: left; border-radius: 6px; }
+.abrir::after { content: ""; position: absolute; inset: -11px -4px; }
+.abrir:active { color: var(--ostra); }
+@media (hover: hover) { .abrir:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; } }
+
+/* ---------- píldora de sol: la promo del día (o la próxima) ---------- */
+.promo {
+  display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 12px 16px 0; min-height: 68px;
+  padding: 8px 16px 8px 8px; background: var(--sol); color: var(--tinta); border-radius: 34px; text-align: left;
+  transition: transform 150ms var(--ease);
+  position: relative; overflow: hidden; isolation: isolate;
+  /* al abrir la carta late una vez y le pasa un destello (solo transform: nada que repinte) */
+  animation: sol 900ms ease-in-out 400ms 1 backwards;
+}
+.promo::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-110%);
+  background: linear-gradient(105deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.5) 50%, rgba(255,255,255,0) 70%);
+  animation: sol-brillo 900ms cubic-bezier(.45,0,.35,1) 400ms 1 both;
+}
+.promo:active { transform: scale(.985); }
+.promo:focus-visible { outline-offset: 3px; }
+@keyframes sol { 40% { transform: scale(1.025); } }
+@keyframes sol-brillo { to { transform: translateX(110%); } }
+.promo .ph { width: 52px; height: 52px; border-radius: 50%; flex: none; }
+.promo-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.promo-k { font-size: 10.5px; }
+.promo-t { font-size: 19px; line-height: 1.15; }
+.promo-s { font-size: 13px; line-height: 1.3; }
+.promo-go { display: flex; align-items: center; gap: 2px; font-weight: 700; font-size: 14px; flex: none; }
+.promo-go b { font-size: 22px; line-height: 1; font-weight: 500; margin-top: -2px; }
+
+/* ---------- categorías ---------- */
+.crave { padding: 20px 16px 6px; font-size: 24px; line-height: 1.1; }
+.catnav { position: sticky; top: 0; z-index: 20; background: #fff; transition: box-shadow 200ms var(--ease); }
+.catnav.stuck { box-shadow: 0 10px 18px -16px rgba(43,27,20,.55); }
+.cats-row { display: flex; align-items: flex-start; }
+.lupa {
+  flex: none; display: grid; place-items: center; width: 50px; height: 50px; margin: 10px 0 0 16px; border-radius: 50%;
+  background: var(--hueso); color: var(--tinta);
+}
+.lupa svg, .buscador svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.cats {
+  position: relative; flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain;
+  scrollbar-width: none; padding: 10px 16px 19px 8px;
+  /* las categorías que se van a la izquierda se desvanecen junto a la lupa en vez de cortarse en seco */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0 4px, #000 28px); mask-image: linear-gradient(90deg, transparent 0 4px, #000 28px);
+}
+.cats::-webkit-scrollbar { display: none; }
+.chip {
+  display: flex; align-items: center; gap: 9px; flex: none; height: 50px; padding: 0 16px 0 7px; border-radius: 999px;
+  background: var(--hueso); color: var(--tinta); text-decoration: none; font-size: 15px; font-weight: 600; white-space: nowrap;
+  transition: background-color 200ms var(--ease);
+}
+.chip .ph { width: 36px; height: 36px; border-radius: 50%; flex: none; }
+.chip[aria-current="true"] { background: var(--azul); }
+.chip.sin-foto { padding-left: 16px; }
+/* la ola azul bajo la categoría activa: se desliza a la siguiente al hacer scroll */
+.wave {
+  position: absolute; left: 0; bottom: 4px; height: 8px; width: 40px; pointer-events: none; opacity: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8' viewBox='0 0 16 8'%3E%3Cpath d='M0 4 Q4 0.6 8 4 T16 4' fill='none' stroke='%232C4A6E' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x left center / 16px 8px;
+}
+.wave.on { opacity: 1; }
+
+/* buscador: la lupa lo abre en el lugar de las categorías */
+.buscador { display: flex; align-items: center; gap: 8px; padding: 10px 8px 10px 16px; }
+.buscador-campo { position: relative; flex: 1; min-width: 0; }
+.buscador-campo svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--piel); pointer-events: none; }
+.buscador input {
+  width: 100%; height: 50px; padding: 0 14px 0 44px; border: 0; border-radius: 999px; background: var(--hueso);
+  font-size: 16px; color: var(--tinta);
+}
+.buscador input::placeholder { color: var(--piel); opacity: 1; }
+.buscador input::-webkit-search-cancel-button { display: none; }
+.buscador input:focus-visible { outline: 3px solid var(--ostra); outline-offset: 0; }
+.q-status { padding: 0 16px 12px; color: var(--piel); font-size: 14px; line-height: 1.35; }
+.q-status:empty { padding: 0; }
+.buscando .hero, .buscando .promo, .buscando .crave, .buscando .sec-k { display: none; }
+.buscando .cats-row { display: none; }
+/* (la banda deja espacio abajo para que la portada se monte encima; al buscar no hay portada) */
+.buscando .band { padding-bottom: 14px; }
+
+/* ---------- lista ---------- */
+.list { padding: 0 16px; --thumb: clamp(116px, 33vw, 132px); }
+.list:focus { outline: none; }
+.sec { padding-top: 18px; }
+.sec + .sec { padding-top: 56px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.sec-h { font-size: 34px; line-height: 1; letter-spacing: -.022em; }
+.sec-h:focus-visible { outline-offset: 4px; border-radius: 4px; }
+.sec-k { color: var(--piel); flex: none; }
+.sec-nota { margin: -8px 0 18px; color: var(--piel); font-size: 15px; }
+.dishes { display: flex; flex-direction: column; gap: 32px; }
+
+.dish-name { font-size: 21px; line-height: 1.12; }
+.dish-desc { margin-top: 5px; color: var(--piel); font-size: 15px; line-height: 1.4; }
+.dish-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
+
+/* fila con foto: texto a la izquierda, foto a la derecha y el botón montado en el borde de la foto
+   (el patrón que el turista ya conoce de las apps de comida); el precio baja a la altura del botón */
+.dish--row { display: grid; grid-template-columns: minmax(0, 1fr) var(--thumb); column-gap: 16px; }
+.dish--row .dish-txt { display: flex; flex-direction: column; padding: 2px 0 11px; }
+.dish--row .price { margin-top: auto; padding-top: 12px; line-height: 22px; }
+.dish-media { position: relative; padding-bottom: 24px; }
+.dish-media .ph { width: var(--thumb); height: var(--thumb); border-radius: 18px; }
+.dish-media .ctl { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); box-shadow: inset 0 0 0 2px var(--ostra), 0 6px 14px -6px rgba(43,27,20,.45); }
+
+/* platillo estrella de la sección: foto a sangre, de orilla a orilla */
+.dish--big { margin: 0 -16px; }
+.dish--big .ph { aspect-ratio: 4 / 3; }
+.dish--big .dish-txt, .dish--big .dish-foot { padding: 0 16px; }
+.dish--big .dish-txt { margin-top: 16px; }
+.dish--big .dish-name { font-size: 28px; line-height: 1.05; letter-spacing: -.018em; }
+
+/* los que aún no tienen foto: un solo bloque hueso, separados por aire (sin líneas ni renglones) */
+.more { background: var(--hueso); border-radius: 22px; padding: 18px 16px 20px; --tag-bg: #fff; }
+.more-k { color: var(--piel); }
+.more-list { display: flex; flex-direction: column; gap: 26px; margin-top: 14px; }
+.dish--plain .dish-name { font-size: 20px; }
+.dish--plain .dish-foot { margin-top: 10px; }
+
+.dish.pulse { animation: pulso 250ms ease-out 1; }
+@keyframes pulso { 50% { transform: scale(1.012); } }
+
+.noresults { padding: 8px 0 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; color: var(--piel); }
+.noresults .btn { width: auto; padding: 0 22px; }
+
+/* ---------- Te esperamos en Conchal ---------- */
+.info { margin: 56px 16px 0; background: var(--hueso); border-radius: 24px; overflow: hidden; }
+.info > .ph { aspect-ratio: 2 / 1; }
+.info-body { padding: 18px 18px 22px; }
+.info-h { font-size: 26px; line-height: 1.1; }
+.info-h:focus-visible { outline-offset: 4px; border-radius: 4px; }
+.info dl { margin-top: 16px; display: grid; gap: 16px; }
+.info dt { color: var(--piel); }
+.info dd { margin-top: 4px; font-size: 15px; line-height: 1.45; }
+.info .sel { user-select: text; -webkit-user-select: text; }
+.info .tel { font-variant-numeric: tabular-nums; font-weight: 700; }
+/* el teléfono se toca para llamar */
+.info a.tel { display: inline-flex; align-items: center; min-height: 44px; color: var(--ostra); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.copiar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.copiar-ok { color: var(--ostra); font-weight: 700; font-size: 14px; }
+.redes { display: flex; flex-direction: column; align-items: flex-start; }
+.redes a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ostra); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.legal { margin-top: 16px; font-size: 13px; line-height: 1.45; color: var(--piel); }
+.legal + .legal { margin-top: 8px; }
+
+.instalar { margin-top: 18px; padding: 16px; border-radius: 18px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.instalar h3 { font-size: 19px; line-height: 1.2; }
+.instalar .d { color: var(--piel); font-size: 15px; }
+.instalar .btn { margin-top: 4px; }
+.instalar .ios { font-weight: 700; font-size: 15px; }
+.instalar .hecho { font-weight: 700; color: var(--ostra); }
+
+/* ---------- barra «Mi pedido» ---------- */
+.bar {
+  position: fixed; z-index: 30; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); width: calc(var(--col) - 24px); height: 62px;
+  display: flex; align-items: center; gap: 12px; padding: 0 18px 0 13px; border-radius: 20px; color: #fff; text-align: left;
+  background-color: var(--madera); background-image: var(--listones); box-shadow: 0 16px 30px -14px rgba(43,27,20,.7);
+  transform: translate(-50%, 0); transition: transform 220ms var(--ease), opacity 220ms var(--ease);
+}
+:root[data-demo] .bar { bottom: calc(36px + env(safe-area-inset-bottom)); }
+.bar.off { transform: translate(-50%, 150%); opacity: 0; pointer-events: none; visibility: hidden; transition: transform 220ms var(--ease), opacity 220ms var(--ease), visibility 0s 220ms; }
+.bar:focus-visible { outline: 3px solid var(--ostra); outline-offset: 3px; }
+.bar-n { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 999px; background: var(--azul); color: var(--tinta); font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; }
+.bar-l { font-weight: 700; font-size: 16px; white-space: nowrap; }
+.bar-t { margin-left: auto; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bar-go { display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 600; color: var(--hueso); }
+.bar-t:empty + .bar-go { margin-left: auto; }
+.bar-go b { font-size: 22px; font-weight: 500; line-height: 1; margin-top: -2px; }
+
+.ribbon {
+  position: fixed; z-index: 31; left: 50%; bottom: 0; width: var(--col); transform: translateX(-50%);
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); background: var(--hueso); color: var(--piel); text-align: center;
+  font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; line-height: 1.3; box-shadow: 0 -1px 0 #E6DCD3;
+}
+
+/* ---------- teléfonos bajitos (320 × 568): que la promo y las categorías asomen en la primera pantalla ---------- */
+@media (max-height: 700px) {
+  .band { padding-bottom: 62px; }
+  .band-top { min-height: 48px; }
+  .logo { --s: .74; }
+  .hero { margin-top: -50px; }
+  .hero-body { padding: 12px 14px 14px; }
+  .hero-name { font-size: 28px; }
+  /* la descripción se queda en un renglón (al turista le dice qué es el platillo); la foto baja un poco */
+  .hero .ph { aspect-ratio: 2.9; }
+  .hero-desc { margin: 3px 0 0; font-size: 14px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .hero-foot { margin-top: 10px; }
+  .promo { margin-top: 10px; min-height: 62px; }
+  .promo .ph { width: 46px; height: 46px; }
+  .crave { padding-top: 12px; font-size: 21px; }
+}
+@media (max-height: 600px) { .crave { display: none; } .hero .ph { aspect-ratio: 2.3; } }
+/* teléfono en horizontal: barras fijas más bajitas para que quede pantalla para la carta */
+@media (max-height: 500px) {
+  .lupa { width: 44px; height: 44px; margin-top: 6px; }
+  .cats { padding-top: 6px; padding-bottom: 14px; }
+  .chip { height: 44px; }
+  .chip .ph { width: 32px; height: 32px; }
+  .wave { bottom: 2px; }
+  .buscador { padding-block: 6px; }
+  .buscador input { height: 44px; }
+  .bar { height: 54px; bottom: calc(8px + env(safe-area-inset-bottom)); }
+  :root[data-demo] .bar { bottom: calc(30px + env(safe-area-inset-bottom)); }
+  .ribbon { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+}
+/* con la letra al 200 % en un teléfono (de 160 a 215 px de ancho): la foto arriba y el texto a todo lo ancho */
+@media (max-width: 300px) {
+  .dish--row { display: flex; flex-direction: column-reverse; }
+  .dish-media { align-self: flex-start; margin-bottom: 12px; }
+  .dish--row .dish-txt { padding-bottom: 0; }
+  /* la cinta de la demo en un renglón (dos taparían la barra «Mi pedido») */
+  .ribbon { letter-spacing: .03em; padding-inline: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+/* pantallas angostas: la píldora de promo se queda en dos renglones */
+@media (max-width: 359px) {
+  .promo-k { letter-spacing: .08em; }
+  .promo-s, .promo-go span { display: none; }
+  .status { font-size: 12px; }
+}

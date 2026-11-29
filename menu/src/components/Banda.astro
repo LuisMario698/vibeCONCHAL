@@ -1,0 +1,31 @@
+---
+/**
+ * La banda de madera de arriba, como la fachada: horario de hoy, ES | EN y el logo.
+ * El horario sale impreso para cada día (el CSS muestra el de hoy según html[data-dia]); el script lo cambia por
+ * «Abierto · hasta las 22:00» o «Cerrado · abre …», calculado en Hermosillo.
+ */
+import T from './T.astro';
+import Logo from './Logo.astro';
+import { negocio, textos } from '../data/index.ts';
+import { CLAVES_DIA, formatoHora, type Idioma } from '../scripts/logica/tiempo.ts';
+
+const hoy = (dia: number, l: Idioma) => {
+  const h = negocio.horario[CLAVES_DIA[dia] ?? 'domingo'];
+  return h ? textos[l].todayHours.replace('{a}', formatoHora(h.abre, l)).replace('{c}', formatoHora(h.cierra, l)) : textos[l].todayClosed;
+};
+---
+<header class="band">
+  <h1 class="sr"><T k="h1" /></h1>
+  <div class="band-top">
+    <p class="status" id="status">
+      <i aria-hidden="true"></i>
+      <span id="statusTxt">{[0, 1, 2, 3, 4, 5, 6].map((d) => <span data-dias={String(d)}><T b={{ es: hoy(d, 'es'), en: hoy(d, 'en') }} /></span>)}</span>
+    </p>
+    <div class="lang" role="group" aria-labelledby="langLabel">
+      <span class="sr" id="langLabel"><T k="langLabel" /></span>
+      <button type="button" data-lang="es" aria-pressed="true" lang="es">ES<span class="sr"> · Español</span></button>
+      <button type="button" data-lang="en" aria-pressed="false" lang="en">EN<span class="sr"> · English</span></button>
+    </div>
+  </div>
+  <Logo />
+</header>

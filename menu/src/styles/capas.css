@@ -1,0 +1,179 @@
+/* Capas sobre la carta: «Mi pedido» (hoja que sube), la ficha del platillo (hoja con la foto grande) y la vista para
+   el mesero (pantalla completa). Son <dialog> nativos: el resto de la página queda inerte mientras están abiertos.
+   El contenido lo pinta src/scripts/app.ts. */
+
+dialog { color: var(--tinta); padding: 0; border: 0; max-width: 100%; max-height: 100%; background: #fff; }
+
+/* ---------- hoja que sube desde abajo (pedido y ficha) ----------
+   El <dialog> es transparente y no recorta: la hoja blanca es .hoja-in. Así la foto de la ficha puede volar desde
+   la lista por encima del velo (movimiento.ts). .open = la hoja en su lugar; .velo = el velo café. */
+.hoja {
+  /* fija abajo, como un <dialog> modal, también mientras se va ya cerrada (abajo) */
+  position: fixed; inset-block: 0; width: var(--col); margin: auto auto 0; max-height: 92dvh; overflow: visible; background: transparent;
+  transform: translateY(100%); transition: transform 220ms var(--ease);
+}
+.hoja.open { transform: none; }
+.hoja::backdrop { background: rgba(43,27,20,.6); opacity: 0; transition: opacity 340ms ease; }
+.hoja.velo::backdrop { opacity: 1; }
+/* al cerrar, la hoja deja de ser modal al instante (la carta ya se puede tocar, movimiento.ts: SUELTA) pero sigue
+   pintada en la capa de arriba mientras termina de irse; ya no recibe toques */
+@supports (overlay: auto) {
+  .hoja {
+    transition-property: transform, overlay, display; transition-duration: 220ms, 460ms, 460ms;
+    transition-timing-function: var(--ease), linear, linear; transition-behavior: allow-discrete;
+  }
+  .hoja::backdrop {
+    transition-property: opacity, overlay, display; transition-duration: 340ms, 460ms, 460ms;
+    transition-timing-function: ease, linear, linear; transition-behavior: allow-discrete;
+  }
+}
+.hoja:not([open]), .hoja:not([open])::backdrop { pointer-events: none; }
+.hoja-in { position: relative; display: flex; flex-direction: column; max-height: 92dvh; background: #fff; border-radius: 26px 26px 0 0; overflow: hidden; }
+/* la foto que vuela entre la lista y la ficha (y la que se queda escondida mientras tanto) */
+.foto-vuela { position: absolute; z-index: 1; max-width: none; object-fit: fill; transform-origin: 0 0; pointer-events: none; will-change: transform; }
+.oculta { visibility: hidden; }
+/* el aro azul que se dibuja por la orilla de la foto de la ficha (debajo de la agarradera y de la ✕) */
+.aro { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.aro path { fill: none; stroke-dasharray: 1 2; stroke-dashoffset: 1; stroke-linecap: round; }
+.aro .aro-sombra { stroke: rgba(34,59,89,.45); stroke-width: 5; }
+.aro .aro-linea { stroke: var(--azul); stroke-width: 2.5; }
+.grab { width: 40px; height: 5px; border-radius: 9px; background: #D8CABD; margin: 10px auto 0; flex: none; }
+/* zonas para deslizar hacia abajo y cerrar (la lista de adentro sigue haciendo scroll) */
+[data-arrastre] { touch-action: none; }
+
+/* ---------- Mi pedido ---------- */
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px 6px 20px; flex: none; }
+.sheet-h { font-size: 27px; line-height: 1.1; }
+.sheet-body { overflow-y: auto; padding: 4px 20px 8px; overscroll-behavior: contain; }
+.mesa { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 2px 0 12px; }
+.mesa-n { display: inline-block; padding: 6px 12px 5px; border-radius: 999px; background: var(--azul); font-weight: 800; font-size: 15px; }
+.mesa small { color: var(--piel); font-size: 14px; }
+.lines { display: flex; flex-direction: column; gap: 8px; }
+.line { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 8px; align-items: center; padding: 14px 12px 12px 16px; background: var(--hueso); border-radius: 18px; --tag-bg: #fff; }
+.line-name { font-size: 19px; line-height: 1.15; overflow-wrap: anywhere; }
+.line-tot { font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.line-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--piel); font-size: 14px; }
+.line .ctl { justify-self: end; }
+.line-note { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.line-note p { font-size: 15px; color: var(--tinta); overflow-wrap: anywhere; min-width: 0; }
+.line-note p b { font-weight: 600; color: var(--piel); }
+.line-note .txtbtn { padding: 0 4px; font-size: 14px; }
+.note-edit { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; }
+.note-edit label { font-weight: 700; font-size: 14px; color: var(--piel); }
+.note-edit .row { display: flex; gap: 8px; }
+.note-edit input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px #D8CABD; font-size: 16px; }
+.note-edit input:focus-visible { outline: 3px solid var(--ostra); outline-offset: 0; }
+.note-edit .btn { width: auto; min-height: 44px; padding: 0 16px; font-size: 15px; border-radius: 12px; }
+.promo-note { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: var(--sol-claro); font-size: 14px; line-height: 1.35; }
+.promo-note .tag { flex: none; margin-top: 1px; }
+.empty { padding: 22px 0 8px; text-align: center; }
+.empty p { font-size: 16px; color: var(--piel); }
+.empty .serif { font-size: 24px; color: var(--tinta); margin-bottom: 6px; }
+.sheet-foot { flex: none; padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -1px 0 var(--hueso-2); }
+.sum { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sum > span { font-weight: 600; font-size: 16px; }
+.sum strong { font-size: 26px; font-variant-numeric: tabular-nums; }
+.fine { margin-top: 2px; font-size: 13px; color: var(--piel); }
+.sheet-foot .btn { margin-top: 14px; }
+.sheet-foot .btn + .btn { margin-top: 8px; }
+.sheet-sec { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.confirm { margin-top: 12px; padding: 14px; border-radius: 16px; box-shadow: inset 0 0 0 2px var(--rojo); }
+.confirm p { font-weight: 700; }
+.confirm .two { display: flex; gap: 8px; margin-top: 10px; }
+.confirm .two .btn { margin: 0; min-height: 48px; font-size: 15px; }
+.confirm .btn--alerta { background: var(--rojo); }
+
+/* ---------- ficha del platillo ---------- */
+.ficha { max-height: 94dvh; }
+.ficha .hoja-in { max-height: 94dvh; }
+.ficha-scroll { overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; }
+.ficha-media { position: relative; flex: none; }
+/* 4:3; las fotos panorámicas (el taco) hasta 2:1, para que se vean completas (--ficha-ar lo pone app.ts) */
+.ficha-media .ph { aspect-ratio: var(--ficha-ar, 4 / 3); }
+.ficha-media .grab { position: absolute; z-index: 2; left: 50%; top: 0; margin-left: -20px; background: rgba(255,255,255,.85); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+/* platillo sin foto: bloque de madera con el nombre grande (sin dibujos) */
+.ficha-sin {
+  display: flex; align-items: flex-end; min-height: 200px; padding: 40px 20px 22px; color: #fff;
+  background-color: var(--madera); background-image: var(--listones);
+}
+.ficha-sin .ficha-h { font-size: 40px; line-height: 1; letter-spacing: -.022em; }
+.ficha-cerrar {
+  position: absolute; z-index: 3; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(255,255,255,.95); color: var(--tinta); box-shadow: 0 2px 10px -2px rgba(43,27,20,.4);
+}
+.ficha-cerrar svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; fill: none; }
+.ficha-body { padding: 18px 20px 20px; }
+.ficha-k { color: var(--piel); }
+.ficha-h { font-size: 32px; line-height: 1.05; letter-spacing: -.02em; }
+.ficha-h-in { display: block; }
+/* mientras el nombre sube, su caja lo recorta (como si saliera de una ranura) */
+.ficha-h.ranura { overflow: hidden; padding-bottom: .16em; margin-bottom: -.16em; }
+.ficha-body .ficha-h { margin-top: 6px; }
+.ficha-h:focus-visible { outline-offset: 4px; border-radius: 4px; transition: outline-color 200ms ease-out; }
+/* (mientras sube, el anillo de foco no se dibuja vacío alrededor de la ranura: aparece cuando el nombre ya llegó) */
+.ficha-h.ranura:focus-visible { outline-color: transparent; transition: none; }
+.ficha-otro { margin-top: 4px; color: var(--piel); font-size: 15px; }
+.ficha-precio { margin-top: 12px; font-size: 24px; }
+.ficha-desc { margin-top: 12px; font-size: 17px; line-height: 1.45; }
+.avisos { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.avisos li { padding: 12px 14px; border-radius: 14px; background: var(--hueso); font-size: 14px; line-height: 1.4; }
+.avisos li b { display: block; font-size: 15px; }
+.avisos li.alerta b { color: var(--rojo); }
+.avisos li.promo-a { background: var(--sol-claro); }
+.ficha-ya { margin-top: 16px; font-weight: 700; color: var(--ostra); font-size: 15px; }
+.ficha-foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -1px 0 var(--hueso-2); background: #fff; }
+.paso { display: flex; align-items: center; flex: none; height: 54px; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--ostra); color: var(--ostra); }
+.paso button { width: 48px; height: 54px; border-radius: 999px; display: grid; place-items: center; font-size: 24px; font-weight: 500; }
+.paso button:disabled { opacity: .35; cursor: default; }
+.paso output { min-width: 22px; text-align: center; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+.ficha-foot .btn { flex: 1; min-width: 0; }
+
+/* ---------- vista para el mesero: pantalla completa, letra grande, siempre en español ---------- */
+.mesero { width: var(--col); height: 100dvh; max-height: 100dvh; margin: auto; opacity: 0; transition: opacity 200ms var(--ease); }
+.mesero.open { opacity: 1; }
+.mesero::backdrop { background: var(--tinta); }
+.mesero-in { display: flex; flex-direction: column; min-height: 100%; }
+.mesero-band { display: flex; align-items: center; gap: 12px; background-color: var(--madera); background-image: var(--listones); color: #fff; padding: 16px 16px 18px 20px; padding-top: max(16px, env(safe-area-inset-top)); }
+.mesero-band-txt { flex: 1; min-width: 0; }
+.mesero-band .kicker { color: var(--azul); }
+.mesero-band .logo { --s: .56; margin: 0; flex: none; }
+.mesero-h { font-size: 34px; line-height: 1.05; margin-top: 4px; }
+.mesero-note { margin-top: 8px; font-size: 14px; color: var(--hueso); }
+.mesero-body { flex: 1; padding: 12px 20px 20px; }
+.mesero-list li { display: flex; align-items: center; gap: 16px; padding: 10px 0; }
+.mesero-q { display: grid; place-items: center; flex: none; min-width: 56px; height: 56px; padding: 0 10px; border-radius: 999px; background: var(--hueso); font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mesero-n { font-size: 28px; line-height: 1.1; overflow-wrap: anywhere; min-width: 0; }
+.mesero-x { display: block; font-family: var(--sans); font-size: 15px; color: var(--piel); margin-top: 3px; letter-spacing: 0; font-weight: 500; }
+.mesero-x.nota { color: var(--tinta); font-size: 18px; font-weight: 600; }
+.mesero-x .tag { margin-left: 6px; vertical-align: 2px; }
+.mesero-promo { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 14px 16px; border-radius: 18px; background: var(--sol-claro); font-size: 17px; line-height: 1.3; }
+.mesero-promo .tag { flex: none; font-size: 12px; }
+.mesero-foot { padding: 16px 20px calc(20px + env(safe-area-inset-bottom)); background: var(--hueso); }
+.mesero-foot .sum strong { font-size: 34px; }
+.mesero-foot .btn { margin-top: 14px; }
+
+/* pantallas bajitas (teléfono en horizontal, o con la letra al 200 %): que quepan el nombre y los platillos */
+@media (max-height: 500px) {
+  /* la foto de la ficha deja ver el nombre y el precio sin tener que deslizar */
+  .ficha-media .ph { aspect-ratio: auto; height: 36dvh; min-height: 110px; }
+  /* «Mi pedido»: toda la hoja hace scroll (el pie fijo se comería la lista); el pie queda después de los platillos */
+  .sheet .hoja-in { overflow-y: auto; overscroll-behavior: contain; }
+  .sheet-body { overflow: visible; flex: none; }
+}
+
+/* con la letra al 200 % en un teléfono (menos de 300 px de ancho): en «Mi pedido», el nombre a lo ancho y «− n +»
+   en su propio renglón (si no, el nombre se queda sin espacio y sale una letra por renglón) */
+@media (max-width: 300px) {
+  .line { padding-inline: 10px; column-gap: 8px; }
+  .line-name { font-size: 17px; }
+  .line-meta, .line .ctl { grid-column: 1 / -1; }
+  .line .ctl { justify-self: start; }
+}
+
+@media (max-width: 359px) {
+  .ficha-foot { gap: 6px; padding-inline: 14px; }
+  .paso button { width: 44px; }
+  .ficha-foot .btn { font-size: 16px; padding: 8px 10px; }
+  .sheet-body, .sheet-foot { padding-inline: 14px; }
+  .line { padding-left: 12px; }
+}

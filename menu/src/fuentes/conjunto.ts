@@ -6,7 +6,7 @@
  * nombre), el navegador lo dibuja con la fuente de respaldo y lo demás sigue igual.
  *
  * Lo usan scripts/fuentes.ts (para recortar los archivos woff2) y src/layouts/Base.astro (para el unicode-range
- * de cada @font-face), así los dos dicen siempre lo mismo.
+ * de cada @font-face), así los dos dicen siempre lo mismo. Fraunces y DM Sans llevan el mismo conjunto.
  */
 
 const rango = (desde: number, hasta: number): string =>
@@ -17,13 +17,7 @@ export const CARACTERES =
   '\u00a0\u2009\u202f' + // espacios que no se cortan (los usa el formato de horas y números)
   '¡¿«»°ªº·×' +
   'áéíóúüñÁÉÍÓÚÜÑ' +
-  '–—‘’“”…•−→';
-
-/**
- * Caveat (letra de mano) solo escribe palitos, números, notas y avisos cortos: lleva letras, números y la
- * puntuación de una nota, sin símbolos técnicos. Es la fuente que más pesa por letra.
- */
-export const CARACTERES_MANO = [...CARACTERES].filter((c) => !'#$%&*+<=>@[\\]^_`{|}~•°ªº→'.includes(c)).join('');
+  '–—‘’“”…•−→›';
 
 /** Convierte los caracteres en el valor de `unicode-range` (U+20-7E,U+A0,…), con rangos contiguos juntos. */
 export function unicodeRange(caracteres: string = CARACTERES): string {

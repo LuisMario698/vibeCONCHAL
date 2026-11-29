@@ -1,219 +1,185 @@
 /*
-  Conchal · carta "Comanda"
-  Una sola columna de ancho de teléfono (máx. 430 px) centrada sobre el rosa del salón.
-  1rem = 18 px (o 22 px con Letra grande); todo se mide en rem.
-  Aquí viven los tokens, la base y lo que pinta el script (comanda, ficha, mesero, palitos).
-  Lo demás está en el <style> de cada componente.
+  Conchal · carta «Fachada»
+  Arriba, la banda de madera café con el logo, como la fachada; abajo, todo blanco y la comida en grande.
+  El azul (Azul Ostra) solo marca lo que se toca; el sol solo la promo; el rojo solo los avisos.
+  Una columna de ancho de teléfono (máx. 430 px), centrada en escritorio.
+
+  Este archivo: colores y medidas (tokens), la base y las piezas que se repiten (foto, botón Agregar, etiquetas).
+  carta.css: la página. capas.css: el pedido, la ficha del platillo y la vista para el mesero.
+  Contraste (WCAG 2.1): tinta/blanco 16.5:1 · piel/blanco 6.1:1 · blanco/madera 10.9:1 · blanco/ostra 9.1:1 ·
+  tinta/azul claro 11.1:1 · tinta/sol 8.9:1 · rojo/blanco 6.0:1 · rojo/hueso 5.3:1.
 */
 :root {
-  --scale: 1;
-  /* marca */
-  --crema: #FFF7F2; --marino: #1B2538; --rosa: #E8B3A8; --aguachile: #C2410C; --margarita: #F2C14E; --limon: #2F6B4F;
-  /* superficies */
-  --page: #E8B3A8;             /* fondo detrás de la columna en escritorio */
-  --bg: #FFF7F2;               /* la carta */
-  --band: #F6DCD5;             /* rosa claro del salón para encabezado y franja */
-  --paper: #FFFFFF;            /* hoja de libreta */
-  --ink: #1B2538;              /* texto */
-  --muted: #4B556A;            /* texto secundario, 7:1 sobre crema */
-  --line: rgba(27,37,56,.14);  /* separadores */
-  --rule: rgba(27,37,56,.32);  /* puntos guía, renglones */
-  --edge: rgba(27,37,56,.55);  /* borde de controles secundarios */
-  --ruling: rgba(34,64,154,.2);/* renglones azules de la libreta */
-  --margin-line: #E8B3A8;      /* margen de la libreta */
-  --hand: #22409A;             /* tinta de pluma del mesero */
-  --mark: #1B2538;             /* sección activa */
-  --press: #F6DCD5;
-  --accent: #C2410C; --on-accent: #FFFFFF; --accent-text: #AE3A0B;
-  --promo: #F2C14E; --on-promo: #1B2538;
-  --ok: #2F6B4F; --on-ok: #FFFFFF; --ok-text: #2F6B4F;
-  --btn2: #1B2538; --on-btn2: #FFF7F2;
-  --focus: #1B2538;
-  --chip: rgba(27,37,56,.08); --chip-warn: rgba(194,65,12,.1);
-  --scrim: rgba(20,27,43,.5);
-  --disc: #FFFFFF;
-  /* tipografía */
-  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: "Jost", "Futura", "Avenir Next", system-ui, sans-serif;
-  --font-hand: "Caveat", "Bradley Hand", "Segoe Print", cursive;
-  /* medidas */
-  --col: 430px;
-  /* el hueco del notch (en horizontal) solo cuenta si la columna llega a la orilla de la pantalla */
-  --fuera: max(0px, (100vw - var(--col)) / 2);
-  --gutter: max(1rem, calc(env(safe-area-inset-left, 0px) - var(--fuera)));
-  --gutter-r: max(1rem, calc(env(safe-area-inset-right, 0px) - var(--fuera)));
-  --tap: 2.75rem;              /* 49.5 px: objetivo táctil mínimo */
-  --bar-h: 3.5rem;             /* lo actualiza el script */
-  --peek-h: 5rem;              /* lo actualiza el script */
+  --blanco: #FFFFFF; --hueso: #F6F1EC; --hueso-2: #EEE6DE;
+  --madera: #5A3325; --tinta: #2B1B14; --piel: #7D5A4C;
+  --ostra: #2C4A6E; --ostra-2: #223B59; --azul: #BDD6F5;
+  --sol: #F2B33D; --sol-claro: #FDF1DA; --rojo: #B23A1E;
+  --fondo: #E9E1D9;              /* detrás de la columna en escritorio */
+  --foto: #E8DCD1;               /* recuadro de una foto que aún no llega */
+  --serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --sans: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --ease: cubic-bezier(.2,.8,.2,1);
+  --col: min(100vw, 430px);
+  /* listones de la fachada: sombra entre tabla y tabla y un brillo de arriba abajo */
+  --listones: linear-gradient(180deg, rgba(255,236,220,.07), rgba(0,0,0,.10)),
+    repeating-linear-gradient(90deg, transparent 0 13px, rgba(0,0,0,.15) 13px 15px, rgba(255,255,255,.04) 15px 16px);
+  --nav-h: 72px;                 /* alto de la barra de categorías; lo actualiza el script */
+  --bar-espacio: 100px;          /* lo que tapa abajo la barra «Mi pedido» (más la cinta de la demo, abajo) */
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #0C111C; --bg: #141B2B; --band: #1E2740; --paper: #1E2740; --ink: #FFF7F2; --muted: #C3C9D6;
-    --line: rgba(255,247,242,.14); --rule: rgba(255,247,242,.36); --margin-line: #8C5B53; --hand: #AFC4FF;
-    --edge: rgba(255,247,242,.55); --ruling: rgba(175,196,255,.2);
-    --mark: #E8B3A8; --press: #26304C; --accent: #C2410C; --on-accent: #FFFFFF; --accent-text: #FFA27A;
-    --ok: #2F6B4F; --on-ok: #FFFFFF; --ok-text: #93D3B0; --btn2: #E8B3A8; --on-btn2: #141B2B;
-    --focus: #F2C14E; --scrim: rgba(0,0,0,.62); --disc: #FFF7F2;
-    --chip: rgba(255,247,242,.12); --chip-warn: rgba(255,162,122,.14);
-    color-scheme: dark;
-  }
-}
-:root[data-large] { --scale: 1.22; }
-/* teléfono en horizontal: columna más ancha para que las secciones quepan en un renglón y quede pantalla para la carta */
-@media (orientation: landscape) and (max-height: 500px) { :root { --col: min(100vw, 640px); } }
+
+:root[data-demo] { --bar-espacio: 132px; }
 
 /* ---------- idioma: los dos viajan en el HTML y se muestra el activo ---------- */
 :root:not([lang="en"]) [data-l="en"],
 :root[lang="en"] [data-l="es"] { display: none !important; }
 
-/* ---------- promo del día: el script del <head> pone data-dia (0 = domingo) en <html> ---------- */
-:root:not([data-dia]) [data-promo-dias],
-:root[data-dia="0"] [data-promo-dias]:not([data-promo-dias~="0"]),
-:root[data-dia="1"] [data-promo-dias]:not([data-promo-dias~="1"]),
-:root[data-dia="2"] [data-promo-dias]:not([data-promo-dias~="2"]),
-:root[data-dia="3"] [data-promo-dias]:not([data-promo-dias~="3"]),
-:root[data-dia="4"] [data-promo-dias]:not([data-promo-dias~="4"]),
-:root[data-dia="5"] [data-promo-dias]:not([data-promo-dias~="5"]),
-:root[data-dia="6"] [data-promo-dias]:not([data-promo-dias~="6"]) { display: none !important; }
+/* ---------- lo que depende del día: el script del <head> pone data-dia (0 = domingo) en <html> ---------- */
+:root:not([data-dia]) [data-dias],
+:root[data-dia="0"] [data-dias]:not([data-dias~="0"]),
+:root[data-dia="1"] [data-dias]:not([data-dias~="1"]),
+:root[data-dia="2"] [data-dias]:not([data-dias~="2"]),
+:root[data-dia="3"] [data-dias]:not([data-dias~="3"]),
+:root[data-dia="4"] [data-dias]:not([data-dias~="4"]),
+:root[data-dia="5"] [data-dias]:not([data-dias~="5"]),
+:root[data-dia="6"] [data-dias]:not([data-dias~="6"]) { display: none !important; }
+
+/* ---------- sin JavaScript (desactivado o si no carga): fuera lo que no funcionaría ----------
+   Agregar, ES | EN, la lupa, el horario de hoy (sin script no se sabe qué día es en Hermosillo; el horario completo
+   está en «Te esperamos») y la barra del pedido. La carta, las fotos y las categorías (anclas) sí funcionan. */
+:root:not(.js) :is(.lang, .lupa, .ctl, .status, .bar) { display: none !important; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html {
-  font-size: calc(18px * var(--scale));
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--bar-h) + 8px);
-  scroll-padding-bottom: calc(var(--peek-h) + 8px);
+  background: var(--fondo);
+  scroll-padding-top: calc(var(--nav-h) + 12px);
+  scroll-padding-bottom: calc(var(--bar-espacio) + env(safe-area-inset-bottom));
 }
 html.locked { overflow: hidden; }
 body {
-  margin: 0; background: var(--page); color: var(--ink);
-  font-family: var(--font-body); font-size: 1rem; line-height: 1.5;
-  -webkit-tap-highlight-color: transparent;
+  margin: 0; background: var(--fondo); color: var(--tinta);
+  font-family: var(--sans); font-size: 16px; line-height: 1.4;
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
 }
-button, input, select { font: inherit; color: inherit; }
-button { cursor: pointer; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
-h1, h2, h3, p { margin: 0; }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
-.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+img { display: block; max-width: 100%; }
+button, input { font: inherit; color: inherit; }
+button {
+  background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit;
+  -webkit-appearance: none; appearance: none; touch-action: manipulation;
+}
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; }
+:focus { outline: none; }
+:focus-visible { outline: 3px solid var(--ostra); outline-offset: 2px; }
 [hidden] { display: none !important; }
+.sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-.app { max-width: var(--col); margin: 0 auto; background: var(--bg); min-height: 100vh; min-height: 100dvh; overflow-x: clip; }
-@media (min-width: 431px) { .app { border-inline: 1.5px solid var(--rule); } }
+.serif { font-family: var(--serif); font-weight: 600; letter-spacing: -.012em; font-optical-sizing: auto; }
+.kicker { font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; line-height: 1.3; }
+.price { font-weight: 700; font-size: 18px; letter-spacing: -.01em; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
 
-/* ---------- piezas de la carta que también usa el script ---------- */
-/* puntos guía: redondos, casi en la línea base, como en la carta impresa */
-.lead { flex: 1 1 1.25rem; min-width: 1.25rem; border-bottom: 3px dotted var(--rule); transform: translateY(-.24em); }
-.price { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* etiquetas planas, sin borde, para que no parezcan botones (el único recuadro tocable es "Anotar") */
-.tag { display: inline-block; font-size: .85rem; font-weight: 700; line-height: 1.2; padding: .26rem .5rem; border-radius: 4px; background: var(--chip); color: var(--ink); }
-.tag-picante, .tag-crudo { background: var(--chip-warn); color: var(--accent-text); }
-.tag-promo { background: var(--promo); color: var(--on-promo); }
+/* ---------- foto con carga progresiva ----------
+   Mientras llega, se ve el LQIP (16 px, borroso, en línea en el HTML) sobre un tono café claro.
+   La foto entra con un fundido cuando termina de bajar (el script le pone .ok). Sin JavaScript, se ve directo. */
+.ph { position: relative; overflow: hidden; background: var(--foto); isolation: isolate; }
+.ph::before { content: ""; position: absolute; inset: -12px; background: var(--lq, none) center / cover no-repeat; filter: blur(9px); transform: scale(1.06); }
+.ph picture { display: contents; }
+.ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--enfoque, 50% 50%); -webkit-user-drag: none; -webkit-touch-callout: none; user-select: none; }
+.js .ph img { opacity: 0; transition: opacity 200ms ease-out; }
+.js .ph img.ok { opacity: 1; }
+.js .ph img.ko { display: none; }
+[data-open].ph { cursor: pointer; }
 
-/* la cantidad ocupa siempre el mismo ancho para que el "−" no brinque de lugar */
-.qty { display: inline-flex; align-items: center; color: var(--hand); min-height: var(--tap); min-width: 3.75rem; }
-.cue { display: inline-flex; align-items: center; min-height: 2.2rem; padding: 0 .6rem; border: 1.5px dashed var(--edge); border-radius: 6px; font-weight: 700; font-size: .92rem; color: var(--ink); white-space: nowrap; }
-.tally { display: block; height: 2.4rem; width: auto; overflow: visible; margin-right: .35rem; }
-.tally path { fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; }
-.tally .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 200ms ease-out forwards; }
-@keyframes draw { to { stroke-dashoffset: 0; } }
-.times { font-family: var(--font-hand); font-weight: 700; font-size: 2.1rem; line-height: 1; margin-right: .45rem; }
+/* ---------- etiquetas ---------- */
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+/* avisos en Rojo Aguachile sobre hueso (5.3:1) o sobre blanco dentro de un bloque hueso (6.0:1); sin fondos rosados */
+.tag {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; line-height: 1;
+  padding: 6px 8px 5px; border-radius: 7px; background: var(--tag-bg, var(--hueso)); color: var(--piel);
+}
+.tag--alerta { color: var(--rojo); }
+.tag--promo { background: var(--sol); color: var(--tinta); }
+
+/* ---------- Agregar → − n + ----------
+   Sin agregar: contorno Azul Ostra (se toca, pero no pesa). Agregado: se llena de azul y se vuelve − n +.
+   Así se ve de un vistazo qué ya está en el pedido. */
+.ctl {
+  position: relative; flex: none; width: 112px; height: 44px; border-radius: 999px;
+  background: #fff; color: var(--ostra); box-shadow: inset 0 0 0 2px var(--ostra);
+  transition: width 180ms var(--ease), background-color 180ms var(--ease), color 180ms var(--ease);
+}
+.ctl.on { width: 124px; background: var(--ostra); color: #fff; }
+.ctl-add, .ctl-step { position: absolute; inset: 0; display: flex; align-items: center; transition: opacity 150ms var(--ease), visibility 0s linear 0s; }
+.ctl-add { justify-content: center; gap: 6px; border-radius: 999px; font-weight: 700; font-size: 15px; letter-spacing: .01em; padding: 0 12px; white-space: nowrap; }
+.ctl-add > span[aria-hidden] { font-size: 20px; font-weight: 500; line-height: 1; margin-top: -2px; }
+.ctl-step { justify-content: space-between; }
+.ctl-step button { flex: none; width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; font-size: 22px; font-weight: 500; line-height: 1; }
+.ctl-n { flex: 1; min-width: 0; text-align: center; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+.ctl.on .ctl-add, .ctl:not(.on) .ctl-step { opacity: 0; visibility: hidden; transition: opacity 150ms var(--ease), visibility 0s linear 150ms; }
+/* doble anillo (blanco + azul): el foco se ve igual sobre blanco, sobre hueso o encima de una foto oscura */
+.ctl :focus-visible { outline: 3px solid var(--ostra); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
+@media (hover: hover) { .ctl-add:hover { background: rgba(44,74,110,.08); } .ctl-step button:hover { background: rgba(255,255,255,.13); } }
+.ctl-add:active { background: rgba(44,74,110,.16); }
+.ctl-step button:active { background: rgba(0,0,0,.18); }
 
 /* ---------- botones ---------- */
-.btn { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 3.2rem; padding: .55rem 1rem; border-radius: 12px; border: 2px solid transparent; font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; text-align: center; text-decoration: none; line-height: 1.2; }
-.btn-primary { background: var(--accent); color: var(--on-accent); }
-.btn-secondary { background: var(--btn2); color: var(--on-btn2); }
-.btn-ok { background: var(--ok); color: var(--on-ok); }
-.btn-line { background: transparent; border-color: var(--edge); color: var(--ink); }
-.btn-quiet { background: transparent; border: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; min-height: var(--tap); width: auto; padding: 0 .2rem; font-family: var(--font-body); font-weight: 700; font-size: 1rem; }
-.btn-quiet.danger { color: var(--accent-text); }
-.btn-mini { min-height: var(--tap); padding: 0 .85rem; border: 1.5px solid var(--edge); background: transparent; border-radius: 999px; font-size: .89rem; font-weight: 700; }
-
-/* ---------- hojas (comanda y ficha) ---------- */
-/* hoja de libreta: papel liso, borde de arriba picado (donde se arranca), margen rosa a un dedo del borde
-   y renglones azules muy tenues. Nada de texturas.
-   Medidas en px: el margen no se come el ancho con "Letra grande" en pantallas de 320 px */
-.peek, .sheet { --ml: max(14px, calc(env(safe-area-inset-left, 0px) - var(--fuera) + 8px)); --pad-l: calc(var(--ml) + 16px); --pad-r: max(16px, calc(env(safe-area-inset-right, 0px) - var(--fuera))); }
-.peek::before, .sheet::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--ml); width: 2px; background: var(--margin-line); pointer-events: none; z-index: 1; }
-.scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 40; border: 0; padding: 0; width: 100%; }
-.sheet {
-  position: fixed; left: 0; right: 0; bottom: 0; margin-inline: auto; max-width: var(--col); z-index: 50;
-  background: var(--paper); border-top: 2.5px dashed var(--edge); border-radius: 4px 4px 0 0;
-  max-height: calc(100vh - env(safe-area-inset-top, 0px) - 1.25rem);
-  display: flex; flex-direction: column; transform: translateY(100%); transition: transform 260ms var(--ease);
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; padding: 8px 16px;
+  border-radius: 16px; background: var(--ostra); color: #fff; font-weight: 700; font-size: 17px; text-align: center;
+  text-decoration: none; line-height: 1.2; transition: transform 150ms var(--ease), background-color 150ms;
 }
-@supports (height: 100dvh) { .sheet { max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 1.25rem); } }
-.sheet.open { transform: none; }
-.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem var(--pad-r) .5rem var(--pad-l); border-bottom: 1.5px solid var(--ruling); }
-.sheet-head h2 { font-family: var(--font-display); font-weight: 700; font-size: min(1.45rem, 26px); line-height: 1.15; min-width: 0; overflow-wrap: anywhere; }
-.sheet-head h2:focus { outline: none; }
-.close { min-height: var(--tap); min-width: var(--tap); padding: 0 16px; font-size: min(1rem, 19px); border: 1.5px solid var(--edge); border-radius: 999px; background: transparent; font-weight: 700; }
-.sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 1rem var(--pad-r) calc(env(safe-area-inset-bottom, 0px) + 1.4rem) var(--pad-l); display: flex; flex-direction: column; gap: .9rem; }
+.btn:active { transform: scale(.985); background: var(--ostra-2); }
+.btn--linea { background: #fff; color: var(--ostra); box-shadow: inset 0 0 0 2px var(--ostra); }
+.btn--linea:active { background: var(--hueso); }
+.txtbtn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; font-weight: 700; font-size: 15px; color: var(--ostra); }
+.txtbtn--quieto { color: var(--piel); font-weight: 600; }
+.txtbtn--alerta { color: var(--rojo); }
+.btn-mini {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px;
+  background: #fff; color: var(--ostra); box-shadow: inset 0 0 0 1.5px var(--ostra); font-size: 14px; font-weight: 700;
+  text-decoration: none;
+}
 
-/* contenido de "Tu comanda" (lo pinta el script) */
-.mesa { display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap; }
-.mesa-n { font-family: var(--font-hand); font-weight: 700; font-size: 2.2rem; line-height: 1; color: var(--hand); }
-.mesa small { color: var(--muted); font-size: .89rem; }
-.lines { list-style: none; margin: 0; padding: 0; }
-.line { border-bottom: 1.5px solid var(--ruling); padding: .6rem 0 .45rem; }
-.line:first-child { border-top: 1.5px solid var(--ruling); }
-.line:last-child { border-bottom: 0; }
-.line-top { display: flex; align-items: baseline; align-items: last baseline; gap: .4rem; }
-.line-name { font-weight: 700; font-size: 1.05rem; min-width: 0; overflow-wrap: anywhere; }
-.line-top .lead { min-width: .6rem; }
-.line-tag { margin-top: .3rem; }
-.line-note { font-family: var(--font-hand); font-weight: 600; font-size: 1.4rem; line-height: 1.1; color: var(--hand); margin-top: .1rem; overflow-wrap: anywhere; }
-.line-ctrl { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .3rem; flex-wrap: wrap; }
-.stepper { display: inline-flex; align-items: center; border: 1.5px solid var(--edge); border-radius: 10px; }
-.stepper button { width: var(--tap); height: var(--tap); border: 0; background: transparent; font-size: 1.5rem; font-weight: 700; line-height: 1; }
-.stepper output { min-width: 2rem; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
-.note-edit { margin-top: .45rem; display: flex; flex-direction: column; gap: .35rem; }
-.note-edit label { font-weight: 700; font-size: .95rem; }
-.note-edit .row { display: flex; gap: .5rem; }
-.note-edit input { flex: 1; min-width: 0; min-height: var(--tap); border: 2px solid var(--edge); border-radius: 10px; padding: 0 .7rem; background: var(--bg); }
-.note-edit .btn { width: auto; min-height: var(--tap); font-size: 1rem; padding: 0 .9rem; }
-/* el total se cierra con doble raya, como en la cuenta escrita a mano */
-.total { display: flex; align-items: baseline; gap: .4rem; font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; border-top: 4px double var(--ink); padding-top: .5rem; margin-top: -.4rem; }
-.total-note { color: var(--muted); font-size: .92rem; margin-top: -.6rem; }
-.fine { font-size: .92rem; color: var(--muted); }
-.fine.strong { color: var(--ink); font-weight: 700; border-left: 4px solid var(--ok-text); padding-left: .65rem; }
-.btn-quiet[data-act="note"] { color: var(--muted); font-size: .95rem; }
-.actions { display: flex; flex-direction: column; gap: .6rem; }
-.confirm { border: 2px solid var(--accent); border-radius: 12px; padding: .85rem; display: flex; flex-direction: column; gap: .6rem; }
-.confirm p { font-weight: 700; }
-.confirm .two { display: flex; gap: .5rem; }
-.confirm .two .btn { font-size: 1rem; }
-.empty { display: flex; flex-direction: column; gap: .9rem; }
-.empty p { font-size: 1.05rem; }
-.empty .hand { font-family: var(--font-hand); font-weight: 700; font-size: 1.6rem; color: var(--hand); line-height: 1.15; }
+/* ---------- números que ruedan (movimiento.ts) ----------
+   El texto real queda transparente debajo; encima, columnas sin texto que dibujan cada carácter con ::before
+   (el que se va) y ::after (el que llega). .rd: una cifra del precio que da la vuelta (0–9 dos veces). */
+.rodando { position: relative; color: transparent !important; }
+.odo { position: absolute; display: flex; align-items: center; pointer-events: none; white-space: pre; letter-spacing: 0; }
+.odo i { position: relative; display: block; flex: none; font-style: normal; text-align: center; }
+.odo i.c, .odo .rd { clip-path: inset(0 -1em); }
+.odo i::after { content: attr(data-b); display: block; }
+.odo i.c::before { content: attr(data-a); position: absolute; left: -50%; right: -50%; top: 0; text-align: center; }
+.odo.anda i.c::before { animation: odo-sale 420ms cubic-bezier(.16,1,.3,1) calc(var(--k, 0) * 40ms) both; }
+.odo.anda i.c::after { animation: odo-entra 420ms cubic-bezier(.16,1,.3,1) calc(var(--k, 0) * 40ms) both; }
+.odo.baja i.c::before { animation-name: odo-sale-baja; }
+.odo.baja i.c::after { animation-name: odo-entra-baja; }
+.odo .rd { height: 1.2em; line-height: 1.2em; }
+.odo .rd::after { content: none; }
+.odo .rd::before {
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9"; display: block;
+  transform: translateY(calc((var(--v) + 10) * -1.2em));
+  animation: odo-vuelta 860ms cubic-bezier(.16,1,.3,1) calc(var(--r, 0ms) + var(--k, 0) * 70ms) both;
+}
+@keyframes odo-sale { to { transform: translateY(-110%); } }
+@keyframes odo-entra { from { transform: translateY(110%); } }
+@keyframes odo-sale-baja { to { transform: translateY(110%); } }
+@keyframes odo-entra-baja { from { transform: translateY(-110%); } }
+@keyframes odo-vuelta { from { transform: translateY(calc(var(--v) * -1.2em)); } }
 
-/* contenido de la ficha (lo pinta el script) */
-.art { width: 7rem; height: 7rem; flex: none; border-radius: 50%; background: var(--rosa); color: #1B2538; display: grid; place-items: center; align-self: center; }
-.art svg { width: 5.2rem; height: auto; overflow: visible; }
-.art svg * { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.f-en { font-style: italic; color: var(--muted); }
-.f-desc { font-size: 1.08rem; }
-.f-price { display: flex; align-items: baseline; gap: .4rem; font-family: var(--font-display); font-weight: 600; font-size: 1.2rem; }
-.avisos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
-.avisos li { border-left: 4px solid var(--rule); padding: .15rem 0 .15rem .65rem; }
-.avisos li.warn { border-left-color: var(--accent); }
-.avisos li.promo-a { border-left-color: var(--promo); }
-.avisos b { display: block; }
-.f-qty { display: flex; align-items: center; gap: .6rem; min-height: var(--tap); }
-.f-qty .lbl { color: var(--muted); }
-
-/* contenido de la vista para el mesero (lo pinta el script) */
-.w-mesa { font-family: var(--font-display); font-weight: 700; font-size: 3rem; line-height: 1; }
-.w-sub { color: var(--muted); margin-top: .35rem; }
-.w-lines { list-style: none; margin: 1.25rem 0 0; padding: 0; }
-.w-lines li { border-top: 2px solid var(--ink); padding: .7rem 0; font-family: var(--font-display); font-weight: 600; font-size: 2rem; line-height: 1.15; overflow-wrap: anywhere; }
-.w-lines li:last-child { border-bottom: 2px solid var(--ink); }
-.w-q { font-weight: 700; color: var(--accent-text); margin-right: .25rem; }
-.w-promo { display: table; font-family: var(--font-body); font-weight: 700; font-size: 1.1rem; line-height: 1.3; margin-top: .35rem; padding: .1rem .45rem; border-radius: 4px; background: var(--promo); color: var(--on-promo); }
-.w-note { display: block; font-family: var(--font-hand); font-weight: 700; font-size: 1.9rem; color: var(--hand); line-height: 1.05; margin-top: .15rem; }
-.w-total { margin-top: 1rem; font-size: 1.1rem; font-weight: 700; }
+/* ---------- la miniatura que vuela a «Mi pedido» (va en la capa de arriba: popover) ---------- */
+.vuelo {
+  position: fixed; inset: auto; left: 0; top: 0; z-index: 60; margin: 0; padding: 0; border: 0; background: none;
+  overflow: visible; pointer-events: none; will-change: transform;
+}
+.vuelo-bola {
+  width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--ostra); will-change: transform;
+  box-shadow: 0 0 0 2.5px #fff, 0 10px 22px -8px rgba(43,27,20,.7);
+}
+.vuelo-bola > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vuelo-sin { background: var(--ostra) radial-gradient(circle at 35% 30%, #4a6d96, var(--ostra) 70%); }
 
 @media (prefers-reduced-motion: reduce) {
-  .sheet { transition: none; }
-  .tally .draw { animation: none; stroke-dashoffset: 0; }
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
 }

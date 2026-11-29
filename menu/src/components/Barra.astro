@@ -1,0 +1,17 @@
+---
+/**
+ * La barra café «Mi pedido · n · $total», fija abajo; aparece al agregar el primer platillo y abre el pedido.
+ * #barN es el destino de la miniatura que vuela al agregar; el contador y el total ruedan como odómetro (movimiento.ts).
+ * Debajo, mientras haya precios de ejemplo (src/data/demo.json), la cinta «Demo · precios de ejemplo».
+ */
+import T from './T.astro';
+import { hayDemo } from '../data/index.ts';
+---
+<button type="button" class="bar off" id="bar" aria-haspopup="dialog" aria-controls="pedido">
+  <span class="bar-n" id="barN" aria-hidden="true">0</span>
+  <span class="bar-l" aria-hidden="true"><T k="bar" /></span>
+  <span class="bar-t" id="barT" aria-hidden="true"></span>
+  <span class="bar-go" aria-hidden="true"><T k="view" /><b>›</b></span>
+  <span class="sr" id="barSr"></span>
+</button>
+{hayDemo && <p class="ribbon" id="ribbon"><T k="ribbon" /></p>}

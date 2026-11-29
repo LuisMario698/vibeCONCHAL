@@ -41,3 +41,14 @@ test('quitar la s no inventa coincidencias con palabras cortas', () => {
   assert.equal(coincide('alitas de pollo', 'mas'), false);
   assert.equal(coincide('tostada de atun', 'tacos'), false);
 });
+
+test('las palabras cortas cuentan desde el inicio de una palabra; las largas, también dentro', () => {
+  const cocteles = normalizar('Cocteles de la casa. Frutales: fresa, naranja o limón. Fruity: strawberry, orange or lime.');
+  assert.equal(coincide(cocteles, 'raw'), false);
+  assert.equal(coincide('tostada de atun raw tuna', 'raw'), true);
+  assert.equal(coincide('rollo de la casa rice', 'ice'), false);
+  assert.equal(coincide(cocteles, 'berry'), true);
+  assert.equal(coincide('aguachile de camaron', 'chile'), true);
+  assert.equal(coincide('caguama cerveza', 'agua'), false);
+  assert.equal(coincide('tacos y burgers', 'burger'), true);
+});

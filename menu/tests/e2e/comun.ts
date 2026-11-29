@@ -11,7 +11,7 @@ import { setTimeout as dormir } from 'node:timers/promises';
 const DIST = fileURLToPath(new URL('../../dist/', import.meta.url));
 const TIPOS: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp',
+  '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.avif': 'image/avif', '.jpg': 'image/jpeg',
   '.webmanifest': 'application/manifest+json; charset=utf-8', '.json': 'application/json',
 };
 
@@ -80,7 +80,7 @@ export async function otraVersion(nombre: string, opciones: { marca: string; ren
   await cp(DIST, destino, { recursive: true });
   let html = await readFile(path.join(destino, 'index.html'), 'utf8');
   let sw = await readFile(path.join(destino, 'sw.js'), 'utf8');
-  const original = 'Camarón, queso fundido y chile poblano.';
+  const original = 'Camarón con queso, la receta de la casa desde la palapa.';
   if (!html.includes(original)) throw new Error('No encontré el texto que se cambia en index.html');
   html = html.split(original).join(`${original} ${opciones.marca}`);
   if (opciones.renombrarJs) {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  horaEnZona, parsearDia, estadoHorario, formatoHora, gruposHorario, textoGrupoDias, textoEstado,
+  horaEnZona, parsearDia, estadoHorario, formatoHora, gruposHorario, textoGrupoDias, textoEstado, textoEstadoCorto,
   type Horario,
 } from '../src/scripts/logica/tiempo.ts';
 
@@ -101,4 +101,14 @@ test('textoEstado arma la frase de la franja de hoy', () => {
   assert.equal(textoEstado({ abierto: false, abre: '12:00', cuando: 3 }, 'es'), 'Cerrado ahora. Abre el miércoles a las 12:00');
   assert.equal(textoEstado({ abierto: false, abre: '12:00', cuando: 3 }, 'en'), 'Closed now. Opens Wednesday at 12 pm');
   assert.equal(textoEstado({ abierto: false, abre: null }, 'es'), null);
+});
+
+test('textoEstadoCorto arma la frase de la banda de arriba', () => {
+  assert.equal(textoEstadoCorto({ abierto: true, cierra: '22:00' }, 'es'), 'Abierto · hasta las 22:00');
+  assert.equal(textoEstadoCorto({ abierto: true, cierra: '23:00' }, 'en'), 'Open · until 11 pm');
+  assert.equal(textoEstadoCorto({ abierto: false, abre: '12:00', cuando: 'hoy' }, 'es'), 'Cerrado · abre hoy a las 12:00');
+  assert.equal(textoEstadoCorto({ abierto: false, abre: '12:00', cuando: 'manana' }, 'en'), 'Closed · opens tomorrow at 12 pm');
+  assert.equal(textoEstadoCorto({ abierto: false, abre: '12:00', cuando: 3 }, 'es'), 'Cerrado · abre el miércoles a las 12:00');
+  assert.equal(textoEstadoCorto({ abierto: false, abre: '12:00', cuando: 3 }, 'en'), 'Closed · opens Wednesday at 12 pm');
+  assert.equal(textoEstadoCorto({ abierto: false, abre: null }, 'en'), null);
 });

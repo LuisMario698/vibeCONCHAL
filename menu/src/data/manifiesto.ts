@@ -16,9 +16,9 @@ export function manifiesto() {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    // rosa del encabezado: la pantalla de arranque se funde con la carta
-    background_color: '#F6DCD5',
-    theme_color: '#F6DCD5',
+    // Café Madera de la banda de arriba (la fachada): la pantalla de arranque se funde con la carta
+    background_color: '#5A3325',
+    theme_color: '#5A3325',
     categories: ['food', 'lifestyle'],
     icons: [
       { src: '/iconos/icono-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
