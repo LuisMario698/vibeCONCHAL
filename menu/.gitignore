@@ -12,3 +12,6 @@ dist/
 # sistema
 .DS_Store
 npm-debug.log*
+
+# worker con dist/ adentro (npm run worker)
+.worker/

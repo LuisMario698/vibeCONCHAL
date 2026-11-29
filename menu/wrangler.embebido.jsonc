@@ -1,0 +1,9 @@
+// Publicación alternativa: un Worker con todo dist/ adentro (lo arma `npm run worker`). Sirve para publicar
+// desde donde la subida de archivos estáticos de Cloudflare no funciona. Ver README: "Publicar en Cloudflare".
+{
+  "name": "conchal-menu",
+  "main": ".worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false
+}

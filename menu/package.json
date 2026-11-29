@@ -16,7 +16,8 @@
     "e2e": "node tests/e2e/pwa.e2e.ts && node tests/e2e/carta.e2e.ts",
     "iconos": "node scripts/iconos.ts",
     "fuentes": "node scripts/fuentes.ts",
-    "size": "node scripts/peso.ts"
+    "size": "node scripts/peso.ts",
+    "worker": "node scripts/worker-embebido.ts"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "5.3.0",

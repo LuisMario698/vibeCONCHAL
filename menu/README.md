@@ -34,6 +34,7 @@ npm test           # pruebas de la lógica (palitos, horario, promo, WhatsApp, t
 npm run check      # revisión de tipos (astro check)
 npm run size       # presupuesto de peso de dist/ (primera carga ≤ 150 KB)
 npm run e2e        # pruebas en Chromium sobre dist/: app instalable y sin señal, y la carta en teléfonos
+npm run worker     # arma un Worker con dist/ adentro (ver «Publicar en Cloudflare»)
 npm run iconos     # vuelve a dibujar los íconos de public/iconos/
 npm run fuentes    # vuelve a recortar las fuentes de src/fuentes/
 ```
@@ -201,7 +202,8 @@ mala).
 
 ## Publicar en Cloudflare Workers (sitio estático)
 
-> Estas son instrucciones; el proyecto no se ha publicado.
+Publicada en **https://conchal-menu.luismario698g.workers.dev** (Worker `conchal-menu`), todavía sin dominio
+propio. Cualquiera de las dos formas de abajo reemplaza esa versión.
 
 1. Genera el sitio: `npm run build` (queda en `dist/`).
 2. Si ya hay dominio, genera con la URL para que salgan la URL canónica y la de Open Graph:
@@ -219,6 +221,23 @@ mala).
 
 `wrangler.jsonc` usa `src/pages/404.astro` (`dist/404.html`) para direcciones que no existen, con un enlace
 de regreso a la carta: dentro de la app instalada no hay barra de direcciones.
+
+### Desde donde la subida de archivos falla (Claude Code en la nube)
+
+`npx wrangler deploy` sube los archivos estáticos con un permiso temporal propio de Cloudflare. Si el entorno
+mete su propio token en cada pedido a `api.cloudflare.com` (como las sesiones de Claude Code en la nube), esa
+subida falla con `401 Unauthorized`. En ese caso se publica un Worker que lleva todo `dist/` adentro y sirve
+exactamente lo mismo (encabezados de `_headers`, 404, ETag):
+
+```bash
+npm run build
+npm run worker                                   # arma .worker/index.js desde dist/
+npx wrangler deploy -c wrangler.embebido.jsonc
+```
+
+Así se publicó la versión actual. Las dos formas usan el mismo nombre de Worker y la misma dirección.
+
+### Encabezados
 
 `public/_headers` (se copia a `dist/`) le pide a Cloudflare que la carta, `sw.js` y el manifiesto se revisen
 siempre contra el servidor y que los archivos con huella (`/_astro/…`) se guarden un año. En otro hosting hay
