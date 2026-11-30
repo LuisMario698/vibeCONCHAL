@@ -15,6 +15,9 @@
  *  5. Versión nueva publicada: se ve a la primera con señal, queda una sola copia y funciona sin señal.
  *  6. Versión nueva con señal mala (la instalación no termina): la copia guardada sigue completa y la comanda
  *     funciona sin señal (no queda un HTML nuevo con el JS viejo).
+ *  6b. Versión nueva mientras sigue abierta una página vieja (abrió desde la copia con señal lenta): el paso 2 del
+ *     pedido, que esa página baja con import(), ya no existe en el servidor, pero la versión nueva se quedó con el
+ *     JS de la anterior y «Continuar» llega al paso 2.
  *  7. Service worker activo pero sin copia guardada: página de "Sin conexión" en vez de un error del navegador.
  *  8. sw.js armado: con la lista de archivos del sitio y sin los que no van (las fotos no se guardan de antemano).
  * Sin número de WhatsApp en negocio.json, el pedido no ofrece pedir por WhatsApp (dentro de la 2).
@@ -143,7 +146,13 @@ try {
     const pedido = await page.locator('#pedidoBody').innerText();
     assert.match(pedido, /Mesa 7/);
     assert.match(pedido, /Tostada de atún/);
-    assert.equal(await page.locator('#waLink').count(), 0, 'no debe ofrecer WhatsApp sin número');
+    // el paso 2 (un .js aparte, que se baja al usarse) también está guardado: «Comer aquí» con la mesa del QR
+    await page.locator('[data-act="continuar"]').click();
+    await page.locator('#pedido[data-paso="2"] #waEnviar').waitFor();
+    assert.equal(await page.locator('input[name="tipo"][value="aqui"]').isChecked(), true);
+    assert.equal(await page.locator('#pd-mesa').inputValue(), '7');
+    const texto = decodeURIComponent((await page.locator('#waEnviar').getAttribute('href'))?.split('text=')[1] ?? '');
+    assert.match(texto, /Comer aquí · Mesa 7/);
     await page.locator('[data-act="waiter"]').click();
     await page.locator('#mesero.open').waitFor();
     assert.match(await page.locator('#meseroIn').innerText(), /Mesa 7/);
@@ -247,6 +256,38 @@ try {
       delete servidor.errores['/sw.js'];
       servidor.dist = DIST;
     }
+    await ctx.close();
+  });
+
+  await prueba('versión nueva con una página vieja abierta: el paso 2 del pedido (import()) sigue llegando', async () => {
+    const { ctx, page, errores } = await nuevoTelefono(b);
+    await primeraVisita(page);
+    // se publica otra versión con otro nombre para el paso 2; el cliente vuelve con señal lenta: le toca la copia
+    // (la versión vieja) y la nueva se instala por detrás, borrando la copia vieja
+    servidor.dist = await otraVersion('v4', { marca: 'Versión cuatro.', renombrarPedido: true });
+    servidor.demoraCarta = 6000;
+    try {
+      await page.goto(`${BASE}/`, { waitUntil: 'load' });
+      assert.ok(await page.locator('#copia').isVisible(), 'debió abrir la copia');
+      assert.doesNotMatch(await page.locator('#sec-mar').innerText(), /Versión cuatro/);
+      await soloCopia(page, 'v4');
+      servidor.demoraCarta = 0;
+      const viejo = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).find((u) => /pedido-ui/.test(u)) ?? '');
+      assert.equal(await anotarPrimero(page), '1');
+      await page.locator('#bar').click();
+      await page.locator('#pedido.open').waitFor();
+      await page.locator('[data-act="continuar"]').click();
+      await page.locator('#pedido[data-paso="2"] #waEnviar').waitFor({ timeout: 5000 });
+      assert.equal(viejo, '', 'el paso 2 no debió bajarse antes de agregar');
+      // (el archivo vino de la copia: en el servidor ya no existe)
+      const pedido = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => new URL(r.name).pathname).find((u) => /pedido-ui/.test(u)) ?? '');
+      assert.match(pedido, /^\/_astro\/pedido-ui\.[^-]+\.js$/, `se pidió ${pedido}`);
+      assert.equal((await fetch(BASE + pedido)).status, 404, 'el servidor todavía tiene el paso 2 viejo: la prueba no prueba nada');
+    } finally {
+      servidor.demoraCarta = 0;
+      servidor.dist = DIST;
+    }
+    assert.deepEqual(errores, []);
     await ctx.close();
   });
 

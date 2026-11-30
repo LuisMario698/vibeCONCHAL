@@ -23,7 +23,10 @@
  * - Otros dominios (Instagram, Facebook): no se tocan.
  * - Ninguna respuesta espera a que se escriba la copia, y si el teléfono no tiene espacio, la carta sigue
  *   llegando de la red.
- * Una versión nueva se instala sola (skipWaiting) y borra las copias de versiones anteriores.
+ * Una versión nueva se instala sola (skipWaiting) y borra las copias de versiones anteriores. Antes, se queda con el
+ * JS de la versión anterior (heredado): una página vieja que sigue abierta (o que abrió desde la copia con señal
+ * lenta mientras se instalaba la nueva) todavía pide sus archivos con import(), como el paso 2 del pedido, y ya no
+ * están en el servidor. Solo una versión hacia atrás: lo heredado no se vuelve a heredar.
  */
 const VERSION = '__VERSION__';
 const ARCHIVOS = [] /* __PRECACHE__ */;
@@ -38,6 +41,8 @@ const ESPERA_FRESCA = 20000;
 // Algunos servidores responden con "Vary: Origin". Las fuentes y el JS se piden con Origin y la copia se guardó
 // sin él: sin ignoreVary la copia no se encontraría sin señal. El contenido no cambia según quién lo pida.
 const BUSCAR = { ignoreVary: true };
+const JS = /^\/_astro\/.+\.js$/;
+const HEREDADO = 'x-conchal-heredado';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -55,10 +60,27 @@ self.addEventListener('install', (e) => {
           return c.add(new Request(u, { cache: 'no-cache' }));
         }),
       );
+      await heredarJs(c).catch(() => undefined);
       await self.skipWaiting();
     })(),
   );
 });
+
+/** El JS propio de las versiones anteriores (no el que ellas heredaron) pasa a la copia nueva, marcado como heredado. */
+async function heredarJs(c) {
+  for (const k of await caches.keys()) {
+    if (!k.startsWith(PREFIJO) || k === CACHE) continue;
+    const vieja = await caches.open(k);
+    for (const req of await vieja.keys()) {
+      if (!JS.test(new URL(req.url).pathname) || (await c.match(req, BUSCAR))) continue;
+      const res = await vieja.match(req, BUSCAR);
+      if (!res || res.headers.has(HEREDADO)) continue;
+      const headers = new Headers(res.headers);
+      headers.set(HEREDADO, '1');
+      await c.put(req, new Response(await res.blob(), { status: res.status, headers }));
+    }
+  }
+}
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(

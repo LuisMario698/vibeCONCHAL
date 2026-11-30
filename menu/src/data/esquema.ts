@@ -17,7 +17,20 @@ export const CLAVES_TEXTO = [
   'fichaAdd', 'fichaHave', 'fichaQty', 'inSpanish', 'added', 'addedTotal', 'removed', 'removedAll',
   'visitTitle', 'hoursT', 'closedDay', 'hoursRange', 'payT', 'whereT', 'phoneT', 'wifiT', 'wifiNet', 'wifiPass',
   'socialT', 'copyAddr', 'copyPhone', 'copied', 'copyFail', 'legal', 'directions',
-  'waHello', 'waEncargo', 'waTotalPend', 'waTotal', 'waAsk',
+  'paso1de2', 'paso2de2', 'tuPedido', 'comoLoQuieres', 'pedAtras', 'continuar', 'seguirViendo', 'ejemplo',
+  'tipoLegend', 'tipoAqui', 'tipoAquiSub', 'tipoLlevar', 'tipoLlevarSub', 'tipoDom', 'tipoDomSub', 'tipoAyuda',
+  'mesaLbl', 'mesaQr', 'mesaSinQr', 'nombreLbl', 'opcional', 'nombreAquiAyuda', 'aquiInfo', 'oMesero',
+  'nombreLlevarAyuda', 'cuandoLbl', 'pronto', 'listoEn', 'aHora', 'rangoHoy', 'horaLbl', 'recoges', 'promoSoloLocal',
+  'calleLbl', 'callePh', 'coloniaLbl', 'refsLbl', 'refsPh', 'ubicBtn', 'ubicBuscando', 'ubicOk', 'ubicOkSub',
+  'quitar', 'ubicFallo', 'pagoLbl', 'pagoEfe', 'pagoEfeSub', 'pagoTar', 'pagoTarSub', 'pagoTra', 'pagoTraSub',
+  'cambioLbl', 'cambioAyuda', 'envioConfirma', 'envioConfirmaSub', 'envioCosto', 'envioMinimo', 'envioResto',
+  'faltaMinimo', 'masEnvio', 'guardadoNota', 'olvidar', 'olvidado', 'demoWaNum', 'demoWaElige', 'waBtnCorto',
+  'waBtnMini', 'ctxElige', 'ctxAquiMesa', 'ctxLlevarPronto', 'ctxLlevarHora', 'ctxCuandoAbran', 'ctxDom', 'errTipo',
+  'errNombre', 'errCalle', 'errColonia', 'errHora', 'errPago', 'errMesa', 'errCambio', 'errCambioPoco', 'falta1',
+  'faltaN', 'lTipo', 'lNombre', 'lMesa', 'lCalle', 'lColonia', 'lHora', 'lPago', 'lCambio', 'y', 'cerradoTit',
+  'cerradoSub', 'cuandoAbran', 'cuandoAbranSub', 'listoTit', 'listoSub', 'folio', 'noAbrio', 'reintentar', 'copiar',
+  'copiado', 'copiadoLive', 'copiarFallo', 'copiarAyuda', 'asiVa', 'cambiarAlgo', 'burbujaVacia', 'burbujaPedido', 'notaCorta',
+  'revisa1', 'revisaN', 'cierraTit', 'cierraSub', 'verPedido', 'reintentarCorto', 'copiarCorto', 'sinPaso2',
   'updated', 'fotoEjemplo', 'creditsT', 'creditsD', 'creditsPhoto', 'creditsBy', 'copiaT', 'copiaD', 'copiaBtn', 'installT', 'installD', 'installBtn', 'installIos', 'installed',
 ] as const;
 
@@ -186,6 +199,36 @@ const zona = z.string().refine((z) => {
 
 const horas = z.strictObject({ abre: hora, cierra: hora }).nullable();
 
+/** Cómo se puede pedir por WhatsApp (README → «Pedidos por WhatsApp»). */
+const TIPO = z.enum(['aqui', 'llevar', 'domicilio'], { error: 'Tipo de pedido no válido. Usa: "aqui", "llevar", "domicilio"' });
+const PAGO = z.enum(['efectivo', 'tarjeta', 'transferencia'], { error: 'Forma de pago no válida. Usa: "efectivo", "tarjeta", "transferencia"' });
+const pesos = z.number({ error: 'Va en pesos, como número entero sin signo (por ejemplo 40), o null si se confirma por WhatsApp' }).int().nonnegative();
+export const esquemaPedidos = z.strictObject({
+  /** los tipos de pedido que se ofrecen; uno que no esté aquí no aparece */
+  tipos: z.array(TIPO).min(1, 'Debe haber al menos un tipo de pedido').refine((a) => new Set(a).size === a.length, 'Hay tipos repetidos'),
+  llevar: z.strictObject({
+    /** minutos que tarda la cocina: [desde, hasta] («Listo en ~20–30 min») */
+    tiempo: z.tuple([z.number().int().min(5).max(180), z.number().int().min(5).max(240)])
+      .refine(([a, b]) => a <= b, 'El primer número de "tiempo" no puede ser mayor que el segundo'),
+  }),
+  domicilio: z.strictObject({
+    /** costo fijo del envío; null = se confirma por WhatsApp */
+    costo: pesos.nullable(),
+    /** pedido mínimo para llevar a domicilio; null = no hay o se confirma */
+    minimo: pesos.nullable(),
+    /** a dónde llegan, en pocas palabras («Puerto Peñasco»); null = se confirma */
+    zona: z.string().trim().min(2).max(60).nullable(),
+  }),
+  pagos: z.array(PAGO).min(1, 'Debe haber al menos una forma de pago').refine((a) => new Set(a).size === a.length, 'Hay formas de pago repetidas'),
+});
+/** Si negocio.json no trae "pedidos": los tres tipos y las tres formas de pago, y el envío se confirma por WhatsApp. */
+export const PEDIDOS_DEFAULT: z.infer<typeof esquemaPedidos> = {
+  tipos: ['aqui', 'llevar', 'domicilio'],
+  llevar: { tiempo: [20, 30] },
+  domicilio: { costo: null, minimo: null, zona: null },
+  pagos: ['efectivo', 'tarjeta', 'transferencia'],
+};
+
 const usuario = z.string().regex(/^[A-Za-z0-9._]+$/, 'Solo el nombre de usuario, sin @ ni enlace').nullable();
 
 export const esquemaNegocio = z.strictObject({
@@ -209,11 +252,13 @@ export const esquemaNegocio = z.strictObject({
   whatsapp: telefono.nullable(),
   pagos: bilingue.nullable(),
   wifi: z.strictObject({ red: texto, clave: z.string().nullable() }).nullable(),
+  pedidos: esquemaPedidos.default(() => structuredClone(PEDIDOS_DEFAULT)),
 });
 
 export type Menu = z.infer<typeof esquemaMenu>;
 export type Demo = z.infer<typeof esquemaDemo>;
 export type Negocio = z.infer<typeof esquemaNegocio>;
+export type Pedidos = z.infer<typeof esquemaPedidos>;
 export type Platillo = Menu['platillos'][number];
 export type Seccion = Menu['secciones'][number];
 export type Promo = Menu['promos'][number];

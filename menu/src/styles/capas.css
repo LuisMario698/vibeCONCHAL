@@ -1,3 +1,4 @@
+@import './pedido.css';
 /* Capas sobre la carta: «Mi pedido» (hoja que sube), la ficha del platillo (hoja con la foto grande) y la vista para
    el mesero (pantalla completa). Son <dialog> nativos: el resto de la página queda inerte mientras están abiertos.
    El contenido lo pinta src/scripts/app.ts. */
@@ -56,16 +57,6 @@ dialog { color: var(--tinta); padding: 0; border: 0; max-width: 100%; max-height
 .mesa { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 2px 0 12px; }
 .mesa-n { display: inline-block; padding: 6px 12px 5px; border-radius: 999px; background: var(--azul); font-weight: 800; font-size: 15px; }
 .mesa small { color: var(--piel); font-size: 14px; }
-.lines { display: flex; flex-direction: column; gap: 8px; }
-.line { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 8px; align-items: center; padding: 14px 12px 12px 16px; background: var(--hueso); border-radius: 18px; --tag-bg: #fff; }
-.line-name { font-size: 19px; line-height: 1.15; overflow-wrap: anywhere; }
-.line-tot { font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-.line-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--piel); font-size: 14px; }
-.line .ctl { justify-self: end; }
-.line-note { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.line-note p { font-size: 15px; color: var(--tinta); overflow-wrap: anywhere; min-width: 0; }
-.line-note p b { font-weight: 600; color: var(--piel); }
-.line-note .txtbtn { padding: 0 4px; font-size: 14px; }
 .note-edit { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; }
 .note-edit label { font-weight: 700; font-size: 14px; color: var(--piel); }
 .note-edit .row { display: flex; gap: 8px; }
@@ -83,6 +74,8 @@ dialog { color: var(--tinta); padding: 0; border: 0; max-width: 100%; max-height
 .sum strong { font-size: 26px; font-variant-numeric: tabular-nums; }
 .fine { margin-top: 2px; font-size: 13px; color: var(--piel); }
 .sheet-foot .btn { margin-top: 14px; }
+.wa-total { display: none; }
+:root.teclado .pedido .wa-total { display: inline; }
 .sheet-foot .btn + .btn { margin-top: 8px; }
 .sheet-sec { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; }
 .confirm { margin-top: 12px; padding: 14px; border-radius: 16px; box-shadow: inset 0 0 0 2px var(--rojo); }
@@ -149,6 +142,7 @@ dialog { color: var(--tinta); padding: 0; border: 0; max-width: 100%; max-height
 .mesero-band .kicker { color: var(--azul); }
 .mesero-band .logo { --s: .56; margin: 0; flex: none; }
 .mesero-h { font-size: 34px; line-height: 1.05; margin-top: 4px; }
+.mesero-quien { margin-top: 6px; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
 .mesero-note { margin-top: 8px; font-size: 14px; color: var(--hueso); }
 .mesero-body { flex: 1; padding: 12px 20px 20px; }
 .mesero-list li { display: flex; align-items: center; gap: 16px; padding: 10px 0; }
@@ -172,19 +166,9 @@ dialog { color: var(--tinta); padding: 0; border: 0; max-width: 100%; max-height
   .sheet-body { overflow: visible; flex: none; }
 }
 
-/* con la letra al 200 % en un teléfono (menos de 300 px de ancho): en «Mi pedido», el nombre a lo ancho y «− n +»
-   en su propio renglón (si no, el nombre se queda sin espacio y sale una letra por renglón) */
-@media (max-width: 300px) {
-  .line { padding-inline: 10px; column-gap: 8px; }
-  .line-name { font-size: 17px; }
-  .line-meta, .line .ctl { grid-column: 1 / -1; }
-  .line .ctl { justify-self: start; }
-}
 
 @media (max-width: 359px) {
   .ficha-foot { gap: 6px; padding-inline: 14px; }
   .paso button { width: 44px; }
   .ficha-foot .btn { font-size: 16px; padding: 8px 10px; }
-  .sheet-body, .sheet-foot { padding-inline: 14px; }
-  .line { padding-left: 12px; }
 }

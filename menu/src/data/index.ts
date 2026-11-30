@@ -68,6 +68,9 @@ export function datosCliente() {
     zona: negocio.zonaHoraria,
     horario: negocio.horario satisfies Horario,
     whatsapp: negocio.whatsapp,
+    pedidos: negocio.pedidos,
+    /** «Recoges en Blvd. Benito Juárez García s/n, Centro, Puerto Peñasco» */
+    direccion: { calle: negocio.direccion.calle, colonia: negocio.direccion.colonia, ciudad: negocio.direccion.ciudad },
   };
 }
 

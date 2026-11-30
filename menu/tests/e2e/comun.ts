@@ -52,7 +52,10 @@ export async function servirDist(puerto: number): Promise<Servidor> {
 }
 
 let fallas = 0;
+/** SOLO=«texto» corre solo las pruebas cuyo nombre lo contiene (para trabajar en una; varias con «|»). */
 export async function prueba(nombre: string, fn: () => Promise<void>): Promise<void> {
+  const solo = process.env['SOLO'];
+  if (solo && !solo.split('|').some((x) => nombre.includes(x))) return;
   try {
     await fn();
     console.log(`ok   ${nombre}`);
@@ -71,9 +74,10 @@ export function terminar(): void {
 
 /**
  * Copia de dist/ como si se hubiera publicado otra versión de la carta: cambia un texto visible, la versión del
- * service worker y, si se pide, el nombre del JS (como cuando cambia el código).
+ * service worker y, si se pide, el nombre del JS (como cuando cambia el código). `renombrarPedido`: también el del
+ * paso 2 del pedido (el .js que se baja con import()); el de la vieja deja de existir en el servidor.
  */
-export async function otraVersion(nombre: string, opciones: { marca: string; renombrarJs?: boolean }): Promise<string> {
+export async function otraVersion(nombre: string, opciones: { marca: string; renombrarJs?: boolean; renombrarPedido?: boolean }): Promise<string> {
   const { cp, mkdtemp, readdir, writeFile, copyFile } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
   const destino = path.join(await mkdtemp(path.join(tmpdir(), `conchal-${nombre}-`)), 'dist');
@@ -83,8 +87,23 @@ export async function otraVersion(nombre: string, opciones: { marca: string; ren
   const original = 'Camarón con queso, la receta de la casa desde la palapa.';
   if (!html.includes(original)) throw new Error('No encontré el texto que se cambia en index.html');
   html = html.split(original).join(`${original} ${opciones.marca}`);
-  if (opciones.renombrarJs) {
-    const js = (await readdir(path.join(destino, '_astro'))).find((f) => f.endsWith('.js'));
+  if (opciones.renombrarPedido) {
+    const { rename } = await import('node:fs/promises');
+    const astro = path.join(destino, '_astro');
+    const chunk = (await readdir(astro)).find((f) => /^pedido-ui\..+\.js$/.test(f));
+    if (!chunk) throw new Error('No hay pedido-ui.*.js en dist/_astro');
+    const nuevo = chunk.replace(/\.js$/, `-${nombre}.js`);
+    await rename(path.join(astro, chunk), path.join(astro, nuevo));
+    for (const f of (await readdir(astro)).filter((x) => x.endsWith('.js'))) {
+      const p = path.join(astro, f);
+      await writeFile(p, (await readFile(p, 'utf8')).split(chunk).join(nuevo));
+    }
+    html = html.split(chunk).join(nuevo);
+    sw = sw.split(chunk).join(nuevo);
+  }
+  if (opciones.renombrarJs || opciones.renombrarPedido) {
+    // (el JS que pide la página; el del paso 2 del pedido se baja aparte)
+    const js = (await readdir(path.join(destino, '_astro'))).find((f) => f.endsWith('.js') && html.includes(`/_astro/${f}`));
     if (!js) throw new Error('No hay JS en dist/_astro');
     const nuevo = js.replace(/\.js$/, `-${nombre}.js`);
     await copyFile(path.join(destino, '_astro', js), path.join(destino, '_astro', nuevo));

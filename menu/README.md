@@ -16,9 +16,13 @@ Qué tiene:
   aún no tienen foto van juntos en un bloque claro («Más del mar»).
 - Tocar la foto o el nombre abre la **ficha del platillo**: foto grande, precio, avisos, «− n +» y
   «Agregar · $precio». Se cierra con la ✕, deslizándola hacia abajo, con Atrás o con Escape.
-- La barra café **Mi pedido · n · $total** aparece al agregar el primer platillo. El pedido lleva notas para la
-  cocina y el botón **Enseñar al mesero** (pantalla completa, letra grande, siempre en español, con la mesa del QR).
-  **Pedir para recoger por WhatsApp** aparece solo cuando `negocio.json` tenga número; hoy no lo tiene.
+- La barra café **Mi pedido · n · $total** aparece al agregar el primer platillo. **Mi pedido** va en dos pasos:
+  «Tu pedido» (cada platillo con su foto, − n +, nota para la cocina) y «¿Cómo lo quieres?» (**comer aquí, para
+  llevar o a domicilio**), y se manda **por WhatsApp** ya escrito. En el local también se puede **enseñar al
+  mesero** (pantalla completa, letra grande, siempre en español, con la mesa). Ver [Pedidos por
+  WhatsApp](#pedidos-por-whatsapp).
+- La **burbuja de WhatsApp** abajo a la derecha: con el pedido vacío abre el chat de Conchal; con platillos, el paso
+  de enviar.
 - Lupa para buscar, **ES | EN** al instante, horario de hoy (abierto o cerrado, con la hora de Hermosillo) y el
   bloque **Te esperamos en Conchal** (horario, dirección con «Cómo llegar», teléfono que se toca para llamar, redes,
   «Guarda la carta en tu teléfono»).
@@ -42,9 +46,9 @@ npm install        # instala dependencias (una sola vez)
 npm run dev        # servidor de desarrollo en http://localhost:4321
 npm run build      # genera el sitio en dist/ (con las versiones de cada foto)
 npm run preview    # sirve dist/ para revisarlo como quedará publicado
-npm test           # pruebas de la lógica (horario, promo, WhatsApp, total, mesa, búsqueda)
+npm test           # pruebas de la lógica (horario, promo, pedido y WhatsApp, total, mesa, búsqueda, esquema)
 npm run check      # revisión de tipos (astro check)
-npm run size       # presupuesto de peso de dist/ (primera carga ≤ 150 KB sin fotos)
+npm run size       # presupuesto de peso de dist/ (primera carga ≤ 150 KB sin fotos; JS ≤ 25 KB y el del pedido ≤ 12 KB)
 npm run e2e        # pruebas en Chromium sobre dist/: app instalable y sin señal, y la carta en teléfonos
 npm run worker     # arma un Worker con dist/ adentro (ver «Publicar en Cloudflare»)
 npm run iconos     # dibuja los íconos de public/ y el favicon desde el logo vectorial (marca/logo.svg)
@@ -187,15 +191,16 @@ Arriba, en la banda café, dice si está abierto ahora y hasta qué hora, o cuá
 
 ### Número de WhatsApp
 
-En `src/data/negocio.json`, `"whatsapp"`. Hoy está en `null`: el pedido **no** ofrece pedir por WhatsApp; solo
-**Enseñar al mesero**. Cuando el negocio tenga número y alguien que conteste, escríbelo con sus 10 dígitos:
+En `src/data/negocio.json`, `"whatsapp"`: el número al que llegan los pedidos (10 dígitos; se le pone el 52 de
+México solo). Hoy está en `null`: el pedido se manda igual, pero WhatsApp abre con el mensaje escrito y **el
+cliente elige el chat** (`https://wa.me/?text=…`). Cuando el negocio tenga número y alguien que conteste:
 
 ```json
 "whatsapp": "638 123 4567"
 ```
 
-y aparece el botón **Pedir para recoger por WhatsApp**, que abre el chat de Conchal (`https://wa.me/52…`) con el
-pedido ya escrito. Conviene entonces volver a mencionar WhatsApp en `metaDesc` de `menu.json`.
+y el pedido y la burbuja abren directo el chat de Conchal (`https://wa.me/52…`). Lo demás está en [Pedidos por
+WhatsApp](#pedidos-por-whatsapp).
 
 ### Formas de pago y WiFi
 
@@ -234,6 +239,135 @@ bajar, se ve nítido en cualquier pantalla y la intro no espera ninguna descarga
 ostra en Azul Ostra sobre el disco blanco, como el letrero de la fachada. Si el dueño consigue el logo original en
 vector (AI/PDF/SVG de quien lo diseñó), conviene reemplazar `marca/logo.svg` respetando esas ids, grupos y cajas.
 
+## Pedidos por WhatsApp
+
+Todo el pedido se arma en la carta y se manda por WhatsApp: no hay servidor, ni cuentas, ni pagos en línea.
+
+**El flujo.** La barra «Mi pedido» abre el **paso 1, «Tu pedido»**: cada platillo con su foto (la misma de la carta,
+en chico; sin foto, un cuadro de madera con la ostra), precio c/u, subtotal, − n +, nota para la cocina, la promo 2×1
+y el aviso «por encargo»; abajo el total y **Continuar**. El **paso 2, «¿Cómo lo quieres?»**, tiene tres tarjetas
+(radios de verdad) y solo los datos del tipo elegido:
+
+| Tipo | Pide | Notas |
+| --- | --- | --- |
+| **Comer aquí** | mesa (opcional; ya puesta si vino del QR) y nombre (opcional) | también «o enséñaselo al mesero» |
+| **Para llevar** | nombre; «lo antes posible» o una hora de hoy | horas cada 15 min, de ahora + el tiempo de cocina (o 30 min después de abrir) a 30 min antes de cerrar |
+| **A domicilio** | nombre, calle y número, colonia, referencias (opcional), forma de pago | «Usar mi ubicación» agrega un enlace de mapa; con efectivo, «¿con cuánto pagas?» (opcional) |
+
+El teléfono no se pide: WhatsApp ya lo trae. **Enviar pedido por WhatsApp** es un enlace de verdad (en el iPhone abre
+la app); antes se revisan los datos: lo que falta se marca en su campo (con su mensaje, `aria-invalid` y en voz alta),
+se dice en el renglón de abajo («Faltan 2 datos: tu nombre y la colonia.»; si el dato sí está pero mal escrito, como
+la mesa «7a» o un efectivo que no alcanza: «Revisa la mesa.») y el foco va al primero. Al enviar, la hoja pasa a
+**«Abrimos WhatsApp con tu pedido»**, con el folio, «Intentar de nuevo», «Copiar el pedido» y «Así va tu mensaje»
+(los tres llevan exactamente lo que se mandó). Si no hay portapapeles (dentro de Instagram o Facebook), «Copiar» deja
+el texto completo a la vista y seleccionado, también en el paso 2. El pedido **no** se vacía solo. ‹ y el Atrás del
+teléfono regresan un paso (un doble toque en «Continuar» cuenta como uno); Escape y la ✕ cierran.
+
+**Tipo por defecto**: con `?mesa=` (el QR de la mesa), «Comer aquí» con esa mesa; si no, el último que usó en ese
+teléfono; si no, ninguno (hay que elegir).
+
+**El mensaje** va siempre en español (lo lee el restaurante), con negritas de WhatsApp y corto para la cocina:
+
+```
+*Pedido Conchal · #K7Q2*
+🥡 *Para llevar*
+Nombre: Ana Peña
+Hora: lo antes posible (~20–30 min)
+
+2 × Tostada de atún — $240
+   ↳ sin cebolla, porfa
+1 × Aguachile de camarón — $240
+
+*Total: $480*
+¿Me confirman a qué hora paso? Gracias.
+```
+
+A domicilio lleva dirección, referencias, el enlace del mapa (si lo dio) y la forma de pago, y el total dice «+ envío»
+si el costo no es fijo. Si falta algún precio dice «Total: por confirmar». Lo que escribe el cliente se limpia (sin
+saltos de línea ni signos que rompan el formato). Si el enlace pasara de 4000 caracteres, en el enlace se recortan
+las notas y las referencias; «Copiar el pedido» siempre lleva el texto completo.
+
+**Folio**: 4 letras y números sin los que se confunden (sin 0/O, 1/I/L…), para que la cocina y el cliente hablen del
+mismo pedido. Se queda al reintentar o al cerrar y abrir la hoja; cambia al vaciar el pedido. Si se vuelve a mandar
+con cambios, el encabezado dice «actualizado».
+
+A domicilio, si el cliente escribe «Col. Centro» el mensaje dice «col. Centro» (no «col. Col. Centro»). Con costo de
+envío fijo y un precio por confirmar, sale «Envío: $40» y «Total: por confirmar». Un emoji nunca se corta a la mitad
+(ni en las notas ni en los datos guardados): medio emoji rompería el enlace.
+
+**Fuera de horario** (con el horario de `negocio.json`, en la hora de Hermosillo): el paso 2 avisa «Ahora está
+cerrado · abre hoy a las 12:00», «lo antes posible» pasa a «cuando abran» y el mensaje lo dice; enviar no se bloquea.
+Si el cliente ya eligió una hora («hoy a las 12:30»), el mensaje solo dice «Lo mando con el local cerrado (abren a las
+12:00)», para que la cocina no lea dos horas. **Cerca del cierre** (abierto, pero lo que se pide ahora quedaría listo
+a la hora de cerrar o después, con el primer número de `llevar.tiempo`), para llevar y a domicilio avisan «Cierra a
+las 22:00 · confírmalo por WhatsApp» y el mensaje termina con «Lo mando cerca del cierre (22:00): ¿todavía
+alcanzo?». En inglés las horas van «12 pm» con un espacio que no se corta.
+
+**La burbuja**: círculo verde de WhatsApp abajo a la derecha. Con el pedido vacío abre el chat con «Hola Conchal 👋
+Tengo una pregunta:»; con platillos lleva cuántos y abre el paso 2 (o «listo», si ya se mandó y no cambió nada,
+aunque el teléfono haya recargado la página al volver de WhatsApp). Va en el **mismo renglón que la barra «Mi pedido»**:
+la barra a la izquierda y la burbuja a su derecha, centrada en su alto (`--bar-h`, `--wa-d` y `--wa-aire` en
+global.css). Está siempre en el mismo lugar, con barra o sin ella: no se mueve ni se desvanece al recorrer la carta
+(flota encima, como la barra, y la carta deja espacio abajo para que el último platillo quede libre). Se esconde con
+una hoja abierta, durante la intro y con el teclado del buscador.
+
+### Configuración: `"pedidos"` en `negocio.json`
+
+```json
+"pedidos": {
+  "tipos": ["aqui", "llevar", "domicilio"],
+  "llevar": { "tiempo": [20, 30] },
+  "domicilio": { "costo": null, "minimo": null, "zona": null },
+  "pagos": ["efectivo", "tarjeta", "transferencia"]
+}
+```
+
+- `tipos`: los que se ofrecen, en ese orden (`"aqui"`, `"llevar"`, `"domicilio"`). Uno que no esté no aparece; con
+  uno solo, no hay que elegir.
+- `llevar.tiempo`: minutos que tarda la cocina, `[desde, hasta]` («Listo en ~20–30 min»). El primero también es
+  desde cuándo se ofrecen horas.
+- `domicilio.costo`: costo fijo del envío en pesos (`40`), o `null` si se confirma por WhatsApp.
+- `domicilio.minimo`: pedido mínimo para domicilio (`250`), o `null`. Si el pedido no llega, se avisa (no se bloquea).
+- `domicilio.zona`: a dónde llegan, en pocas palabras (`"Puerto Peñasco"`), o `null`. Si los tres son `null`, se
+  dice «El costo de envío se confirma por WhatsApp».
+- `pagos`: las formas de pago a domicilio (`"efectivo"`, `"tarjeta"` = terminal a la puerta, `"transferencia"`).
+
+Si falta el bloque, va el de arriba. El build revisa cada campo (`src/data/esquema.ts`) y dice qué está mal.
+
+### Número de prueba (`?wa=`, solo en la demo)
+
+Mientras la carta tenga precios de ejemplo (la demo), `?wa=` con 10 dígitos manda los pedidos a ese número durante
+esa pestaña (sessionStorage `conchal-wa-prueba-v1`), para probar mandándose pedidos al propio teléfono:
+
+```
+https://TU-DOMINIO/?wa=6381234567
+```
+
+Fuera de la demo se ignora. En los dos casos se quita de la dirección al abrir, como `?mesa=`.
+
+### Privacidad
+
+Todo se queda en el teléfono del cliente y solo sale cuando él toca **Enviar pedido por WhatsApp** (y lo manda él
+desde WhatsApp). La carta no manda nada a ningún servidor. Para su próximo pedido se recuerdan (localStorage
+`conchal-cliente-v1`, limpio y con largo máximo, contado en caracteres completos) el tipo, el nombre, la dirección,
+las referencias y la forma de pago; **nunca** la ubicación, «con cuánto pagas», la hora ni la mesa (la mesa tiene su
+propia clave, 3 horas). «Olvidar mis datos» los borra y no se vuelve a guardar nada hasta el siguiente envío. Con el
+pedido (`conchal-comanda-v1`) van su folio y una huella corta de lo que se mandó (para el «actualizado»).
+«Usar mi ubicación» se rinde a los 15 s si el teléfono nunca contesta (algunos navegadores dentro de apps).
+
+### Peso y sin conexión
+
+El paso 2 (`src/scripts/pedido-ui.ts`) es un archivo aparte que se baja con `import()` al tocar «Continuar» o la
+burbuja, o en un momento libre después del primer «Agregar»: la primera carga no paga por él (`npm run size` lo
+reporta como «JS bajo demanda», tope 12 KB). El service worker guarda todos los `.js` del sitio, así que sin señal
+también funciona (una prueba revisa que cada `.js` de `dist/_astro` esté en su lista).
+
+**Al publicar una versión nueva** el nombre de ese archivo cambia y el viejo deja de existir en el servidor. Una
+página vieja que sigue abierta (o que abrió desde la copia con señal lenta mientras se instalaba la nueva) todavía
+lo pide: por eso el service worker nuevo se queda con el JS de la versión anterior (una sola hacia atrás). Si aun así
+no llega y hay señal, la carta se recarga una vez (el pedido está guardado) y la hoja vuelve a abrir en el paso de
+enviar; sin señal, el paso 1 lo dice y ofrece «Enseñar al mesero». `npm run e2e` prueba este caso.
+
 ## QR por mesa
 
 Cada mesa lleva un QR con su número en la dirección:
@@ -242,7 +376,8 @@ Cada mesa lleva un QR con su número en la dirección:
 https://TU-DOMINIO/?mesa=12
 ```
 
-El número se recuerda 3 horas en ese teléfono y aparece en **Mi pedido** y en la pantalla para el mesero. Al
+El número se recuerda 3 horas en ese teléfono y aparece en **Mi pedido** (y el paso 2 empieza en «Comer aquí» con
+esa mesa) y en la pantalla para el mesero. Al
 abrir, `?mesa=` se quita de la dirección para que una recarga horas después no reviva una mesa vieja. Sin
 `?mesa=` todo funciona igual, solo no se muestra mesa (por ejemplo, quien llega desde Google o Instagram).
 
@@ -276,8 +411,9 @@ Imprime el número de mesa junto al QR para que el mesero también lo vea.
   trae el botón «Cargar la más reciente», que espera a la red hasta 20 segundos. Al pie dice la fecha de la
   carta («Carta actualizada el …»), que es la del build.
 - **Versión nueva.** Cada build calcula una versión con la huella de los archivos (y del service worker); si
-  cambió algo, el teléfono baja la carta nueva la siguiente vez que abre con señal y borra la vieja. Los
-  archivos que no cambiaron no se vuelven a bajar. La copia guardada solo se reemplaza completa (carta, JS y
+  cambió algo, el teléfono baja la carta nueva la siguiente vez que abre con señal y borra la vieja (menos su JS,
+  que se hereda una versión: lo puede pedir una página vieja que sigue abierta). Los archivos que no cambiaron no
+  se vuelven a bajar. La copia guardada solo se reemplaza completa (carta, JS y
   fuentes de la misma versión): con señal mala puede quedarse un rato la anterior, pero nunca a medias. No hay
   que hacer nada más que publicar. Ojo: volver a generar el sitio otro día cambia la fecha del pie y, con ella,
   la versión.
@@ -360,11 +496,14 @@ carta nueva.
   día en Hermosillo (promo del día y horario de hoy salen impresos para cada día y el CSS muestra el de hoy).
 - `src/components/`: `Banda` (madera, horario de hoy, ES | EN y `Logo`), `Copia` (aviso de carta guardada),
   `Portada`, `Promos`, `Categorias` (lupa, categorías y buscador), `Platillo`, `Control` (+ Agregar / − n +),
-  `Foto`, `Visita` (con `Instalar` y `Pie`), `Barra` (Mi pedido y la cinta de la demo), `Pedido`, `Ficha`, `Mesero`,
+  `Foto`, `Visita` (con `Instalar` y `Pie`), `Barra` (Mi pedido y la cinta de la demo), `Burbuja` (WhatsApp),
+  `Pedido`, `Ficha`, `Mesero`,
   `Intro` (la presentación con el logo) y `T` (texto en los dos idiomas). `src/pages/404.astro` es la página de "no existe".
 - `src/styles/`: `global.css` (colores, medidas, foto con LQIP, botón Agregar, etiquetas, números que ruedan),
-  `carta.css` (la página), `capas.css` (pedido, ficha y vista del mesero, que son `<dialog>` nativos) e `intro.css`.
-- `src/scripts/app.ts`: el comportamiento en el navegador, sin dependencias.
+  `carta.css` (la página y la burbuja), `capas.css` (pedido, ficha y vista del mesero, que son `<dialog>` nativos),
+  `pedido.css` (los dos pasos de «Mi pedido») e `intro.css`.
+- `src/scripts/app.ts`: el comportamiento en el navegador, sin dependencias. `src/scripts/pedido-ui.ts`: el paso 2
+  de «Mi pedido» y «listo», que se baja aparte (con su movimiento en `movimiento-pedido.ts`).
 - `src/scripts/movimiento.ts`: las animaciones (la ficha que crece desde la foto, la miniatura que vuela a «Mi
   pedido», los números que ruedan, la ola, deslizar para cerrar). Ver [Animaciones](#animaciones).
 - `src/scripts/pwa.ts`: registra el service worker, le pasa las fotos de la primera visita, el aviso de carta
@@ -380,12 +519,16 @@ carta nueva.
   banda y la barra; café tinta `#2B1B14` para texto; Café Piel `#7D5A4C` para descripciones; Azul Ostra `#2C4A6E`
   solo en lo que se toca y azul claro `#BDD6F5` para detalles; Sol `#F2B33D` solo en la promo; Rojo Aguachile
   `#B23A1E` solo en avisos. La carta es clara a propósito (`color-scheme: only light`).
-- El pedido y el idioma se guardan en el teléfono (localStorage); la mesa, 3 horas en sessionStorage.
+- El pedido, el idioma y los datos para el próximo pedido se guardan en el teléfono (localStorage); la mesa, 3 horas
+  en sessionStorage.
 - Con «reducir movimiento» en el teléfono, todo cambia sin transiciones y no hay intro.
 - Pruebas: `tests/*.test.ts` (lógica, `npm test`) y, en Chromium (`npm run e2e`), `tests/e2e/pwa.e2e.ts` (app
   instalable, sin señal, fotos guardadas, versiones nuevas) y `tests/e2e/carta.e2e.ts` (agregar, ficha, nota,
   buscador, botón Atrás, mesa, idioma, movimiento reducido, pantallas de 320 px a escritorio, la intro, la ficha
-  con la foto compartida, la miniatura que vuela, fuentes de la primera carga, consola sin errores).
+  con la foto compartida, la miniatura que vuela, fuentes de la primera carga, los pedidos por WhatsApp de los tres
+  tipos con el mensaje leído de la URL, la burbuja (en el renglón de la barra, sin encimarse y siempre a la vista), el teclado del iPhone,
+  modo ligero, consola sin errores). `SOLO=texto` corre solo las pruebas cuyo nombre lo contiene (varias:
+  `SOLO="burbuja|teclado"`).
 
 La integración `src/build/precarga.ts` agrega `<link rel="modulepreload">` del JS de la carta en el `<head>`
 (para que la foto de la portada no espere al JS); en `astro.config.mjs` va antes que la del service worker, porque el
@@ -430,8 +573,17 @@ leer un precio o tocar un botón. La prueba e2e «solo animan transform y opacit
   quitar, ruedan hacia abajo (y las miniaturas que iban en camino se cancelan). El texto real cambia al instante
   (es lo que lee el lector de pantalla); lo que rueda es un dibujo encima que se quita al terminar. Con una capa
   abierta, los avisos para el lector de pantalla salen dentro de ella (lo de afuera queda inerte).
+- **Mi pedido en dos pasos** (`src/scripts/movimiento-pedido.ts`, viaja con el paso 2): al cambiar de paso, lo viejo
+  sale de lado (160 ms) y, ya transparente, entra lo nuevo desde el otro lado (280 ms); el alto de la hoja cambia en
+  ese momento sin animarse (el paso 2 tiene alto fijo). Al elegir un tipo, su tarjeta se vuelve de madera con un
+  fundido y la palomita salta; los datos del tipo entran desde un poco más abajo. El renglón de abajo cambia subiendo,
+  el primer campo con error tiembla una vez y «listo» entra con el disco de WhatsApp creciendo y los textos
+  escalonados. Todo se puede interrumpir (cada animación se cancela antes de la siguiente).
+- **La burbuja de WhatsApp** entra cuando se va la intro (sube y crece con un rebote suave) y el glifo saluda una vez
+  por sesión; la barra «Mi pedido» entra a su lado sin moverla, y el contador da un saltito al agregar.
 - **Detalles**: la ola azul bajo la categoría activa se desliza, las fotos entran con un fundido desde su LQIP, la
   píldora de sol late una vez con un destello y el «n» de «− n +» rueda.
-- Con **«reducir movimiento»**, todo es instantáneo y no hay intro. En **modo ligero** (Chrome dice que el teléfono
+- Con **«reducir movimiento»**, todo es instantáneo y no hay intro (en «Mi pedido», el cambio de paso es un fundido de
+  120 ms, sin desplazamiento ni temblor). En **modo ligero** (Chrome dice que el teléfono
   tiene 4 GB de memoria o menos, o está activo el ahorro de datos; el `<head>` pone `html.ligero`): la ficha sube
   como hoja, y la intro termina con un fundido en vez del iris.

@@ -107,6 +107,8 @@ const zona = negocio.zonaHoraria;
           var c = document.getElementById('intro');
           if (c) c.remove();
           evs.forEach(function (t) { removeEventListener(t, saltar, true); });
+          // (la burbuja de WhatsApp entra cuando la intro se fue: app.ts)
+          document.dispatchEvent(new Event('conchal-intro-fin'));
           setTimeout(function () { removeEventListener('click', tragar, true); }, 800);
         };
         var saltar = function (e) {

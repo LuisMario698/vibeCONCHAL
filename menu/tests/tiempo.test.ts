@@ -70,12 +70,12 @@ test('sin ningún día abierto no inventa hora', () => {
 test('formatoHora: 24 h en español, am/pm en inglés', () => {
   assert.equal(formatoHora('22:00', 'es'), '22:00');
   assert.equal(formatoHora('12:00', 'es'), '12:00');
-  assert.equal(formatoHora('22:00', 'en'), '10 pm');
-  assert.equal(formatoHora('12:00', 'en'), '12 pm');
-  assert.equal(formatoHora('12:30', 'en'), '12:30 pm');
-  assert.equal(formatoHora('00:00', 'en'), '12 am');
-  assert.equal(formatoHora('24:00', 'en'), '12 am');
-  assert.equal(formatoHora('09:05', 'en'), '9:05 am');
+  assert.equal(formatoHora('22:00', 'en'), '10\u00a0pm');
+  assert.equal(formatoHora('12:00', 'en'), '12\u00a0pm');
+  assert.equal(formatoHora('12:30', 'en'), '12:30\u00a0pm');
+  assert.equal(formatoHora('00:00', 'en'), '12\u00a0am');
+  assert.equal(formatoHora('24:00', 'en'), '12\u00a0am');
+  assert.equal(formatoHora('09:05', 'en'), '9:05\u00a0am');
 });
 
 test('gruposHorario junta días seguidos con el mismo horario', () => {
@@ -95,20 +95,20 @@ test('textoGrupoDias en los dos idiomas', () => {
 
 test('textoEstado arma la frase de la franja de hoy', () => {
   assert.equal(textoEstado({ abierto: true, cierra: '22:00' }, 'es'), 'Abierto ahora, hasta las 22:00');
-  assert.equal(textoEstado({ abierto: true, cierra: '23:00' }, 'en'), 'Open now, until 11 pm');
+  assert.equal(textoEstado({ abierto: true, cierra: '23:00' }, 'en'), 'Open now, until 11\u00a0pm');
   assert.equal(textoEstado({ abierto: false, abre: '12:00', cuando: 'hoy' }, 'es'), 'Cerrado ahora. Abre hoy a las 12:00');
-  assert.equal(textoEstado({ abierto: false, abre: '12:00', cuando: 'manana' }, 'en'), 'Closed now. Opens tomorrow at 12 pm');
+  assert.equal(textoEstado({ abierto: false, abre: '12:00', cuando: 'manana' }, 'en'), 'Closed now. Opens tomorrow at 12\u00a0pm');
   assert.equal(textoEstado({ abierto: false, abre: '12:00', cuando: 3 }, 'es'), 'Cerrado ahora. Abre el miércoles a las 12:00');
-  assert.equal(textoEstado({ abierto: false, abre: '12:00', cuando: 3 }, 'en'), 'Closed now. Opens Wednesday at 12 pm');
+  assert.equal(textoEstado({ abierto: false, abre: '12:00', cuando: 3 }, 'en'), 'Closed now. Opens Wednesday at 12\u00a0pm');
   assert.equal(textoEstado({ abierto: false, abre: null }, 'es'), null);
 });
 
 test('textoEstadoCorto arma la frase de la banda de arriba', () => {
   assert.equal(textoEstadoCorto({ abierto: true, cierra: '22:00' }, 'es'), 'Abierto · hasta las 22:00');
-  assert.equal(textoEstadoCorto({ abierto: true, cierra: '23:00' }, 'en'), 'Open · until 11 pm');
+  assert.equal(textoEstadoCorto({ abierto: true, cierra: '23:00' }, 'en'), 'Open · until 11\u00a0pm');
   assert.equal(textoEstadoCorto({ abierto: false, abre: '12:00', cuando: 'hoy' }, 'es'), 'Cerrado · abre hoy a las 12:00');
-  assert.equal(textoEstadoCorto({ abierto: false, abre: '12:00', cuando: 'manana' }, 'en'), 'Closed · opens tomorrow at 12 pm');
+  assert.equal(textoEstadoCorto({ abierto: false, abre: '12:00', cuando: 'manana' }, 'en'), 'Closed · opens tomorrow at 12\u00a0pm');
   assert.equal(textoEstadoCorto({ abierto: false, abre: '12:00', cuando: 3 }, 'es'), 'Cerrado · abre el miércoles a las 12:00');
-  assert.equal(textoEstadoCorto({ abierto: false, abre: '12:00', cuando: 3 }, 'en'), 'Closed · opens Wednesday at 12 pm');
+  assert.equal(textoEstadoCorto({ abierto: false, abre: '12:00', cuando: 3 }, 'en'), 'Closed · opens Wednesday at 12\u00a0pm');
   assert.equal(textoEstadoCorto({ abierto: false, abre: null }, 'en'), null);
 });

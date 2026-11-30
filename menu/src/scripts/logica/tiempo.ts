@@ -49,16 +49,16 @@ export function parsearDia(valor: string | null | undefined): number | null {
   return en >= 0 ? en : null;
 }
 
-function aMinutos(hhmm: string): number {
+export function aMinutos(hhmm: string): number {
   const [h = '0', m = '0'] = hhmm.split(':');
   return Number(h) * 60 + Number(m);
 }
 
-function horasDe(horario: Horario, dia: number): Horas | null {
+export function horasDe(horario: Horario, dia: number): Horas | null {
   return horario[CLAVES_DIA[((dia % 7) + 7) % 7] ?? 'domingo'];
 }
 
-function cruzaMedianoche(h: Horas): boolean {
+export function cruzaMedianoche(h: Horas): boolean {
   return aMinutos(h.cierra) <= aMinutos(h.abre);
 }
 
@@ -82,14 +82,17 @@ export function estadoHorario(horario: Horario, ahora: Momento): Estado {
   return { abierto: false, abre: null };
 }
 
-/** «22:00» en español; «10 pm» en inglés (más claro para visitantes de EE. UU.). */
+/**
+ * «22:00» en español; «10 pm» en inglés (más claro para visitantes de EE. UU.), con un espacio que no se corta: el
+ * «pm» nunca queda solo en el renglón de abajo.
+ */
 export function formatoHora(hhmm: string, idioma: Idioma): string {
   const total = aMinutos(hhmm) % 1440;
   const h = Math.floor(total / 60);
   const m = total % 60;
   if (idioma === 'es') return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   const h12 = h % 12 || 12;
-  return `${h12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'am' : 'pm'}`;
+  return `${h12}${m ? `:${String(m).padStart(2, '0')}` : ''}\u00a0${h < 12 ? 'am' : 'pm'}`;
 }
 
 export interface Grupo { desde: number; hasta: number; horas: Horas | null }
@@ -130,12 +133,8 @@ export function textoEstado(estado: Estado, idioma: Idioma): string | null {
   }
   if (estado.abre === null) return null;
   const h = formatoHora(estado.abre, idioma);
-  if (idioma === 'es') {
-    const cuando = estado.cuando === 'hoy' ? 'hoy' : estado.cuando === 'manana' ? 'mañana' : `el ${NOMBRES_DIA.es[estado.cuando] ?? ''}`;
-    return `Cerrado ahora. Abre ${cuando} a las ${h}`;
-  }
-  const cuando = estado.cuando === 'hoy' ? 'today' : estado.cuando === 'manana' ? 'tomorrow' : NOMBRES_DIA.en[estado.cuando] ?? '';
-  return `Closed now. Opens ${cuando} at ${h}`;
+  const cuando = cuandoAbre(estado, idioma);
+  return idioma === 'es' ? `Cerrado ahora. Abre ${cuando} a las ${h}` : `Closed now. Opens ${cuando} at ${h}`;
 }
 
 /** Frase corta para la banda de arriba: «Abierto · hasta las 22:00», «Cerrado · abre mañana a las 12:00». */
@@ -146,10 +145,12 @@ export function textoEstadoCorto(estado: Estado, idioma: Idioma): string | null 
   }
   if (estado.abre === null) return null;
   const h = formatoHora(estado.abre, idioma);
-  if (idioma === 'es') {
-    const cuando = estado.cuando === 'hoy' ? 'hoy' : estado.cuando === 'manana' ? 'mañana' : `el ${NOMBRES_DIA.es[estado.cuando] ?? ''}`;
-    return `Cerrado · abre ${cuando} a las ${h}`;
-  }
-  const cuando = estado.cuando === 'hoy' ? 'today' : estado.cuando === 'manana' ? 'tomorrow' : NOMBRES_DIA.en[estado.cuando] ?? '';
-  return `Closed · opens ${cuando} at ${h}`;
+  const cuando = cuandoAbre(estado, idioma);
+  return idioma === 'es' ? `Cerrado · abre ${cuando} a las ${h}` : `Closed · opens ${cuando} at ${h}`;
+}
+
+/** Cuándo abre, para una frase: «hoy», «mañana», «el martes» · «today», «tomorrow», «Tuesday». */
+export function cuandoAbre(estado: { cuando: 'hoy' | 'manana' | number }, idioma: Idioma): string {
+  if (idioma === 'es') return estado.cuando === 'hoy' ? 'hoy' : estado.cuando === 'manana' ? 'mañana' : `el ${NOMBRES_DIA.es[estado.cuando] ?? ''}`;
+  return estado.cuando === 'hoy' ? 'today' : estado.cuando === 'manana' ? 'tomorrow' : NOMBRES_DIA.en[estado.cuando] ?? '';
 }

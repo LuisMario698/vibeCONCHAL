@@ -7,6 +7,8 @@
  * cada 16 KB es un segundo de espera.
  * - Primera carga sin fotos (HTML con su CSS, JavaScript, fuentes que se precargan y el logo): ≤ 150 KB.
  * - Fuentes de la primera carga: ≤ 60 KB.  JavaScript: ≤ 25 KB.
+ * - JavaScript bajo demanda (el paso 2 de «Mi pedido», pedido-ui.ts, que se baja con import() al usarse o en un
+ *   momento libre después del primer «Agregar»; no cuenta en la primera carga): ≤ 12 KB.
  * Las fotos no cuentan en la primera carga: el texto, los precios y los botones ya se pueden usar antes de que
  * lleguen (mientras, se ve su LQIP). Aquí se informa cuánto pesa la foto de la portada y todas las variantes.
  * También dice cuánto guarda el teléfono para abrir sin señal (lista de dist/sw.js); eso baja después de pintar.
@@ -37,6 +39,17 @@ for (const f of fuentes) { const n = (await leer(f)).length; pesoFuentes += n; f
 for (const g of graficos) filas.push([`logo ${g}`, (await leer(g)).length]);
 const primera = filas.reduce((a, [, n]) => a + n, 0);
 
+// los .js que no pide la página al abrir: se bajan con import() cuando hacen falta
+let pesoDemanda = 0;
+const demanda: [string, number][] = [];
+for (const f of await readdir(new URL('_astro/', dist))) {
+  const ruta = `/_astro/${f}`;
+  if (!f.endsWith('.js') || scripts.includes(ruta)) continue;
+  const n = br(await leer(ruta));
+  pesoDemanda += n;
+  demanda.push([`JS bajo demanda ${ruta}`, n]);
+}
+
 // la foto de la portada (la única con fetchpriority="high"): la versión que baja un teléfono de 390 px a 2× (358 px
 // de ancho, por lo que se agranda al recortarse por el alto: el factor de su `sizes`, src/scripts/logica/cubrir.ts)
 const fuentePortada = /<source type="image\/avif" srcset="([^"]+)"([^>]*)>\s*<source[^>]*>\s*<img[^>]*fetchpriority="high"/.exec(texto);
@@ -64,11 +77,12 @@ for (const u of lista) {
 }
 
 const kb = (n: number) => `${(n / KB).toFixed(1)} KB`.padStart(9);
-for (const [nombre, n] of filas) console.log(`${kb(n)}  ${nombre}`);
+for (const [nombre, n] of [...filas, ...demanda]) console.log(`${kb(n)}  ${nombre}`);
 const topes: [string, number, number][] = [
   ['Primera carga (sin fotos)', primera, 150 * KB],
   ['Fuentes de la primera carga', pesoFuentes, 60 * KB],
   ['JavaScript', pesoJs, 25 * KB],
+  ['JS bajo demanda', pesoDemanda, 12 * KB],
 ];
 console.log('');
 let mal = false;

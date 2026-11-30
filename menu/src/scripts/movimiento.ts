@@ -1104,6 +1104,29 @@ export function brotar(ctl: HTMLElement): void {
   ctl.animate(es.map((e) => ({ transform: `scale(${n3(1 + 0.04 * Math.sin(Math.PI * e))})` })), { duration: 220, easing: 'linear' });
 }
 
+/* ================= burbuja de WhatsApp ================= */
+/**
+ * La burbuja entra cuando se va la intro: sube un poco y crece con un rebote suave; luego el glifo saluda una vez
+ * (`hola`, una vez por sesión). Solo transform y opacity; en modo ligero o con «reducir movimiento», aparece ya.
+ */
+export function entrarBurbuja(cara: HTMLElement, glifo: Element | null, hola: boolean): void {
+  if (!animable(cara) || ligero) return;
+  const a = cara.animate([
+    { opacity: 0, transform: 'translate(0px, 12px) scale(0.6)' },
+    { opacity: 1, transform: 'translate(0px, 0px) scale(1)' },
+  ], { duration: 380, delay: 250, easing: 'cubic-bezier(.34,1.3,.5,1)', fill: 'backwards' });
+  if (hola && glifo) {
+    a.finished.then(() => {
+      glifo.animate([{ transform: 'rotate(-12deg)' }, { transform: 'rotate(0deg)' }], { duration: 300, easing: EASE });
+    }, () => undefined);
+  }
+}
+/** El contador de la burbuja da un saltito al agregar. */
+export function saltito(el: HTMLElement): void {
+  if (!animable(el) || ligero) return;
+  el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)', offset: 0.45 }, { transform: 'scale(1)' }], { duration: 220, easing: EASE });
+}
+
 /* ================= agregar: la miniatura vuela a «Mi pedido» ================= */
 /** Las miniaturas que van volando: si se quita un platillo mientras tanto, se cancelan. */
 const vuelos = new Set<Animation>();
@@ -1174,10 +1197,10 @@ export function alAgregar(origen: Element | null, destino: HTMLElement, barra: H
   return arco.finished.then(() => {
     vuelos.delete(arco);
     vuelo.remove();
-    // late desde su centro: la barra ya está movida con translate(-50%) (carta.css), que se conserva
+    // late desde su centro: su lugar va en la propiedad «translate» (carta.css), así que aquí solo se escala
     if (animable(barra)) {
       barra.animate([
-        { transform: 'translate(-50%, 0) scale(1)' }, { transform: 'translate(-50%, 0) scale(1.045)', offset: 0.4 }, { transform: 'translate(-50%, 0) scale(1)' },
+        { transform: 'scale(1)' }, { transform: 'scale(1.045)', offset: 0.4 }, { transform: 'scale(1)' },
       ], { duration: 420, easing: 'cubic-bezier(.3,1.3,.5,1)' });
     }
   }, () => { vuelos.delete(arco); vuelo.remove(); });

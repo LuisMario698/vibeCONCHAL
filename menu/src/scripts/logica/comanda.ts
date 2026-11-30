@@ -1,7 +1,13 @@
 /** Cuentas de la comanda. Los precios pueden ser null mientras el negocio no los confirme. */
+import { cortar } from './texto.ts';
 
 export interface Renglon { q: number; note: string }
-export interface Comanda { items: Record<string, Renglon>; order: string[] }
+/**
+ * `folio`: el del pedido que se manda por WhatsApp (logica/pedido.ts); se crea en el paso 2 y cambia al vaciar.
+ * `enviado`: la firma de lo que se mandó con ese folio (así, aunque el teléfono recargue la página al volver de
+ * WhatsApp, un cambio después sale «actualizado» y la burbuja sabe si ya se mandó tal cual).
+ */
+export interface Comanda { items: Record<string, Renglon>; order: string[]; folio?: string; enviado?: string }
 
 export const MAX_CANTIDAD = 99;
 export const MAX_NOTA = 80;
@@ -50,8 +56,14 @@ export function sanearComanda(raw: unknown, idsValidos: ReadonlySet<string>): Co
     if (!esObjeto(it)) continue;
     const q = Math.min(MAX_CANTIDAD, Math.floor(Number(it['q'])));
     if (!Number.isFinite(q) || q < 1) continue;
-    limpia.items[id] = { q, note: String(it['note'] ?? '').slice(0, MAX_NOTA) };
+    limpia.items[id] = { q, note: cortar(String(it['note'] ?? ''), MAX_NOTA) };
     limpia.order.push(id);
+  }
+  const folio = raw['folio'];
+  if (limpia.order.length && typeof folio === 'string' && /^[ACDEFHJKMNPRTUVWXY3479]{4}$/.test(folio)) {
+    limpia.folio = folio;
+    const enviado = raw['enviado'];
+    if (typeof enviado === 'string' && /^[0-9a-z]{1,8}$/.test(enviado)) limpia.enviado = enviado;
   }
   return limpia;
 }

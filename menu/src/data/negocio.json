@@ -27,5 +27,11 @@
   "cocina": ["Mariscos", "Seafood", "Sushi", "Pizza", "Hamburguesas", "Alitas"],
   "whatsapp": null,
   "pagos": null,
-  "wifi": null
+  "wifi": null,
+  "pedidos": {
+    "tipos": ["aqui", "llevar", "domicilio"],
+    "llevar": { "tiempo": [20, 30] },
+    "domicilio": { "costo": null, "minimo": null, "zona": null },
+    "pagos": ["efectivo", "tarjeta", "transferencia"]
+  }
 }

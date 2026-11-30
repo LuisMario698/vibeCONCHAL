@@ -1,0 +1,306 @@
+/* «Mi pedido» en dos pasos (Pedido.astro; lo pintan app.ts —paso 1— y pedido-ui.ts —paso 2 y «listo»).
+   Se siente carta y no formulario: tarjetas y campos en hueso, la elección en madera (como la fachada), el azul de la
+   ostra para lo que ya está elegido y el verde de WhatsApp solo en su disco. Nada se anima salvo transform y
+   opacity: los colores cambian al instante y las capas de color (::before) aparecen con un fundido.
+   Contraste: piel/hueso 5.3:1 · blanco/madera 10.9:1 · tinta/azul 11.1:1 · rojo/blanco 6.0:1. */
+
+.pedido { max-height: var(--hoja-max, 92dvh); }
+.pedido .hoja-in { max-height: var(--hoja-max, 92dvh); }
+/* el paso 2 y «listo» tienen alto fijo: cambiar de tipo no hace brincar la hoja (el paso 1 mide lo que su lista) */
+.pedido:is([data-paso="2"], [data-paso="listo"]) .hoja-in { height: var(--hoja-max, 92dvh); }
+.pedido .sheet-body { flex: 1 1 auto; min-height: 0; padding: 4px 20px 16px; }
+.pedido .sheet-foot { position: sticky; bottom: 0; background: #fff; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); }
+.pedido .sheet-foot .btn { margin-top: 12px; }
+/* al cambiar de vista la hoja se desliza a su nuevo alto (movimiento-pedido.ts → seguirAlto): mientras, copias
+   blancas de la hoja debajo de ella (sombras fijas, no se animan) tapan el hueco que dejaría al bajar */
+.pedido .hoja-in.flip { box-shadow: 0 160px 0 #fff, 0 320px 0 #fff, 0 480px 0 #fff, 0 640px 0 #fff; }
+
+/* ---------- encabezado: ‹ · paso y título · ✕ ---------- */
+.ph-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 10px; padding: 6px 12px 8px 10px; }
+.ph-head .atras { grid-column: 1; }
+.ph-tit { grid-column: 2; min-width: 0; }
+.ph-head [data-close] { grid-column: 3; }
+.circ { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--hueso); color: var(--tinta); transition: transform 120ms var(--ease); }
+.circ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.circ:active { transform: scale(.92); background: var(--hueso-2); }
+.pasos { display: flex; align-items: center; gap: 6px; color: var(--piel); margin-bottom: 3px; }
+.raya { position: relative; width: 16px; height: 4px; border-radius: 4px; background: var(--ostra); }
+.raya-2 { background: var(--hueso-2); margin-right: 6px; }
+.raya-2 i { position: absolute; inset: 0; border-radius: inherit; background: var(--ostra); opacity: 0; transition: opacity 200ms var(--ease); }
+.pedido[data-paso="2"] .raya-2 i { opacity: 1; }
+.pedido:is([data-paso="listo"], .vacio) .pasos { display: none; }
+.pedido[data-paso="listo"] #pedidoTitulo { display: none; }
+.ph-tit .sheet-h { font-size: 27px; line-height: 1.12; text-wrap: balance; }
+/* (la pregunta del paso 2 es más larga: en un renglón también en inglés) */
+.pedido[data-paso="2"] .ph-tit .sheet-h { font-size: 24px; }
+
+/* ---------- paso 1: los platillos con su foto ---------- */
+.lns { display: flex; flex-direction: column; gap: 10px; }
+.ln { display: grid; grid-template-columns: 88px minmax(0, 1fr); column-gap: 14px; row-gap: 4px; padding: 12px; border-radius: 20px; background: var(--hueso); --tag-bg: #fff; }
+.ln-foto { position: relative; width: 88px; height: 88px; border-radius: 14px; overflow: hidden; }
+.ln-foto.sinfoto { display: grid; place-items: center; background-color: var(--madera); background-image: var(--listones); color: #fff; }
+.ln-foto.sinfoto svg { width: 66%; height: auto; fill: var(--azul); }
+.ln-foto.sinfoto b { font-family: var(--serif); font-weight: 600; font-size: 34px; line-height: 1; }
+.ln-cuerpo { display: flex; flex-direction: column; min-width: 0; }
+.ln-h { font-size: 19px; line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ln-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; color: var(--piel); font-size: 14px; }
+.ln-meta .tag { padding: 5px 7px 4px; }
+.ln-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 8px; }
+.ln-sub { font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ln .ctl { width: 116px; }
+.ln-nota { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.ln-nota p { min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+.ln-nota p b { font-weight: 600; color: var(--piel); }
+.ln-nota .txtbtn { padding: 0 4px; font-size: 15px; margin-left: -4px; }
+.ln-nota p + .txtbtn { margin-left: 0; margin-right: -4px; }
+.ln .note-edit { grid-column: 1 / -1; }
+.ln .note-edit input { font-size: 17px; height: 48px; }
+.ln .note-edit .btn { min-height: 48px; }
+.mesa-qr { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 2px 0 12px; }
+.fin-lista { display: none; }
+
+/* ---------- paso 2 ---------- */
+.p2 { display: flex; flex-direction: column; gap: 18px; padding-top: 2px; }
+.cerrado { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: 16px; background: var(--hueso-2); }
+.cerrado svg { flex: none; width: 20px; height: 20px; margin-top: 1px; fill: none; stroke: var(--piel); stroke-width: 2; stroke-linecap: round; }
+.cerrado b { display: block; font-size: 15px; line-height: 1.3; }
+.cerrado span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.35; color: var(--piel); }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+legend { padding: 0; }
+.tipos-g { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px; }
+.tipo {
+  position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 96px; padding: 12px 6px 10px; border-radius: 18px; background: var(--hueso); text-align: center; cursor: pointer;
+  transition: transform 120ms var(--ease);
+}
+/* la madera de la elegida: entra desde 60 % (el texto ya es blanco y se lee desde el primer cuadro) y crece un poco;
+   la que se deja se va en 140 ms. (Al elegir no hay transición: la animación no queda tapada por ella.) */
+.tipo::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background-color: var(--madera); background-image: var(--listones);
+  opacity: 0; transform: scale(.94); transition: opacity 140ms var(--ease), transform 140ms var(--ease);
+}
+@keyframes tipo-elegido { from { opacity: .6; transform: scale(.94); } }
+.tipo:active { transform: scale(.97); }
+.tipo-in, .op-in { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.tipo-i { position: relative; width: 30px; height: 30px; }
+.tipo-i svg { position: absolute; inset: 0; width: 30px; height: 30px; fill: none; stroke: var(--ostra); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; transition: opacity 200ms var(--ease); }
+.tipo-i svg + svg { stroke: #fff; opacity: 0; }
+.tipo b { font-size: 15px; line-height: 1.15; }
+.tipo small { font-size: 12.5px; line-height: 1.2; color: var(--piel); }
+.tipo-ok {
+  position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--azul);
+  opacity: 0; transform: scale(.5); transition: opacity 220ms var(--ease), transform 220ms cubic-bezier(.34,1.56,.64,1);
+}
+.tipo-ok svg, .ubic-ok > svg { width: 14px; height: 14px; fill: none; stroke: var(--tinta); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.tipo:has(:checked)::before { opacity: 1; transform: none; transition: none; animation: tipo-elegido 200ms var(--ease); }
+.tipo:has(:checked) b { color: #fff; }
+.tipo:has(:checked) small { color: rgba(255,255,255,.8); }
+.tipo:has(:checked) .tipo-i svg { opacity: 0; }
+.tipo:has(:checked) .tipo-i svg + svg { opacity: 1; }
+.tipo:has(:checked) .tipo-ok { opacity: 1; transform: none; }
+.tipo:has(.tipo-in:focus-visible), .op:has(.op-in:focus-visible) { outline: 3px solid var(--ostra); outline-offset: 2px; }
+.tipos.mal .tipo { box-shadow: inset 0 0 0 2px var(--rojo); }
+.tipo-unico { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; }
+.tipo-unico svg { width: 26px; height: 26px; fill: none; stroke: var(--ostra); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.ayuda { margin-top: 8px; font-size: 13.5px; line-height: 1.35; color: var(--piel); }
+.datos { display: flex; flex-direction: column; gap: 18px; }
+.lbl { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 700; line-height: 1.25; }
+.opc { font-weight: 400; color: var(--piel); }
+.campo-in {
+  display: block; width: 100%; height: 52px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--hueso); color: var(--tinta);
+  font: 400 17px/1.3 var(--sans); -webkit-appearance: none; appearance: none; scroll-margin-bottom: calc(var(--pie-alto, 160px) + 16px); scroll-margin-top: 16px;
+}
+.campo-in::placeholder { color: var(--piel); opacity: 1; } /* (piel sólido: 5.3:1 sobre hueso; el ejemplo de la calle es ayuda de verdad) */
+.campo-in:focus-visible { outline: none; background: #fff; box-shadow: inset 0 0 0 2px var(--ostra); }
+.campo-in[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--rojo); }
+textarea.campo-in { height: auto; min-height: 52px; max-height: calc(3lh + 28px); padding-block: 14px; resize: none; field-sizing: content; overflow-wrap: anywhere; }
+select.campo-in {
+  padding-right: 44px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237D5A4C' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center; background-size: 20px;
+}
+.prefijo { position: relative; }
+.prefijo > span { position: absolute; left: 16px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 17px; font-weight: 700; color: var(--piel); pointer-events: none; }
+.prefijo .campo-in { padding-left: 32px; }
+.err { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; font-size: 14px; font-weight: 700; line-height: 1.3; color: var(--rojo); }
+.err::before, .contexto.mal::before {
+  content: "!"; content: "!" / ""; flex: none; display: grid; place-items: center; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%;
+  background: var(--rojo); color: #fff; font-size: 11px; font-weight: 800; line-height: 1;
+}
+.mesa-bloque { display: grid; grid-template-columns: auto 76px minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--azul); }
+.mesa-bloque .lbl { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 22px; letter-spacing: -.012em; }
+.mesa-in { width: 76px; height: 56px; padding: 0 6px; border: 0; border-radius: 14px; background: #fff; color: var(--tinta); text-align: center; font: 800 24px/1 var(--sans); font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; scroll-margin-bottom: calc(var(--pie-alto, 160px) + 16px); }
+.mesa-in:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ostra); }
+.mesa-in[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--rojo); }
+.mesa-bloque p { font-size: 14px; line-height: 1.3; }
+/* (el error de la mesa va debajo del bloque, sobre blanco: el rojo sobre el azul no llega a 4.5:1) */
+.caja { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 16px; background: var(--hueso); font-size: 14px; line-height: 1.4; color: var(--piel); overflow-wrap: anywhere; }
+.caja b { color: var(--tinta); }
+.caja > svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: var(--piel); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.caja .linea2 { display: block; margin-top: 2px; }
+.p2 .promo-note { margin: 0; }
+.ops { display: flex; flex-direction: column; gap: 8px; }
+.ops > legend { margin-bottom: 8px; }
+.op { position: relative; isolation: isolate; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; border-radius: 16px; background: var(--hueso); cursor: pointer; }
+.op::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--azul); opacity: 0; transition: opacity 160ms var(--ease); }
+.op:has(:checked)::before { opacity: 1; }
+.op-c { position: relative; flex: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--piel); }
+.op-c::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--ostra); transform: scale(0); transition: transform 160ms var(--ease); }
+.op:has(:checked) .op-c { box-shadow: inset 0 0 0 2px var(--ostra); }
+.op:has(:checked) .op-c::after { transform: none; }
+.op-t { min-width: 0; }
+.op-t b { display: block; font-size: 16px; line-height: 1.25; }
+.op-t small { display: block; font-size: 14px; line-height: 1.3; color: var(--piel); }
+.op:has(:checked) .op-t small { color: var(--tinta); }
+.ops.mal .op { box-shadow: inset 0 0 0 2px var(--rojo); }
+.anidado { margin: 4px 0 6px 36px; }
+.ubic { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.ubic .btn-mini { gap: 8px; min-height: 44px; }
+.btn-mini svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ubic-ok { display: flex; align-items: center; gap: 10px; align-self: stretch; min-height: 52px; padding: 6px 4px 6px 14px; border-radius: 14px; background: var(--azul); }
+.ubic-ok > span { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; line-height: 1.25; }
+.ubic-ok small { display: block; font-size: 13.5px; font-weight: 400; }
+.ubic-fallo { font-size: 14px; color: var(--piel); }
+.guardado { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; font-size: 13.5px; line-height: 1.35; color: var(--piel); }
+.guardado > svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.guardado > span { flex: 1 1 200px; min-width: 0; }
+.guardado .txtbtn { padding: 0 2px; font-size: 14px; }
+.demo-wa { font-size: 13px; color: var(--piel); }
+
+/* el pie del paso 2: resumen, el renglón de contexto (o de error) y «Enviar pedido por WhatsApp» */
+.resumen { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.minis { display: flex; flex: none; }
+.mini { position: relative; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #fff; background: var(--foto); }
+.mini + .mini { margin-left: -10px; }
+.mini .ph { position: absolute; inset: 0; }
+.mini.sinfoto { background-color: var(--madera); background-image: var(--listones); }
+.res-n { font-size: 14px; color: var(--piel); white-space: nowrap; }
+.resumen .txtbtn { justify-content: center; min-width: 44px; padding: 0 8px; margin-left: -4px; }
+.res-t { margin-left: auto; text-align: right; line-height: 1.1; }
+.res-t strong { display: block; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.res-t small { display: block; font-size: 12.5px; font-weight: 700; color: var(--piel); }
+.contexto { display: flex; align-items: flex-start; gap: 8px; min-height: 20px; margin-top: 4px; font-size: 14px; line-height: 1.35; color: var(--piel); }
+.contexto.mal { font-weight: 700; color: var(--rojo); }
+.pedido .sheet-foot .wa-btn { margin-top: 10px; }
+.wa-btn { justify-content: flex-start; gap: 12px; padding: 8px 14px 8px 11px; }
+.wa-btn > span:not(.wa-disco) { flex: 1; min-width: 0; text-align: left; }
+.wa-disco { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--wa); }
+.wa-disco svg { width: 19px; height: 19px; fill: #fff; }
+.wa-flecha { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.wa-corto, .wa-mini { display: none; }
+.btn .chev { flex: none; width: 20px; height: 20px; margin-right: -4px; }
+.pie-alt { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.pie-alt .txtbtn { font-size: 15px; }
+
+/* ---------- listo ---------- */
+.listo { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 18px 0 8px; }
+.listo-disco { position: relative; display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: 26px; border-radius: 50%; background: var(--wa); box-shadow: 0 0 0 10px #E3F3E8; }
+.listo-disco > svg { width: 40px; height: 40px; fill: #fff; }
+.listo-disco i { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ostra); box-shadow: 0 0 0 2.5px #fff; }
+.listo-disco i svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.listo h2 { font-size: 28px; line-height: 1.1; text-wrap: balance; }
+.listo-sub { margin-top: 10px; font-size: 16px; line-height: 1.45; color: var(--piel); text-wrap: balance; }
+.listo-sub b { color: var(--tinta); }
+.folio { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 8px; margin-top: 18px; padding: 9px 16px; border-radius: 999px; background: var(--hueso); font-size: 15px; color: var(--piel); }
+.folio .kicker { font-size: 11px; letter-spacing: .14em; }
+.folio b { font-size: 18px; font-weight: 800; letter-spacing: .08em; color: var(--tinta); }
+.no-abrio { align-self: stretch; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--hueso-2); text-align: left; }
+.no-abrio > p:first-child { font-size: 15px; font-weight: 700; }
+.dos { display: flex; gap: 8px; margin-top: 10px; }
+.dos .btn { flex: 1 1 0; min-width: 0; min-height: 52px; width: auto; padding-inline: 12px; white-space: nowrap; font-size: 16px; }
+.dos .corto { display: none; }
+.dos .btn svg { width: 20px; height: 20px; flex: none; }
+.dos .btn .wa-g { fill: currentColor; }
+.dos .btn .i-copiar { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.no-abrio .ayuda { margin-top: 8px; }
+.copia-a-mano { margin-top: 10px; }
+.copia-a-mano textarea { width: 100%; min-height: 160px; padding: 12px; border: 0; border-radius: 14px; background: var(--hueso); font: 16px/1.45 var(--sans); color: var(--tinta); }
+.vista { align-self: stretch; margin-top: 18px; border-radius: 18px; background: var(--hueso); text-align: left; }
+.vista summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 0 16px; font-weight: 700; color: var(--ostra); cursor: pointer; list-style: none; }
+.vista summary::-webkit-details-marker { display: none; }
+.vista summary span:last-child { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.msj { margin: 0 12px 12px; padding: 14px; border-radius: 16px; background: #fff; font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- con el teclado arriba (iPhone): lo indispensable (pedido-ui.ts pone :root.teclado) ----------
+   La hoja blanca sube lo que tapa el teclado (--teclado; el <dialog> y su velo no se mueven) y el pie pierde el
+   relleno de la barra de inicio, que el teclado ya cubre. */
+:root.teclado .pedido .hoja-in { translate: 0 var(--teclado, 0px); }
+:root.teclado .pedido .sheet-foot { padding-bottom: 10px; }
+:root.teclado .pedido :is(.grab, .pasos, .resumen, .contexto:not(.mal), .pie-alt) { display: none; }
+:root.teclado .pedido .ph-tit .sheet-h { font-size: 22px; }
+:root.teclado .pedido .wa-btn { min-height: 50px; margin-top: 8px; }
+:root.teclado .pedido .contexto.mal { margin-top: 0; }
+:root.teclado .pedido .wa-largo { display: none; }
+:root.teclado .pedido .wa-corto { display: inline; }
+
+/* pantallas bajitas: en el paso 1, «Seguir viendo» y «Vaciar» van al final de la lista y el pie queda en total y Continuar */
+@media (max-height: 700px) {
+  .fin-lista { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; }
+  /* «listo» más compacto: «Intentar de nuevo» y «Copiar» a la vista sin hacer scroll. El aire de arriba es más que
+     el halo del disco (8 px), que si no el scroll de la hoja lo cortaría plano */
+  .listo { padding-top: 12px; }
+  .listo-disco { width: 60px; height: 60px; margin-bottom: 18px; box-shadow: 0 0 0 8px #E3F3E8; }
+  .listo-disco > svg { width: 32px; height: 32px; }
+  .listo h2 { font-size: 24px; }
+  .listo-sub { margin-top: 6px; font-size: 15px; }
+  .folio { margin-top: 10px; padding-block: 6px; }
+  .no-abrio { margin-top: 12px; padding-top: 12px; }
+}
+/* 320 × 568: el disco junto al título (no encima) y todo a la izquierda: así «Intentar» y «Copiar» caben sin scroll */
+@media (max-height: 600px) {
+  .listo { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; align-items: center; padding-top: 10px; text-align: left; }
+  .listo > :not(.listo-disco, h2) { grid-column: 1 / -1; }
+  .listo-disco { width: 52px; height: 52px; margin: 0 0 0 6px; box-shadow: 0 0 0 6px #E3F3E8; }
+  .listo-disco > svg { width: 28px; height: 28px; }
+  .listo-disco i { width: 22px; height: 22px; right: -5px; bottom: -5px; }
+  .listo h2 { font-size: 22px; }
+  .listo-sub { margin-top: 10px; line-height: 1.35; text-wrap: pretty; }
+  .folio { justify-self: start; }
+}
+
+@media (max-width: 359px) {
+  .pedido .sheet-body, .pedido .sheet-foot { padding-inline: 14px; }
+  .ph-head { padding-right: 8px; }
+  /* (más lugar para el título del paso 2, entre ‹ y ✕: «How do you want it?» en un renglón) */
+  .pedido:not([data-paso="1"]) .ph-head { padding-left: 8px; padding-right: 6px; column-gap: 6px; }
+  .ph-tit .sheet-h, .pedido[data-paso="2"] .ph-tit .sheet-h, :root.teclado .pedido .ph-tit .sheet-h { font-size: 20px; }
+  .ln { grid-template-columns: 68px minmax(0, 1fr); column-gap: 10px; padding: 10px; }
+  .ln-foto { width: 68px; height: 68px; }
+  .ln-h { font-size: 17px; }
+  .ln .ctl { width: 108px; }
+  .tipo { min-height: 84px; padding-inline: 4px; }
+  .tipo small:not(.con-mesa) { display: none; }
+  .tipo b { font-size: 14px; }
+  .tipo-i, .tipo-i svg { width: 26px; height: 26px; }
+  .tipo-ok { top: 6px; right: 6px; }
+  .mesa-bloque { grid-template-columns: auto 68px minmax(0, 1fr); gap: 10px; padding: 10px 12px; }
+  .mesa-in { width: 68px; }
+  .mesa-bloque .lbl { font-size: 20px; }
+  .mini:nth-child(3) { display: none; }
+  .wa-largo, .wa-flecha { display: none; }
+  .wa-corto { display: inline; }
+  :root.teclado .pedido .wa-corto { display: none; }
+  :root.teclado .pedido .wa-mini { display: inline; }
+  .anidado { margin-left: 20px; }
+  /* «Seguir viendo la carta» y «Vaciar pedido» no caben lado a lado: uno debajo del otro, cada uno en un renglón */
+  .fin-lista { flex-direction: column; align-items: center; gap: 0; }
+  .fin-lista .txtbtn { white-space: nowrap; }
+  /* «Reintentar» y «Copiar»: cortos para que quepan lado a lado */
+  .dos .largo { display: none; }
+  .dos .corto { display: inline; }
+}
+/* letra al 200 %: los tipos en renglones */
+@media (max-width: 300px) {
+  .tipos-g { grid-template-columns: minmax(0, 1fr); }
+  .tipo { flex-direction: row; justify-content: flex-start; min-height: 60px; padding: 10px 40px 10px 14px; text-align: left; }
+  .tipo small { display: none; }
+  .mesa-bloque { grid-template-columns: auto 68px; }
+  .mesa-bloque p { grid-column: 1 / -1; }
+  .ln { grid-template-columns: minmax(0, 1fr); }
+  .ln-pie { flex-wrap: wrap; }
+}
+
+/* modo ligero (teléfonos con poca memoria): todo instantáneo, también lo que cambia con CSS */
+html.ligero .pedido :is(.tipo, .tipo-ok, .tipo-i svg, .raya-2 i, .circ),
+html.ligero .pedido .tipo::before, html.ligero .pedido .op::before, html.ligero .pedido .op-c::after { transition: none !important; animation: none !important; }
+/* el paso 2 no se pudo bajar sin señal (app.ts → sinPaso2): el aviso y «Enseñar al mesero» en el pie del paso 1 */
+.sin-paso2 { margin-top: 12px; font-size: 14px; line-height: 1.35; color: var(--piel); }

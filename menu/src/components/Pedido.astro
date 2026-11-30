@@ -1,18 +1,34 @@
 ---
 /**
- * «Mi pedido»: la hoja que sube desde abajo. Se cierra con «Cerrar», deslizándola hacia abajo, Atrás o Escape.
+ * «Mi pedido»: la hoja que sube desde abajo, en dos pasos y una vista final (data-paso):
+ * 1 «Tu pedido»: los platillos con su foto, − n +, nota para la cocina y el total (lo pinta app.ts);
+ * 2 «¿Cómo lo quieres?»: comer aquí, para llevar o a domicilio, sus datos y «Enviar pedido por WhatsApp»;
+ * «listo»: «Abrimos WhatsApp con tu pedido», con folio, intentar de nuevo y copiar (los dos los pinta
+ * src/scripts/pedido-ui.ts, que se carga al usarse).
+ * Se cierra con la ✕, deslizándola hacia abajo, Atrás o Escape; ‹ y Atrás regresan un paso.
  * El velo café es un <div> propio (movimiento.ts lo anima con la hoja). [data-live]: lo que se anuncia al lector
  * de pantalla mientras está abierta (lo de afuera queda inerte).
  */
 import T from './T.astro';
+import { logo, vista } from '../marca/logo.ts';
 ---
-<dialog class="hoja sheet" id="pedido" aria-labelledby="pedidoTitulo" aria-modal="true">
+<!-- la ostra del logo: el cuadro de madera de un platillo sin foto -->
+<svg class="sprite" aria-hidden="true" focusable="false"><symbol id="i-ostra" viewBox={vista(logo.ostra.caja)}><path fill-rule="evenodd" d={logo.ostra.d} /></symbol></svg>
+<dialog class="hoja sheet pedido" id="pedido" aria-labelledby="pedidoTitulo" aria-modal="true" data-paso="1">
   <div class="velo" aria-hidden="true"></div>
   <div class="hoja-in">
     <div class="grab" aria-hidden="true" data-arrastre></div>
-    <div class="sheet-head" data-arrastre>
-      <h2 class="sheet-h serif" id="pedidoTitulo" tabindex="-1"><T k="order" /></h2>
-      <button type="button" class="txtbtn" data-close><T k="close" /></button>
+    <div class="sheet-head ph-head" data-arrastre>
+      <button type="button" class="circ atras" id="pedAtras" aria-label="Volver a tu pedido" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+      </button>
+      <div class="ph-tit">
+        <p class="kicker pasos" id="pedPasos"><span class="raya" aria-hidden="true"></span><span class="raya raya-2" aria-hidden="true"><i></i></span><span id="pedPasosT">Paso 1 de 2</span></p>
+        <h2 class="sheet-h serif" id="pedidoTitulo" tabindex="-1"><T k="tuPedido" /></h2>
+      </div>
+      <button type="button" class="circ" data-close id="pedCerrar" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg>
+      </button>
     </div>
     <div class="sheet-body" id="pedidoBody"></div>
     <div class="sheet-foot" id="pedidoFoot"></div>

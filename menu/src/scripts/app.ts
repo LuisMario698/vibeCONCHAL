@@ -1,25 +1,29 @@
 /**
- * Comportamiento de la carta: agregar platillos (− n +), la barra y la hoja «Mi pedido», la ficha de cada
- * platillo, la vista para el mesero, notas para la cocina, WhatsApp (solo si negocio.json tiene número),
- * buscador, categorías con la ola, idioma y horario de hoy.
+ * Comportamiento de la carta: agregar platillos (− n +), la barra y la hoja «Mi pedido» (su paso 1, con las fotos),
+ * la burbuja de WhatsApp, la ficha de cada platillo, la vista para el mesero, notas para la cocina, buscador,
+ * categorías con la ola, idioma y horario de hoy.
+ * El paso 2 de «Mi pedido» («¿Cómo lo quieres?», el envío por WhatsApp y «listo») está en pedido-ui.ts, que se baja
+ * aparte (import()) cuando hace falta: al tocar «Continuar» o la burbuja, o en un momento libre tras el primer
+ * «Agregar». Sin señal también está: el service worker guarda todos los .js del sitio.
  * Lo de app instalable (service worker, «Instalar la carta», aviso de copia guardada) está en pwa.ts; las
  * animaciones (ficha que crece desde la foto, miniatura que vuela, números que ruedan), en movimiento.ts.
  * La carta ya viene impresa en el HTML en los dos idiomas; aquí solo se pinta lo que depende del cliente
  * (su pedido, la hora en Hermosillo, la mesa del QR) y las capas.
  */
-import type { DatosCliente } from '../data/index.ts';
 import type { ClaveTexto } from '../data/esquema.ts';
 import type { FotoLista } from '../data/fotos.ts';
 import { sizesCubrir } from './logica/cubrir.ts';
 import { horaEnZona, estadoHorario, textoEstadoCorto, type Idioma } from './logica/tiempo.ts';
 import { diaDePromo, promoDelDia } from './logica/promo.ts';
 import { totalComanda, contarPlatillos, formatoPrecio, sanearComanda, MAX_CANTIDAD, MAX_NOTA, type Comanda } from './logica/comanda.ts';
-import { mensajeWhatsApp, urlWhatsApp } from './logica/whatsapp.ts';
+import { saludoBurbuja } from './logica/enlace.ts';
+import { cortar } from './logica/texto.ts';
 import { resolverMesa, CLAVE_MESA } from './logica/mesa.ts';
+import { resolverNumeroPrueba, numeroWa, CLAVE_WA_PRUEBA } from './logica/numero.ts';
 import { coincide } from './logica/busqueda.ts';
-import { abrirCapa, cerrarCapa, deslizarParaCerrar, moverOla, contador, cifra, numero, alAgregar, brotar, latir, reducido, calentar, recienAbierta } from './movimiento.ts';
+import { abrirCapa, cerrarCapa, deslizarParaCerrar, moverOla, contador, cifra, numero, alAgregar, brotar, latir, reducido, calentar, recienAbierta, entrarBurbuja, saltito } from './movimiento.ts';
+import type { UI, Ctx, Paso, Datos } from './pedido-tipos.ts';
 
-type Datos = DatosCliente & { fotos: Record<string, FotoLista> };
 type Platillo = Datos['platillos'][number];
 type Promo = Datos['promos'][number];
 
@@ -44,6 +48,12 @@ const S = {
   dia: diaDePromo(new Date(), D.zona, diaForzado),
   mesa: null as string | null,
   ficha: { id: null as string | null, n: 1 },
+  /** la vista de «Mi pedido»: 1 «Tu pedido», 2 «¿Cómo lo quieres?» o «listo» (dura lo que la página) */
+  paso: 1 as Paso,
+  /** número de WhatsApp de prueba (?wa=, solo en la demo) */
+  waPrueba: null as string | null,
+  /** el paso 2 no se pudo bajar y no hay señal: el paso 1 ofrece enseñar el pedido al mesero */
+  sinPaso2: false,
 };
 let promo: Promo | null = promoDelDia(D.promos, S.dia);
 
@@ -153,13 +163,14 @@ function wireImages(r: ParentNode = document): void {
 function fichaProporcion(f: FotoLista): number {
   return Math.min(2, Math.max(4 / 3, f.w / f.h));
 }
-function fotoHtml(f: FotoLista, sizes: string, proporcion?: number): string {
+/** `extra.clase`: clases de más para el recuadro; `extra.sinAlt`: decorativa (junto a un texto que ya dice lo mismo). */
+function fotoHtml(f: FotoLista, sizes: string, proporcion?: number, extra: { clase?: string; sinAlt?: boolean } = {}): string {
   const css = [f.enfoque ? `--enfoque:${esc(f.enfoque)}` : '', proporcion ? `--ficha-ar:${proporcion.toFixed(3)}` : ''].filter(Boolean).join(';');
   const style = css ? ` style="${css}"` : '';
-  return `<div class="ph ${esc(f.lq)}"${style}><picture>` +
+  return `<div class="ph ${esc(f.lq)}${extra.clase ? ` ${extra.clase}` : ''}"${style}${extra.sinAlt ? ' aria-hidden="true"' : ''}><picture>` +
     `<source type="image/avif" srcset="${esc(f.avif)}" sizes="${sizes}">` +
     `<source type="image/webp" srcset="${esc(f.webp)}" sizes="${sizes}">` +
-    `<img src="${esc(f.src)}" width="${f.w}" height="${f.h}" alt="${esc(f.alt[S.lang])}" decoding="async" draggable="false">` +
+    `<img src="${esc(f.src)}" width="${f.w}" height="${f.h}" alt="${extra.sinAlt ? '' : esc(f.alt[S.lang])}" decoding="async" draggable="false">` +
     '</picture></div>';
 }
 
@@ -221,6 +232,8 @@ function renderBar(origen: Element | null = null): void {
   const bar = $<HTMLButtonElement>('#bar');
   const aparece = barAntes === 0 && n > 0;
   bar.classList.toggle('off', n === 0);
+  // (la burbuja de WhatsApp sube con la barra y la carta deja más espacio abajo: global.css)
+  root.classList.toggle('con-pedido', n > 0);
   // el número y el total cambian cuando la miniatura llega a la barra (el texto real, ya)
   const llegada = n > barAntes ? alAgregar(origen, $('#barN'), bar) : null;
   contador($('#barN'), n, barAntes, llegada);
@@ -228,6 +241,7 @@ function renderBar(origen: Element | null = null): void {
   cifra($('#barT'), tot === null ? '' : formatoPrecio(tot), llegada, aparece);
   $('#barSr').textContent = t('barAria', { n: articulos(n) + (tot === null ? '' : `, ${precioLeido(tot)}`) });
   if (n === 0 && document.activeElement === bar) $('#carta').focus({ preventScroll: true });
+  renderBurbuja(llegada);
 }
 
 /**
@@ -255,6 +269,7 @@ function sumar(id: string, delta: number, origen: Element | null = null, anuncia
     ? (tot === null ? t('added', { d: nombre(id), n: q }) : t('addedTotal', { d: nombre(id), n: q, t: precioLeido(tot) }))
     : (q ? t('removed', { d: nombre(id), n: q }) : t('removedAll', { d: nombre(id) }));
   if (anunciar) announce(msg);
+  if (q > antes) precalentarUI();
   if (isOpen('pedido')) renderPedido();
   // (agregar desde la ficha la cierra: no se vuelve a pintar «Ya tienes n» mientras baja)
   if (isOpen('ficha') && S.ficha.id === id && dialogo('ficha').dataset['salida'] !== 'agregar') renderFichaEstado();
@@ -267,15 +282,25 @@ function fotoDe(id: string, cerca?: Element | null): Element | null {
 }
 
 /* ================= pedido ================= */
-function waHref(): string {
-  const tot = total();
-  const texto = mensajeWhatsApp({
-    lineas: lineas().map((l) => ({ cantidad: l.cantidad, nombre: nombre(l.id, 'es'), nota: l.nota })),
-    encargo: S.c.order.some((id) => plat(id).etiquetas.includes('encargo')),
-    total: tot === null ? null : formatoPrecio(tot),
-    textos: { hola: t('waHello'), encargo: t('waEncargo'), totalPendiente: t('waTotalPend'), total: t('waTotal'), pregunta: t('waAsk') },
-  });
-  return urlWhatsApp(D.whatsapp, texto);
+/** El número de WhatsApp: el de prueba (?wa=, solo en la demo) o el del negocio; null = el cliente elige el chat. */
+function numeroActual(): string | null {
+  return numeroWa(D.demo, S.waPrueba, D.whatsapp);
+}
+
+const CHEVRON = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/**
+ * La foto de un platillo para el pedido: las mismas versiones AVIF/WebP y el mismo LQIP de la lista (ninguna imagen
+ * nueva), con `sizes` de su recuadro. Sin foto, un cuadro de madera con la ostra del logo (o la inicial).
+ */
+function fotoPedido(id: string, sizes: string, clase: string): string {
+  const p = plat(id);
+  const f = p.foto ? D.fotos[p.foto] : undefined;
+  if (!f) {
+    const ostra = document.getElementById('i-ostra') ? '<svg aria-hidden="true"><use href="#i-ostra"/></svg>' : `<b>${esc([...nombre(id)][0] ?? '')}</b>`;
+    return `<span class="${clase} sinfoto" aria-hidden="true">${clase.includes('mini') ? '' : ostra}</span>`;
+  }
+  return fotoHtml(f, sizesCubrir(sizes, f.w, f.h, 1), undefined, { clase, sinAlt: true });
 }
 
 function ctlPedido(id: string): string {
@@ -285,9 +310,58 @@ function ctlPedido(id: string): string {
     `<span class="ctl-n">${cantidad(id)}</span>` +
     `<button type="button" data-act="inc" aria-label="${esc(`${t('incPre')} ${nm}`)}">+</button></div></div>`;
 }
+/** Las etiquetas del renglón: la promo de hoy, los avisos en rojo (crudo, picante) y las de la comanda (por encargo). */
+function etiquetasPedido(id: string): string[] {
+  const out: string[] = [];
+  if (esPromo(id) && promo) out.push(`<span class="tag tag--promo">${esc(promo.etiqueta[S.lang])}</span>`);
+  for (const k of plat(id).etiquetas) {
+    const e = D.etiquetas[k];
+    if (e?.comanda) out.push(`<span class="tag${e.alerta ? ' tag--alerta' : ''}">${esc(e.comanda[S.lang])}</span>`);
+    else if (e?.alerta && e.enLista) out.push(`<span class="tag tag--alerta">${esc(e.texto[S.lang])}</span>`);
+  }
+  return out;
+}
+/** «Vaciar pedido» con su confirmación (paso 1 y «listo»), o los botones de abajo. */
+function pieVaciar(izq = `<button type="button" class="txtbtn" data-close>${esc(t('seguirViendo'))}</button>`): string {
+  const n = count();
+  if (S.confirmClear) {
+    return `<div class="confirm" role="group" aria-labelledby="clearQ"><p id="clearQ">${esc(t('clearQ', { n: articulos(n) }))}</p><div class="two">` +
+      `<button class="btn btn--alerta" type="button" data-act="clear-yes">${esc(t('clearYes'))}</button>` +
+      `<button class="btn btn--linea" type="button" data-act="clear-no">${esc(t('clearNo'))}</button></div></div>`;
+  }
+  return `<div class="sheet-sec p1-sec">${izq}` +
+    `<button type="button" class="txtbtn txtbtn--quieto" data-act="clear">${esc(t('clearBtn'))}</button></div>`;
+}
+
+/** El encabezado de la hoja: ‹ (pasos 2 y «listo»), «Paso n de 2», el título y la ✕. */
+function renderCabeza(): void {
+  const dlg = dialogo('pedido');
+  const vacio = count() === 0;
+  dlg.dataset['paso'] = String(S.paso);
+  dlg.classList.toggle('vacio', vacio);
+  const atras = $<HTMLButtonElement>('#pedAtras');
+  atras.hidden = S.paso === 1;
+  atras.setAttribute('aria-label', t(S.paso === 'listo' ? 'cambiarAlgo' : 'pedAtras'));
+  $('#pedCerrar').setAttribute('aria-label', t('close'));
+  $('#pedPasosT').textContent = t(S.paso === 1 ? 'paso1de2' : 'paso2de2');
+  $('#pedidoTitulo').textContent = t(S.paso === 1 ? 'tuPedido' : 'comoLoQuieres');
+  dlg.setAttribute('aria-labelledby', S.paso === 'listo' ? 'listoTit' : 'pedidoTitulo');
+}
 
 let totalPedido = '';
-function renderPedido(): void {
+/**
+ * Pinta «Mi pedido». El paso 1 lo pinta aquí; el 2 y «listo», pedido-ui.ts (`completo`: la vista entera, por
+ * ejemplo al cambiar de idioma; si no, solo lo que depende del pedido, sin tocar lo que el cliente escribe).
+ */
+function renderPedido(completo = false): void {
+  if (!count()) S.paso = 1;
+  if (S.paso !== 1 && ui) {
+    renderCabeza();
+    if (completo) ui.render(); else ui.actualizar();
+    return;
+  }
+  S.paso = 1;
+  renderCabeza();
   const body = $('#pedidoBody');
   const foot = $('#pedidoFoot');
   const dlg = $('#pedido');
@@ -304,31 +378,27 @@ function renderPedido(): void {
     return;
   }
   const tot = total();
-  let h = S.mesa ? `<p class="mesa"><span class="mesa-n">${esc(t('mesa', { m: S.mesa }))}</span><small>${esc(t('mesaNote'))}</small></p>` : '';
-  h += '<ul class="lines">';
+  let h = S.mesa ? `<p class="mesa mesa-qr"><span class="mesa-n">${esc(t('mesa', { m: S.mesa }))}</span><small>${esc(t('mesaNote'))}</small></p>` : '';
+  h += '<ul class="lns">';
   for (const id of S.c.order) {
     const it = S.c.items[id];
     if (!it) continue;
     const p = plat(id);
     const nm = nombre(id);
-    let meta = p.precio !== null ? `<span>${esc(formatoPrecio(p.precio))} ${esc(t('each'))}</span>` : '';
-    if (esPromo(id) && promo) meta += `<span class="tag tag--promo">${esc(promo.etiqueta[S.lang])}</span>`;
-    for (const k of p.etiquetas) {
-      const e = D.etiquetas[k];
-      if (e?.comanda) meta += `<span class="tag">${esc(e.comanda[S.lang])}</span>`;
-    }
-    h += `<li class="line" data-line="${id}"><span class="line-name serif"><span class="sr">${it.q} × </span>${esc(nm)}</span>` +
-      `<span class="line-tot">${p.precio !== null ? esc(formatoPrecio(p.precio * it.q)) : ''}</span>` +
-      `<span class="line-meta">${meta}</span>${ctlPedido(id)}`;
+    const meta = (p.precio !== null ? [`<span>${esc(formatoPrecio(p.precio))} ${esc(t('each'))}</span>`] : []).concat(etiquetasPedido(id));
+    h += `<li class="ln" data-line="${id}">${fotoPedido(id, '(max-width: 359px) 68px, 88px', 'ln-foto')}<div class="ln-cuerpo">` +
+      `<h3 class="ln-h serif"><span class="sr">${it.q} × </span>${esc(nm)}</h3>` +
+      (meta.length ? `<p class="ln-meta">${meta.join('')}</p>` : '') +
+      `<div class="ln-pie"><span class="ln-sub">${p.precio !== null ? esc(formatoPrecio(p.precio * it.q)) : ''}</span>${ctlPedido(id)}</div></div>`;
     if (S.editing === id) {
-      h += `<div class="note-edit"><label for="noteIn">${esc(t('noteLabel'))}: ${esc(nm)}</label><div class="row">` +
+      h += `<div class="note-edit"><label for="noteIn">${esc(t('noteLabel'))}<span class="sr">: ${esc(nm)}</span></label><div class="row">` +
         `<input id="noteIn" maxlength="${MAX_NOTA}" autocomplete="off" enterkeyhint="done" placeholder="${esc(t('notePh'))}" value="${esc(it.note)}">` +
         `<button class="btn" type="button" data-act="save-note">${esc(t('save'))}</button></div></div>`;
     } else if (it.note) {
-      h += `<div class="line-note"><p><b>${esc(t('noteLabel'))}:</b> ${esc(it.note)}</p>` +
-        `<button class="txtbtn" type="button" data-act="note">${esc(t('editNote'))}<span class="sr">: ${esc(nm)}</span></button></div>`;
+      h += `<div class="ln-nota"><p><b>${esc(t('notaCorta'))}:</b> ${esc(it.note)}</p>` +
+        `<button class="txtbtn" type="button" data-act="note">${esc(t('editNote'))}<span class="sr">: ${esc(t('noteLabel'))}, ${esc(nm)}</span></button></div>`;
     } else {
-      h += `<div class="line-note"><button class="txtbtn" type="button" data-act="note">+ ${esc(t('addNote'))}<span class="sr">: ${esc(nm)}</span></button></div>`;
+      h += `<div class="ln-nota"><button class="txtbtn" type="button" data-act="note">+ ${esc(t('addNote'))}<span class="sr">: ${esc(nm)}</span></button></div>`;
     }
     h += '</li>';
   }
@@ -336,23 +406,20 @@ function renderPedido(): void {
   if (promo && S.c.order.some(esPromo)) {
     h += `<p class="promo-note"><span class="tag tag--promo">2×1</span><span>${esc(promo.pedido[S.lang])}</span></p>`;
   }
+  // pantallas bajitas: «Seguir viendo» y «Vaciar» al final de la lista; el pie queda en el total y «Continuar»
+  const bajita = matchMedia('(max-height: 700px)').matches;
+  if (bajita && !S.confirmClear) h += pieVaciar().replace('sheet-sec p1-sec', 'fin-lista');
   body.innerHTML = h;
+  wireImages(body);
 
   let pie = tot !== null
     ? `<div class="sum"><span>${esc(t('total'))}</span><strong>${esc(formatoPrecio(tot))}</strong></div>`
     : `<div class="sum"><span>${esc(articulos(n))}</span></div>`;
-  pie += `<p class="fine">${esc(D.demo ? t('fineDemo') : tot === null ? `${t('noTotal')} ${t('fine')}` : t('fine'))}</p>`;
-  pie += `<button type="button" class="btn" data-act="waiter">${esc(t('show'))}</button>`;
-  // pedir por WhatsApp solo aparece cuando negocio.json tiene número
-  if (D.whatsapp) pie += `<a class="btn btn--linea" id="waLink" target="_blank" rel="noopener" href="${esc(waHref())}">${esc(t('waBtn'))}</a>`;
-  if (S.confirmClear) {
-    pie += `<div class="confirm" role="group" aria-labelledby="clearQ"><p id="clearQ">${esc(t('clearQ', { n: articulos(n) }))}</p><div class="two">` +
-      `<button class="btn btn--alerta" type="button" data-act="clear-yes">${esc(t('clearYes'))}</button>` +
-      `<button class="btn btn--linea" type="button" data-act="clear-no">${esc(t('clearNo'))}</button></div></div>`;
-  } else {
-    pie += `<div class="sheet-sec"><button type="button" class="txtbtn" data-close>${esc(t('keep'))}</button>` +
-      `<button type="button" class="txtbtn txtbtn--quieto" data-act="clear">${esc(t('clearBtn'))}</button></div>`;
-  }
+  pie += `<p class="fine">${esc(tot === null ? `${t('noTotal')} ${D.demo ? t('ejemplo') : t('fine')}` : `${articulos(n)} · ${D.demo ? t('ejemplo') : t('fine')}`)}</p>`;
+  pie += `<button type="button" class="btn" data-act="continuar">${esc(t('continuar'))}${CHEVRON}</button>`;
+  // (sin señal y sin el paso 2 en el teléfono: el pedido se le enseña al mesero desde aquí)
+  if (S.sinPaso2) pie += `<p class="sin-paso2">${esc(t('sinPaso2'))}</p><button type="button" class="btn btn--linea" data-act="waiter">${esc(t('show'))}</button>`;
+  if (!bajita || S.confirmClear) pie += pieVaciar();
   foot.innerHTML = pie;
   // el total rueda cuando cambia con el pedido abierto
   const suma = $opt('.sum strong', foot);
@@ -367,9 +434,9 @@ function renderPedido(): void {
     if (!target && li) target = $opt('[data-act="inc"]', li);
     if (!target) target = $('#pedidoTitulo');
   } else if (fAct === 'clear') {
-    target = $opt('[data-act="clear-no"]', foot);
+    target = $opt('[data-act="clear-no"]', dlg);
   } else if (fAct === 'clear-no') {
-    target = $opt('[data-act="clear"]', foot);
+    target = $opt('[data-act="clear"]', dlg);
   }
   if (S.editing) {
     const inp = $opt<HTMLInputElement>('#noteIn');
@@ -378,14 +445,136 @@ function renderPedido(): void {
   target?.focus();
 }
 
+/* ---------- el paso 2 (pedido-ui.ts): se baja aparte ---------- */
+let ui: UI | null = null;
+let cargando: Promise<UI> | null = null;
+const ctx: Ctx = {
+  D, t, esc,
+  lang: () => S.lang,
+  comanda: () => S.c,
+  guardar: () => save(),
+  lineas, total, count, articulos, nombre,
+  promo: () => promo,
+  mesaQr: () => S.mesa,
+  numero: numeroActual,
+  numeroPrueba: () => (D.demo ? S.waPrueba : null),
+  foto: fotoPedido,
+  wireImages,
+  announce,
+  paso: () => S.paso,
+  irA: (p, historial) => irAPaso(p, historial),
+  atras: () => pasoAtras(),
+  pieVaciar: (izq) => pieVaciar(izq),
+  porToque: () => porToque,
+};
+function cargarUI(): Promise<UI> {
+  cargando ??= import('./pedido-ui.ts').then((m) => { ui = m.crear(ctx); return ui; }, (e: unknown) => { cargando = null; throw e; });
+  return cargando;
+}
+/** Se baja en un momento libre (después del primer «Agregar»): al tocar «Continuar» ya está. */
+function precalentarUI(): void {
+  if (cargando) return;
+  const w = window as Window & { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number };
+  const ir = () => { void cargarUI().catch(() => undefined); };
+  if (w.requestIdleCallback) w.requestIdleCallback(ir, { timeout: 3000 });
+  else setTimeout(ir, 1200);
+}
+const ORDEN: Record<string, number> = { 1: 1, 2: 2, listo: 3 };
+/** Cuántos pasos del historial tiene «Mi pedido» abierto en esa vista (el de la hoja y uno por vista de más). */
+function pasosDe(p: Paso | undefined): number {
+  return p === 'listo' ? 3 : p === 2 ? 2 : 1;
+}
+/**
+ * La vista a la que se está yendo (la nueva se pinta hasta que la vieja termina de salir): un doble toque en
+ * «Continuar» no vuelve a empezar la transición ni agrega otro paso al historial.
+ */
+let hacia: Paso | null = null;
+/** Cambia de vista dentro de la hoja abierta; `historial`: agrega su paso (para que Atrás regrese). */
+async function irAPaso(p: Paso, historial: boolean): Promise<void> {
+  if (p !== 1 && !count()) p = 1;
+  if (p === S.paso || p === hacia || !isOpen('pedido')) return;
+  hacia = p;
+  const u = p === 1 ? ui : await cargarUI().catch(() => null);
+  if (!u || !isOpen('pedido')) {
+    if (hacia === p) hacia = null;
+    if (!u && isOpen('pedido')) sinPaso2();
+    return;
+  }
+  if (S.sinPaso2) S.sinPaso2 = false;
+  const dir = (ORDEN[p] ?? 1) > (ORDEN[S.paso] ?? 1) ? 1 : -1;
+  const st = history.state as { capa?: string; paso?: Paso } | null;
+  if (historial && !(st?.capa === 'pedido' && st.paso === p)) { try { history.pushState({ capa: 'pedido', paso: p }, ''); } catch { /* sin historial */ } }
+  S.confirmClear = false;
+  S.editing = null;
+  u.transicion(dir, () => { S.paso = p; hacia = null; renderPedido(true); });
+}
+const RECARGA = 'conchal-recarga';
+/**
+ * El paso 2 no se pudo bajar. Con señal, casi seguro se publicó una versión nueva de la carta y este archivo ya no
+ * existe: se recarga la página (una vez por minuto, nunca en bucle) y la hoja vuelve a abrir en el paso de enviar
+ * (el pedido está guardado en el teléfono). Sin señal: se avisa y el paso 1 ofrece enseñar el pedido al mesero.
+ */
+function sinPaso2(): void {
+  let antes = 0;
+  try { antes = Number(sessionStorage.getItem(RECARGA)) || 0; } catch { /* sin almacenamiento */ }
+  if (navigator.onLine !== false && Date.now() - antes > 60_000) {
+    try {
+      sessionStorage.setItem(RECARGA, String(Date.now()));
+      location.reload();
+      return;
+    } catch { /* sin almacenamiento: no se recarga (podría repetirse) */ }
+  }
+  S.sinPaso2 = true;
+  if (S.paso === 1) renderPedido();
+  announce(t('sinPaso2'));
+}
+/** ‹, «Ver», «Cambiar algo»: un paso atrás, por el historial si la vista tiene su paso (así Atrás y ‹ coinciden). */
+function pasoAtras(): void {
+  const st = history.state as { capa?: string; paso?: Paso } | null;
+  const antes: Paso = S.paso === 'listo' ? 2 : 1;
+  if (st?.capa === 'pedido' && st.paso === S.paso) history.back();
+  else void irAPaso(antes, false);
+}
+/** Quita del historial los pasos de las vistas 2 y «listo» (al vaciar el pedido): la hoja vuelve al paso 1. */
+function bajarAPaso1(): void {
+  const st = history.state as { capa?: string; paso?: Paso } | null;
+  const k = st?.capa === 'pedido' ? pasosDe(st.paso) - 1 : 0;
+  if (k > 0) { popsIgnorados++; history.go(-k); }
+}
+
+/** Abre «Mi pedido» desde la burbuja: en el paso de enviar (o en «listo», si ya se mandó y no cambió nada). */
+async function abrirDesdeBurbuja(opener: HTMLElement): Promise<void> {
+  if (isOpen('pedido')) return;
+  let u = ui;
+  if (!u) {
+    // casi siempre ya se bajó; si tarda, la hoja abre en el paso 1 y pasa al 2 en cuanto llega
+    u = await Promise.race([cargarUI().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 250))]);
+  }
+  if (isOpen('pedido') || !count()) return;
+  S.paso = u ? u.pasoBurbuja() : 1;
+  S.confirmClear = false;
+  renderPedido(true);
+  openLayer('pedido', opener, S.paso === 'listo' ? '#listoTit' : '#pedidoTitulo');
+  try {
+    if (S.paso !== 1) history.pushState({ capa: 'pedido', paso: 2 }, '');
+    if (S.paso === 'listo') history.pushState({ capa: 'pedido', paso: 'listo' }, '');
+  } catch { /* sin historial */ }
+  if (u) u.enfocarInicio();
+  else void cargarUI().then(() => { if (isOpen('pedido') && S.paso === 1) void irAPaso(2, true); }, () => undefined);
+}
+
 function renderMesero(): void {
   const n = count();
   const tot = total();
   const es = (k: ClaveTexto, v?: Record<string, string | number>) => t(k, v, 'es');
-  const titulo = S.mesa ? `Mesa ${S.mesa}` : es('waiterTitle');
+  // si el pedido es para comer aquí, la mesa y el nombre del paso 2; si no, la del QR
+  const datos = ui?.mesero() ?? null;
+  const mesa = datos ? datos.mesa : S.mesa;
+  const titulo = mesa ? `Mesa ${mesa}` : es('waiterTitle');
   const logo = $opt('.band .logo');
   let h = `<div class="mesero-band"><div class="mesero-band-txt"><p class="kicker" lang="es">${esc(es('waiterK'))}</p>` +
     `<h2 class="mesero-h serif" id="meseroTitulo" lang="es" tabindex="-1">${esc(titulo)}</h2>` +
+    (datos?.nombre ? `<p class="mesero-quien" lang="es">Nombre: ${esc(datos.nombre)}</p>` : '') +
     (t('waiterNote') ? `<p class="mesero-note">${esc(t('waiterNote'))}</p>` : '') +
     `</div>${logo ? logo.outerHTML.replace(/alt="[^"]*"/, 'alt="" aria-hidden="true"') : ''}</div>`;
   h += '<div class="mesero-body"><ol class="mesero-list" lang="es">';
@@ -409,6 +598,64 @@ function renderMesero(): void {
   if (D.demo) h += `<p class="fine" lang="es">${esc(es('waiterDemo'))}</p>`;
   h += `<button type="button" class="btn" data-close>${esc(t('back'))}</button></div>`;
   $('#meseroIn').innerHTML = h;
+}
+
+/* ================= burbuja de WhatsApp ================= */
+let burbujaAntes = 0;
+/**
+ * El contador, el enlace y lo que dice la burbuja; se esconde con una capa abierta o el teclado del buscador.
+ * `llegada`: la miniatura que vuela a la barra; el contador cambia cuando llega, a la par del de la barra.
+ */
+function renderBurbuja(llegada: Promise<void> | null = null): void {
+  const b = $opt<HTMLAnchorElement>('#waBurbuja');
+  if (!b) return;
+  const n = count();
+  const nEl = $('#waN');
+  const txt = n > 99 ? '99+' : String(n);
+  const sube = n > burbujaAntes;
+  if (llegada && burbujaAntes === 0 && n) {
+    // el primero: el contador aparece cuando la miniatura llega
+    nEl.hidden = true;
+    nEl.textContent = txt;
+    nEl.dataset['visto'] = txt;
+    void llegada.then(() => { if (count() && !nEl.hidden) return; nEl.hidden = !count(); if (count()) saltito(nEl); });
+  } else {
+    nEl.hidden = n === 0;
+    if (n && nEl.textContent !== txt) {
+      cifra(nEl, txt, llegada);
+      if (sube) { if (llegada) void llegada.then(() => saltito(nEl)); else saltito(nEl); }
+    }
+  }
+  burbujaAntes = n;
+  b.dataset['n'] = String(n);
+  b.href = saludoBurbuja(numeroActual());
+  b.setAttribute('aria-label', n ? t('burbujaPedido', { n: articulos(n) }) : t('burbujaVacia'));
+  if (n) b.setAttribute('aria-haspopup', 'dialog'); else b.removeAttribute('aria-haspopup');
+  esconderBurbuja();
+}
+let tecladoBuscador = false;
+function esconderBurbuja(): void {
+  const b = $opt<HTMLAnchorElement>('#waBurbuja');
+  if (!b) return;
+  const fuera = stack.length > 0 || tecladoBuscador;
+  b.classList.toggle('fuera', fuera);
+  const oculta = fuera || b.classList.contains('espera');
+  if (oculta) { b.setAttribute('aria-hidden', 'true'); b.tabIndex = -1; } else { b.removeAttribute('aria-hidden'); b.removeAttribute('tabindex'); }
+}
+/** Entra después de la intro (o poco después de cargar si no hay intro), con un «hola» del glifo una vez por sesión. */
+function presentarBurbuja(): void {
+  const b = $opt<HTMLAnchorElement>('#waBurbuja');
+  if (!b || !b.classList.contains('espera')) return;
+  const cara = $('.wa-cara', b);
+  // (sin transición de CSS: la entrada la hace la animación, que si no quedaría tapada por la transición)
+  cara.style.transition = 'none';
+  b.classList.remove('espera');
+  void getComputedStyle(cara).opacity;
+  cara.style.transition = '';
+  let hola = false;
+  try { hola = !sessionStorage.getItem('conchal-hola'); sessionStorage.setItem('conchal-hola', '1'); } catch { /* sin almacenamiento */ }
+  if (!b.classList.contains('fuera')) entrarBurbuja(cara, $opt('.wa-g', b), hola);
+  esconderBurbuja();
 }
 
 /* ================= ficha del platillo ================= */
@@ -562,25 +809,28 @@ function openLayer(id: Capa, opener: Element | null, focusSel: string, origen: E
   abrirCapa(dlg, origen);
   $opt(focusSel, dlg)?.focus({ preventScroll: true });
   $('#bar').setAttribute('aria-expanded', isOpen('pedido') ? 'true' : 'false');
+  esconderBurbuja();
   // así el botón o gesto de Atrás (Android) cierra la capa en vez de salir de la carta
   try { history.pushState({ capa: id }, ''); } catch { /* sin historial: se cierra solo con los botones */ }
 }
 /** Cierra la capa de arriba pasando por el historial, para que Atrás y «Cerrar» hagan lo mismo. */
 function requestClose(): void {
   // la capa empieza a cerrarse en este mismo cuadro; luego se quita su paso del historial (ese popstate no hace nada)
-  const st = history.state as { capa?: string } | null;
+  const st = history.state as { capa?: string; paso?: Paso } | null;
   const conPaso = stack.length > 0 && st?.capa === stack[stack.length - 1]?.id;
   closeTop();
-  if (conPaso) { popsIgnorados++; history.back(); }
+  // «Mi pedido» en el paso 2 o en «listo» tiene un paso del historial por vista: se quitan todos de una vez
+  if (conPaso) { popsIgnorados++; history.go(-(st?.capa === 'pedido' ? pasosDe(st.paso) : 1)); }
 }
 /** `instantaneo`: sin animación (el gesto de Atrás del sistema ya animó la salida). */
 function closeTop(instantaneo = false): void {
   const L = stack.pop();
   if (!L) return;
   const fichaId = S.ficha.id;
-  if (L.id === 'pedido') { S.confirmClear = false; S.editing = null; S.notaAntes = ''; }
+  if (L.id === 'pedido') { S.confirmClear = false; S.editing = null; S.notaAntes = ''; hacia = null; ui?.alCerrar(); }
   if (L.id === 'ficha') S.ficha = { id: null, n: 1 };
   if (!stack.length) root.classList.remove('locked');
+  esconderBurbuja();
   $('#bar').setAttribute('aria-expanded', isOpen('pedido') ? 'true' : 'false');
   const dlg = dialogo(L.id);
   const origen = L.id === 'ficha' && fichaId ? fotoDe(fichaId, L.opener) ?? (L.opener instanceof Element ? L.opener.closest('.dish') : null) : null;
@@ -708,6 +958,7 @@ function cerrarBusqueda(enfocar: boolean): void {
   S.q = '';
   $<HTMLInputElement>('#q').value = '';
   S.buscando = false;
+  if (tecladoBuscador) { tecladoBuscador = false; esconderBurbuja(); }
   $('#app').classList.remove('buscando');
   $('#buscador').hidden = true;
   $('#buscarBtn').setAttribute('aria-expanded', 'false');
@@ -777,7 +1028,7 @@ function saveNote(): void {
   const inp = $opt<HTMLInputElement>('#noteIn');
   const id = S.editing;
   const it = id ? S.c.items[id] : undefined;
-  if (inp && it) { it.note = inp.value.trim().slice(0, MAX_NOTA); save(); }
+  if (inp && it) { it.note = cortar(inp.value.trim(), MAX_NOTA); save(); }
   S.editing = null;
   renderPedido();
   if (id) $opt(`[data-line="${id}"] [data-act="note"]`)?.focus();
@@ -907,7 +1158,14 @@ function setup(): void {
   });
   $$('[data-copiar]').forEach((b) => b.addEventListener('click', () => copiar(b)));
 
-  $('#bar').addEventListener('click', () => { renderPedido(); openLayer('pedido', $('#bar'), '#pedidoTitulo'); });
+  $('#bar').addEventListener('click', () => { S.paso = 1; renderPedido(true); openLayer('pedido', $('#bar'), '#pedidoTitulo'); });
+  // la burbuja: con el pedido vacío es el enlace al chat (con su saludo); con platillos abre el paso de enviar
+  $opt('#waBurbuja')?.addEventListener('click', (e) => {
+    if (!count()) return;
+    e.preventDefault();
+    void abrirDesdeBurbuja(e.currentTarget as HTMLElement);
+  });
+  $('#pedAtras').addEventListener('click', pasoAtras);
 
   (['pedido', 'ficha', 'mesero'] as const).forEach((id) => {
     const dlg = dialogo(id);
@@ -937,6 +1195,13 @@ function setup(): void {
     const st = history.state as { capa?: string; busqueda?: number } | null;
     if (!st?.capa && !st?.busqueda) { try { history.scrollRestoration = 'auto'; } catch { /* sin historial */ } }
     if (popsIgnorados) { popsIgnorados--; return; }
+    // dentro de «Mi pedido», Atrás regresa una vista (de «listo» al paso 2 y del 2 al 1) sin cerrar la hoja
+    const arriba = stack[stack.length - 1];
+    if (arriba?.id === 'pedido' && st?.capa === 'pedido') {
+      const p = (st as { paso?: Paso }).paso ?? 1;
+      if (p !== S.paso) void irAPaso(p, false);
+      return;
+    }
     // con el gesto de deslizar desde la orilla (iOS, Android) el navegador ya animó la salida: se cierra al instante
     if (stack.length) closeTop(yaAnimoElSistema(e));
     else if (S.buscando) cerrarBusqueda(false);
@@ -953,6 +1218,8 @@ function setup(): void {
     else if (act === 'note') { S.editing = id; S.notaAntes = S.c.items[id]?.note ?? ''; renderPedido(); }
     else if (act === 'save-note') saveNote();
     else if (act === 'waiter') { renderMesero(); openLayer('mesero', b, '#meseroTitulo'); }
+    else if (act === 'continuar') void irAPaso(2, true);
+    else if (act === 'ver' || act === 'cambiar') pasoAtras();
     else if (act === 'clear') { S.confirmClear = true; renderPedido(); }
     else if (act === 'clear-no') { S.confirmClear = false; renderPedido(); }
     else if (act === 'clear-yes') {
@@ -962,8 +1229,12 @@ function setup(): void {
       S.editing = null;
       save();
       ids.forEach((x) => updateCtl(x));
+      // desde el paso 2 o «listo»: la hoja vuelve al paso 1 (vacía) y se quitan sus pasos del historial
+      if (S.paso !== 1) bajarAPaso1();
+      S.paso = 1;
+      ui?.vaciado();
       renderBar();
-      renderPedido();
+      renderPedido(true);
       $('#pedidoTitulo').focus();
       announce(t('cleared'));
     }
@@ -974,7 +1245,7 @@ function setup(): void {
     const el = e.target;
     if (!(el instanceof HTMLInputElement) || el.id !== 'noteIn' || !S.editing) return;
     const it = S.c.items[S.editing];
-    if (it) { it.note = el.value.slice(0, MAX_NOTA); save(); }
+    if (it) { it.note = cortar(el.value, MAX_NOTA); save(); }
   });
   pedido.addEventListener('keydown', (e) => {
     if (!(e.target instanceof HTMLElement) || e.target.id !== 'noteIn') return;
@@ -1014,12 +1285,21 @@ function setup(): void {
     raf = requestAnimationFrame(() => { raf = 0; spy(); });
   }, { passive: true });
   window.addEventListener('resize', () => { measure(); ponerOla(true); });
+  // la pantalla cambia de alto con la hoja abierta (girar el teléfono, otra ventana): el paso 1 decide en dónde van
+  // «Seguir viendo» y «Vaciar» según el alto, así que se vuelve a pintar
+  matchMedia('(max-height: 700px)').addEventListener?.('change', () => { if (isOpen('pedido') && S.paso === 1) renderPedido(); });
+  // con el buscador abierto y el teclado arriba, la burbuja se esconde (taparía los resultados)
+  const vv = window.visualViewport;
+  vv?.addEventListener('resize', () => {
+    const tapa = S.buscando && vv.height < innerHeight - 150;
+    if (tapa !== tecladoBuscador) { tecladoBuscador = tapa; esconderBurbuja(); }
+  });
   window.addEventListener('storage', (e) => {
     if (e.key !== KEY) return;
     load();
     updateAllCtl();
     renderBar();
-    if (isOpen('pedido')) renderPedido();
+    if (isOpen('pedido')) renderPedido(S.paso === 1);
     if (isOpen('ficha')) renderFichaEstado();
     if (isOpen('mesero')) renderMesero();
   });
@@ -1055,7 +1335,7 @@ function tick(): void {
   }
   if (cambioDia || mesaAntes !== S.mesa) {
     fichaPreparada = null;
-    if (isOpen('pedido')) renderPedido();
+    if (isOpen('pedido')) renderPedido(true);
     if (isOpen('ficha')) renderFicha();
     if (isOpen('mesero')) renderMesero();
   }
@@ -1067,7 +1347,7 @@ function renderLang(): void {
   renderStatus();
   renderBar();
   applySearch();
-  if (isOpen('pedido')) renderPedido();
+  if (isOpen('pedido')) renderPedido(true);
   if (isOpen('ficha')) renderFicha();
   if (isOpen('mesero')) renderMesero();
   measure();
@@ -1080,11 +1360,21 @@ if (!root.classList.contains('intro')) document.getElementById('intro')?.remove(
 load();
 leerMesa(params.get('mesa'));
 {
-  // Se quita ?mesa= de la dirección: si el teléfono recarga la pestaña horas después, no revive una mesa vieja
-  // (la mesa queda guardada 3 horas en el teléfono). Tampoco se vuelve a una capa o al buscador que estaban abiertos.
+  // ?wa=<10 dígitos>: un número de prueba para esta pestaña, solo en la demo (fuera de ella se ignora)
+  let guardado: string | null = null;
+  try { guardado = sessionStorage.getItem(CLAVE_WA_PRUEBA); } catch { /* sin almacenamiento */ }
+  const r = resolverNumeroPrueba(params.get('wa'), D.demo, guardado);
+  S.waPrueba = r.prueba;
+  if (r.guardar) { try { sessionStorage.setItem(CLAVE_WA_PRUEBA, r.guardar); } catch { /* dura lo que la página */ } }
+}
+{
+  // Se quitan ?mesa= y ?wa= de la dirección: si el teléfono recarga la pestaña horas después, no revive una mesa
+  // vieja (la mesa queda guardada 3 horas en el teléfono), y el número de prueba no se comparte por error al copiar
+  // el enlace. Tampoco se vuelve a una capa o al buscador que estaban abiertos.
   const u = new URL(location.href);
-  const habiaMesa = u.searchParams.has('mesa');
+  const habiaMesa = u.searchParams.has('mesa') || u.searchParams.has('wa');
   u.searchParams.delete('mesa');
+  u.searchParams.delete('wa');
   const st = history.state as { capa?: string; busqueda?: number } | null;
   if (habiaMesa || st?.capa || st?.busqueda) {
     try { history.replaceState(null, '', u.pathname + u.search + u.hash); } catch { /* sin historial */ }
@@ -1102,6 +1392,19 @@ measure();
 spy();
 ponerOla(true);
 document.fonts?.ready.then(() => { measure(); ponerOla(true); });
+// la burbuja de WhatsApp entra cuando se va la intro (o poco después de abrir la carta, si no hubo intro)
+if (document.getElementById('intro')) {
+  document.addEventListener('conchal-intro-fin', presentarBurbuja, { once: true });
+  setTimeout(presentarBurbuja, 6000);
+} else if (document.readyState === 'complete') setTimeout(presentarBurbuja, 600);
+else window.addEventListener('load', () => setTimeout(presentarBurbuja, 600), { once: true });
+if (count()) precalentarUI();
+// se recargó porque el paso 2 no se pudo bajar (sinPaso2): la hoja abre otra vez en el paso de enviar
+try {
+  if (Date.now() - (Number(sessionStorage.getItem(RECARGA)) || 0) < 15_000 && count()) {
+    setTimeout(() => { if (!stack.length) void abrirDesdeBurbuja($('#bar')); }, 300);
+  }
+} catch { /* sin almacenamiento */ }
 // el primer formateador de precios carga los datos del idioma y las cuentas de las capas se compilan la primera vez
 // (lento en un teléfono lento): que no le toque al primer toque, sino a un momento libre después de abrir la carta
 {

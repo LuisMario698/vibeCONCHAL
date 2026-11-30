@@ -7,13 +7,14 @@
   Este archivo: colores y medidas (tokens), la base y las piezas que se repiten (foto, botón Agregar, etiquetas).
   carta.css: la página. capas.css: el pedido, la ficha del platillo y la vista para el mesero.
   Contraste (WCAG 2.1): tinta/blanco 16.5:1 · piel/blanco 6.1:1 · blanco/madera 10.9:1 · blanco/ostra 9.1:1 ·
-  tinta/azul claro 11.1:1 · tinta/sol 8.9:1 · rojo/blanco 6.0:1 · rojo/hueso 5.3:1.
+  tinta/azul claro 11.1:1 · tinta/sol 8.9:1 · rojo/blanco 6.0:1 · rojo/hueso 5.3:1 · blanco/verde WhatsApp 3.6:1 (glifo).
 */
 :root {
   --blanco: #FFFFFF; --hueso: #F6F1EC; --hueso-2: #EEE6DE;
   --madera: #5A3325; --tinta: #2B1B14; --piel: #7D5A4C;
   --ostra: #2C4A6E; --ostra-2: #223B59; --azul: #BDD6F5;
   --sol: #F2B33D; --sol-claro: #FDF1DA; --rojo: #B23A1E;
+  --wa: #179A50; --wa-2: #13833F; /* el verde de WhatsApp: solo en su glifo (la burbuja y el disco del botón) */
   --fondo: #E9E1D9;              /* detrás de la columna en escritorio */
   --foto: #E8DCD1;               /* recuadro de una foto que aún no llega */
   --serif: "Fraunces", Georgia, "Times New Roman", serif;
@@ -24,11 +25,16 @@
   --listones: linear-gradient(180deg, rgba(255,236,220,.07), rgba(0,0,0,.10)),
     repeating-linear-gradient(90deg, transparent 0 13px, rgba(0,0,0,.15) 13px 15px, rgba(255,255,255,.04) 15px 16px);
   --nav-h: 72px;                 /* alto de la barra de categorías; lo actualiza el script */
-  --bar-espacio: 100px;          /* lo que tapa abajo la barra «Mi pedido» (más la cinta de la demo, abajo) */
+  /* lo que tapa abajo el renglón de la barra «Mi pedido» y la burbuja de WhatsApp (más la cinta de la demo): el padding de abajo de
+     la carta, para que el último platillo, «Instalar» y el pie nunca queden debajo */
+  --bar-espacio: 88px;
+  --bar-h: 62px;                 /* alto de la barra «Mi pedido» */
+  --wa-d: 56px;                  /* la burbuja de WhatsApp, en el mismo renglón que la barra */
+  --wa-aire: 10px;
   color-scheme: light;
 }
 
-:root[data-demo] { --bar-espacio: 132px; }
+:root[data-demo] { --bar-espacio: 112px; }
 
 /* ---------- idioma: los dos viajan en el HTML y se muestra el activo ---------- */
 :root:not([lang="en"]) [data-l="en"],
@@ -47,7 +53,7 @@
 /* ---------- sin JavaScript (desactivado o si no carga): fuera lo que no funcionaría ----------
    Agregar, ES | EN, la lupa, el horario de hoy (sin script no se sabe qué día es en Hermosillo; el horario completo
    está en «Te esperamos») y la barra del pedido. La carta, las fotos y las categorías (anclas) sí funcionan. */
-:root:not(.js) :is(.lang, .lupa, .ctl, .status, .bar) { display: none !important; }
+:root:not(.js) :is(.lang, .lupa, .ctl, .status, .bar, .wa-burbuja) { display: none !important; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html {

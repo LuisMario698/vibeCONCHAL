@@ -56,3 +56,13 @@ test('sanearComanda aguanta basura', () => {
   assert.deepEqual(sanearComanda('hola', new Set()), vacia);
   assert.deepEqual(sanearComanda({ items: [], order: 'x' }, new Set()), vacia);
 });
+
+test('sanearComanda: una nota con un emoji en el límite no se parte a la mitad', () => {
+  const ids = new Set(['atun']);
+  const nota = 'b'.repeat(79) + '🦐';
+  const c = sanearComanda({ items: { atun: { q: 1, note: nota } }, order: ['atun'] }, ids);
+  assert.equal(c.items['atun']?.note, nota);
+  const mas = sanearComanda({ items: { atun: { q: 1, note: 'b'.repeat(80) + '🦐' } }, order: ['atun'] }, ids);
+  assert.equal(mas.items['atun']?.note, 'b'.repeat(80));
+  assert.doesNotThrow(() => encodeURIComponent(mas.items['atun']?.note ?? ''));
+});

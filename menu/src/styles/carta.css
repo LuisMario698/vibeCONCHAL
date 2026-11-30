@@ -231,15 +231,19 @@
 .instalar .ios { font-weight: 700; font-size: 15px; }
 .instalar .hecho { font-weight: 700; color: var(--ostra); }
 
-/* ---------- barra «Mi pedido» ---------- */
+/* ---------- barra «Mi pedido» ----------
+   Comparte renglón con la burbuja de WhatsApp: la barra va a la izquierda (más angosta y corrida --wa-x) y la
+   burbuja fija a su derecha, centrada en su alto. Ninguna de las dos se mueve por la otra ni se encima. */
 .bar {
-  position: fixed; z-index: 30; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); width: calc(var(--col) - 24px); height: 62px;
+  --wa-x: calc((var(--wa-d) + var(--wa-aire)) / 2);
+  position: fixed; z-index: 30; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); width: calc(var(--col) - 24px - var(--wa-d) - var(--wa-aire)); height: var(--bar-h);
   display: flex; align-items: center; gap: 12px; padding: 0 18px 0 13px; border-radius: 20px; color: #fff; text-align: left;
   background-color: var(--madera); background-image: var(--listones); box-shadow: 0 16px 30px -14px rgba(43,27,20,.7);
-  transform: translate(-50%, 0); transition: transform 220ms var(--ease), opacity 220ms var(--ease);
+  /* el lugar va en «translate» (fijo) y lo que se anima en «transform» (entrar y salir, y el latido de movimiento.ts) */
+  translate: calc(-50% - var(--wa-x)) 0; transform: translateY(0); transition: transform 220ms var(--ease), opacity 220ms var(--ease);
 }
 :root[data-demo] .bar { bottom: calc(36px + env(safe-area-inset-bottom)); }
-.bar.off { transform: translate(-50%, 150%); opacity: 0; pointer-events: none; visibility: hidden; transition: transform 220ms var(--ease), opacity 220ms var(--ease), visibility 0s 220ms; }
+.bar.off { transform: translateY(150%); opacity: 0; pointer-events: none; visibility: hidden; transition: transform 220ms var(--ease), opacity 220ms var(--ease), visibility 0s 220ms; }
 .bar:focus-visible { outline: 3px solid var(--ostra); outline-offset: 3px; }
 .bar-n { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 999px; background: var(--azul); color: var(--tinta); font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; }
 .bar-l { font-weight: 700; font-size: 16px; white-space: nowrap; }
@@ -247,6 +251,38 @@
 .bar-go { display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 600; color: var(--hueso); }
 .bar-t:empty + .bar-go { margin-left: auto; }
 .bar-go b { font-size: 22px; font-weight: 500; line-height: 1; margin-top: -2px; }
+
+/* ---------- burbuja de WhatsApp (Burbuja.astro) ----------
+   Abajo a la derecha, en el renglón de la barra «Mi pedido» (a su derecha, centrada en su alto): está siempre en el
+   mismo lugar, con barra o sin ella, y nunca se desvanece al pasar sobre la carta (como la barra, flota encima; el
+   padding de abajo de la carta deja libre el último platillo). .wa-cara (el círculo) entra después de la intro
+   (movimiento.ts) y se esconde con .fuera (capas abiertas, intro, teclado del buscador). */
+.wa-burbuja {
+  position: fixed; z-index: 29; right: max(12px, calc((100vw - var(--col)) / 2 + 12px));
+  bottom: calc(12px + (var(--bar-h) - var(--wa-d)) / 2 + env(safe-area-inset-bottom));
+  width: var(--wa-d); height: var(--wa-d); border-radius: 50%;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+:root[data-demo] .wa-burbuja { bottom: calc(36px + (var(--bar-h) - var(--wa-d)) / 2 + env(safe-area-inset-bottom)); }
+.wa-cara {
+  position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; background: var(--wa);
+  box-shadow: 0 0 0 2.5px #fff, 0 14px 26px -12px rgba(43,27,20,.7); transition: opacity 160ms var(--ease), transform 160ms var(--ease);
+}
+.wa-g { width: 30px; height: 30px; fill: #fff; }
+.wa-burbuja:active .wa-cara { transform: scale(.94); background: var(--wa-2); transition-duration: 0s, 120ms; }
+@media (hover: hover) { .wa-burbuja:hover .wa-cara { background: var(--wa-2); } }
+.wa-burbuja:focus-visible { outline: 3px solid var(--ostra); outline-offset: 4px; }
+/* (antes de entrar, durante la intro, con una capa abierta o con el teclado del buscador) */
+.wa-burbuja.espera, .wa-burbuja.fuera { pointer-events: none; }
+.wa-burbuja.espera .wa-cara, .wa-burbuja.fuera .wa-cara { opacity: 0; transform: scale(.85); }
+.wa-burbuja.espera .wa-cara { transition: none; }
+.wa-n {
+  position: absolute; top: -4px; right: -4px; display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px;
+  border-radius: 999px; background: var(--azul); color: var(--tinta); box-shadow: 0 0 0 2px #fff;
+  font-size: 13px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+html.ligero :is(.wa-burbuja, .wa-cara) { transition: none !important; animation: none !important; }
 
 .ribbon {
   position: fixed; z-index: 31; left: 50%; bottom: 0; width: var(--col); transform: translateX(-50%);
@@ -280,8 +316,11 @@
   .wave { bottom: 2px; }
   .buscador { padding-block: 6px; }
   .buscador input { height: 44px; }
-  .bar { height: 54px; bottom: calc(8px + env(safe-area-inset-bottom)); }
+  :root { --bar-h: 54px; --wa-d: 52px; }
+  .bar { bottom: calc(8px + env(safe-area-inset-bottom)); }
   :root[data-demo] .bar { bottom: calc(30px + env(safe-area-inset-bottom)); }
+  .wa-burbuja { bottom: calc(8px + (var(--bar-h) - var(--wa-d)) / 2 + env(safe-area-inset-bottom)); }
+  :root[data-demo] .wa-burbuja { bottom: calc(30px + (var(--bar-h) - var(--wa-d)) / 2 + env(safe-area-inset-bottom)); }
   .ribbon { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
 }
 /* con la letra al 200 % en un teléfono (de 160 a 215 px de ancho): la foto arriba y el texto a todo lo ancho */
@@ -295,6 +334,9 @@
 }
 /* pantallas angostas: la píldora de promo se queda en dos renglones */
 @media (max-width: 359px) {
+  /* la barra comparte renglón con la burbuja: sin «Ver» (queda la flecha) y con menos aire */
+  .bar { gap: 9px; padding: 0 12px 0 10px; }
+  .bar-go span { display: none; }
   .promo-k { letter-spacing: .08em; }
   .promo-s, .promo-go span { display: none; }
   .status { font-size: 12px; }
