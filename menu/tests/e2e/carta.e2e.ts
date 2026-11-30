@@ -6,8 +6,9 @@
  * Cubre:
  *  1. Agregar desde la lista: el botón se vuelve «− n +», aparece la barra «Mi pedido» con el total de ejemplo
  *     y el foco no se pierde.
- *  2. La ficha del platillo abre al tocar la foto o el nombre (con foto y sin foto), agrega la cantidad elegida
- *     y se cierra con Escape, con Atrás y deslizándola hacia abajo; el foco regresa a donde estaba.
+ *  2. La ficha del platillo abre al tocar la foto o el nombre, agrega la cantidad elegida y se cierra con Escape,
+ *     con Atrás y deslizándola hacia abajo; el foco regresa a donde estaba. Con foto de ejemplo dice «Foto
+ *     ilustrativa»; sin foto (un platillo nuevo) sale el bloque de madera con el nombre. Al pie, los créditos.
  *  3. Una nota para la cocina escrita sin tocar «Guardar» no se pierde y el mesero la ve; Escape la deshace.
  *  4. El buscador (detrás de la lupa) encuentra plurales y palabras de sección; «no encontramos» se ve junto al
  *     buscador; «Ver toda la carta» no abre el teclado.
@@ -18,7 +19,8 @@
  *  9. En 320 px, teléfonos comunes, horizontal y escritorio: nada se sale de lo ancho y las barras fijas no tapan
  *     media pantalla.
  * 10. La intro «La fachada»: aparece con ?intro=1 y se va sola (sin tareas largas mientras corre), una vez por
- *     sesión; un toque la salta sin que ese toque llegue a la carta; con «reducir movimiento» no aparece.
+ *     sesión; el logo va en línea (cada letra es su propio vector y no se baja ningún archivo del logo); un toque
+ *     la salta sin que ese toque llegue a la carta; con «reducir movimiento» no aparece.
  * 11. La ficha con la foto compartida (FLIP): al cerrarla con el botón, Escape o Atrás el foco y la foto regresan
  *     y no queda nada de la animación.
  * 12. Agregar cambia el contador y el total al instante (lo que rueda es dibujo) y la miniatura vuela a la barra.
@@ -28,6 +30,14 @@
  * 16. Con el pedido o la ficha abiertos, los avisos para el lector de pantalla salen dentro de la capa (lo de afuera
  *     queda fuera del árbol de accesibilidad) y, al agregar desde la ficha, en la carta cuando ya cerró.
  * 17. En la ficha, deslizar hacia arriba sobre la foto hace scroll (y hacia abajo, con la ficha arriba, la cierra).
+ * 18. Abrir y cerrar la ficha, agregar y quitar solo animan transform y opacity (lo que en el iPhone corre en el
+ *     compositor): ni clip-path, ni tamaños, ni colores, ni sombras.
+ * 19. Abrir y cerrar la ficha 10 veces seguidas, rápido (cerrando a media apertura), no deja restos y la foto de la
+ *     lista vuelve exacta a su caja.
+ * 20. Al cerrar, la foto regresa opaca y nunca se ven dos (la de la lista aparece cuando se quita la copia); el precio
+ *     de la ficha sí rueda; un doble toque no cierra la ficha; con teclado el foco no se sale de la ficha mientras
+ *     sube; deslizar la carta desde una foto no baja su foto grande; con «reducir movimiento» el foco no se pierde
+ *     al agregar y quitar.
  * En todas, ningún error en la consola.
  */
 import { chromium, devices, type Browser, type Page } from 'playwright';
@@ -113,14 +123,22 @@ try {
     assert.equal(await page.locator('#d-hamburguesa .ctl-n').innerText(), '3');
     assert.equal(await page.locator('#barN').innerText(), '3');
     assert.equal(await enfocado(page), 'button[hamburguesa]', 'el foco debió volver al nombre del platillo');
-    // sin foto: tocar el nombre; bloque de marca con el nombre grande y los avisos
+    // foto de ejemplo: tocar el nombre; la ficha trae la foto y lo dice, discreta, en el renglón de la sección
     await page.locator('#n-atun .abrir').click();
     await page.locator('#ficha.open').waitFor();
-    assert.equal(await page.locator('.ficha-sin #fichaTitulo').innerText(), 'Tostada de atún');
+    assert.equal(await page.locator('#fichaTitulo').innerText(), 'Tostada de atún');
+    assert.ok(await page.locator('#fichaMedia picture img').count(), 'la ficha no trae la foto de ejemplo');
+    assert.equal(await page.locator('#fichaBody .ficha-ilus').innerText(), 'Foto ilustrativa');
     assert.match(await page.locator('#fichaBody').innerText(), /Platillo crudo/);
     await page.keyboard.press('Escape');
     await cerrada(page, 'ficha');
     assert.equal(await enfocado(page), 'button[atun]');
+    // una foto del restaurante no lleva la nota
+    await page.locator('#n-coctel .abrir').click();
+    await page.locator('#ficha.open').waitFor();
+    assert.equal(await page.locator('#fichaBody .ficha-ilus').count(), 0, 'la foto real no es «ilustrativa»');
+    await page.keyboard.press('Escape');
+    await cerrada(page, 'ficha');
     // Atrás
     await page.locator('#n-gobernador .abrir').click();
     await page.locator('#ficha.open').waitFor();
@@ -152,6 +170,49 @@ try {
     await page.mouse.up();
     await cerrada(page, 'pedido');
     assert.equal(await enfocado(page), 'button#bar[]', 'el foco debió volver a la barra «Mi pedido»');
+    await cerrar(page);
+  });
+
+  await prueba('un platillo sin foto abre su ficha con el bloque de madera y el nombre grande', async () => {
+    const page = await telefono(b);
+    // hoy todos tienen foto; se le quita a uno en los datos de la página, como pasaría con un platillo nuevo
+    await page.route(`${BASE}/`, async (route) => {
+      const r = await route.fetch();
+      const html = (await r.text()).replace(/("id":"atun","seccion":"mar","foto":)"[^"]+"/, '$1null');
+      assert.ok(html.includes('"id":"atun","seccion":"mar","foto":null'), 'no pude quitarle la foto a la tostada');
+      await route.fulfill({ response: r, body: html });
+    });
+    await page.goto(`${BASE}/`);
+    await page.locator('#n-atun .abrir').click();
+    await page.locator('#ficha.open').waitFor();
+    assert.equal(await page.locator('.ficha-sin #fichaTitulo').innerText(), 'Tostada de atún');
+    assert.equal(await page.locator('#fichaMedia picture').count(), 0, 'sin foto no debe haber <picture>');
+    assert.equal(await page.locator('#fichaBody .ficha-ilus').count(), 0);
+    assert.match(await page.locator('#fichaBody').innerText(), /Platillo crudo/);
+    await page.locator('#fichaAdd').click();
+    await cerrada(page, 'ficha');
+    assert.equal(await page.locator('#barN').innerText(), '1');
+    await page.locator('#n-atun .abrir').click();
+    await page.locator('#ficha.open').waitFor();
+    await page.keyboard.press('Escape');
+    await cerrada(page, 'ficha');
+    assert.equal(await enfocado(page), 'button[atun]');
+    await cerrar(page);
+  });
+
+  await prueba('créditos de las fotos de ejemplo al pie: autor, licencia y enlace de cada una', async () => {
+    const page = await telefono(b);
+    await page.goto(`${BASE}/`);
+    const creditos = page.locator('#visit details.creditos');
+    assert.equal(await creditos.getAttribute('open'), null, 'los créditos empiezan cerrados');
+    await creditos.locator('summary').click();
+    const items = creditos.locator('li');
+    assert.ok((await items.count()) >= 9, 'faltan créditos de fotos de ejemplo');
+    for (const li of await items.all()) {
+      const enlaces = await li.locator('a').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
+      assert.ok(enlaces.some((h) => /^https:\/\/(commons\.wikimedia\.org|unsplash\.com)\//.test(h)), `crédito sin enlace a la foto: ${await li.innerText()}`);
+    }
+    assert.match(await creditos.innerText(), /Tostada de atún/);
     await cerrar(page);
   });
 
@@ -338,9 +399,15 @@ try {
         new PerformanceObserver((l) => l.getEntries().forEach((e) => w.__largas.push([e.startTime, e.duration]))).observe({ type: 'longtask', buffered: true });
       } catch { /* sin longtask */ }
     });
+    const pedidos: string[] = [];
+    page.on('request', (r) => pedidos.push(r.url()));
     await page.goto(`${BASE}/?intro=1`, { waitUntil: 'commit' });
     await page.locator('#intro').waitFor({ state: 'visible', timeout: 2000 });
     assert.ok(await page.evaluate(() => document.documentElement.classList.contains('intro')), 'falta html.intro');
+    // el logo va en línea, en vectores: cada letra de CONCHAL y de la frase es su propia pieza
+    assert.equal(await page.locator('#intro .intro-letras svg path').count(), 7);
+    assert.equal(await page.locator('#intro .intro-frase svg path').count(), 14);
+    assert.equal(await page.locator('#intro .intro-ostra svg path').count(), 1);
     // la carta ya está debajo, completa
     assert.ok((await page.locator('.list .dish').count()) > 5);
     const t0 = Date.now();
@@ -351,6 +418,7 @@ try {
     // durante la animación (después de cargar) el hilo principal no se traba
     const largas = await page.evaluate(() => (window as unknown as { __largas: number[][] }).__largas.filter(([t]) => (t ?? 0) > 600));
     assert.deepEqual(largas, [], `tareas largas durante la intro: ${JSON.stringify(largas)}`);
+    assert.ok(!pedidos.some((u) => /\/logo[.-]/.test(new URL(u).pathname)), `se bajó un archivo del logo: ${pedidos.join(' ')}`);
     await cerrar(page);
 
     // una vez por sesión (sin el aviso de navegador automatizado, como un teléfono de verdad)
@@ -548,6 +616,252 @@ try {
     await page.mouse.move(x, arriba.y + 230, { steps: 8 });
     await page.mouse.up();
     await cerrada(page, 'ficha');
+    await cerrar(page);
+  });
+
+  await prueba('la ficha y agregar/quitar solo animan transform y opacity', async () => {
+    const page = await telefono(b, { ...devices['iPhone 13'] });
+    // cada cuadro se anota qué propiedades animan todas las animaciones de la página (WAAPI, transiciones y
+    // animaciones de CSS, también las de pseudo-elementos)
+    await page.addInitScript(() => {
+      const w = window as unknown as { __props: Record<string, string> };
+      w.__props = {};
+      const describir = (a: Animation) => {
+        const ef = a.effect as KeyframeEffect | null;
+        const t = ef?.target as Element | null | undefined;
+        return t ? `${t.tagName.toLowerCase()}${t.id ? `#${t.id}` : ''}.${String(t.className).trim().split(/\s+/).join('.')}${ef?.pseudoElement ?? ''}` : '?';
+      };
+      const ver = () => {
+        for (const a of document.getAnimations()) {
+          const t = (a.effect as KeyframeEffect | null)?.target as Element | null | undefined;
+          // (la ola de las categorías y la sombra de su barra no son parte de esto)
+          if (t?.closest('.catnav')) continue;
+          for (const k of (a.effect as KeyframeEffect | null)?.getKeyframes() ?? []) {
+            for (const prop of Object.keys(k)) {
+              if (['offset', 'computedOffset', 'easing', 'composite'].includes(prop)) continue;
+              w.__props[prop] ??= describir(a);
+            }
+          }
+        }
+        requestAnimationFrame(ver);
+      };
+      requestAnimationFrame(ver);
+    });
+    await page.goto(`${BASE}/`);
+    await page.locator('#d-coctel').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(400);
+    // abrir desde la foto y cerrar con Escape; abrir desde el nombre y cerrar con la ✕; cerrar a media apertura
+    await page.locator('#d-coctel .dish-media .ph').click();
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Escape');
+    await cerrada(page, 'ficha');
+    await page.waitForTimeout(300);
+    await page.locator('#n-coctel .abrir').click();
+    await page.waitForTimeout(700);
+    await page.locator('#ficha .ficha-cerrar').click();
+    await cerrada(page, 'ficha');
+    await page.locator('#d-coctel .dish-media .ph').click();
+    await page.waitForTimeout(120);
+    await page.keyboard.press('Escape');
+    await cerrada(page, 'ficha');
+    await page.waitForTimeout(300);
+    // agregar → − n + → + → − → quitar el último
+    const ctl = page.locator('#d-coctel .ctl');
+    await ctl.locator('.ctl-add').click();
+    await page.waitForTimeout(400);
+    await ctl.locator('[data-act="inc"]').click();
+    await page.waitForTimeout(300);
+    await ctl.locator('[data-act="dec"]').click();
+    await ctl.locator('[data-act="dec"]').click();
+    await page.waitForTimeout(400);
+    // agregar desde la ficha (la miniatura vuela mientras la hoja baja)
+    await page.locator('#d-coctel .dish-media .ph').click();
+    await page.waitForTimeout(700);
+    await page.locator('#fichaAdd').click();
+    await cerrada(page, 'ficha');
+    await page.waitForTimeout(900);
+    const props = await page.evaluate(() => (window as unknown as { __props: Record<string, string> }).__props);
+    assert.ok(props['transform'] && props['opacity'], `no se registraron animaciones: ${JSON.stringify(props)}`);
+    // (visibility es discreta: «− n +» se esconde del lector de pantalla y del foco al final de su fundido)
+    const otras = Object.entries(props).filter(([k]) => !['transform', 'opacity', 'visibility'].includes(k));
+    assert.deepEqual(otras, [], 'animan propiedades que no son transform ni opacity');
+    await cerrar(page);
+  });
+
+  await prueba('abrir y cerrar la ficha 10 veces seguidas no deja restos y la foto vuelve a su caja', async () => {
+    const page = await telefono(b, { ...devices['iPhone 13'] });
+    await page.goto(`${BASE}/`);
+    await page.locator('#d-hamburguesa').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(400);
+    const foto = page.locator('#d-hamburguesa .dish-media .ph');
+    const antes = await foto.boundingBox();
+    assert.ok(antes);
+    const x = antes.x + antes.width / 2, y = antes.y + antes.height / 2;
+    // toques de verdad en ese punto (sin esperar a que la foto se pueda tocar): a veces cae a media apertura, a
+    // veces a medio cierre (y reabre desde donde va)
+    const esperas = [60, 140, 90, 220, 40, 180, 110, 70, 260, 30];
+    for (const [i, ms] of esperas.entries()) {
+      await page.mouse.click(x, y);
+      await page.waitForTimeout(ms);
+      if (i % 3 === 2) await page.locator('#ficha .ficha-cerrar').click({ timeout: 1000 }).catch(() => page.keyboard.press('Escape'));
+      else await page.keyboard.press('Escape');
+      await page.waitForTimeout(esperas[(i + 3) % esperas.length] ?? 50);
+    }
+    await page.keyboard.press('Escape');
+    await cerrada(page, 'ficha');
+    await page.waitForTimeout(800);
+    const r = await page.evaluate(() => {
+      const ficha = document.getElementById('ficha') as HTMLDialogElement;
+      const piezas = [...ficha.querySelectorAll<HTMLElement>(':scope > .hoja-in, :scope > .ficha-cerrar, :scope > .velo')];
+      const ph = document.querySelector('#d-hamburguesa .dish-media .ph') as HTMLElement;
+      const cs = getComputedStyle(ph);
+      return {
+        abierta: ficha.open,
+        restos: ['.foto-vuela', '.oculta', '.vuelo', '.espera', '.saliendo', '.acento', '.odo'].filter((s) => document.querySelector(s)),
+        enLinea: piezas.filter((el) => el.style.transform || el.style.opacity || el.style.willChange).map((el) => el.className),
+        animando: document.getAnimations().filter((a) => a.playState !== 'finished' && ficha.contains((a.effect as KeyframeEffect | null)?.target as Node)).length,
+        inerte: (document.getElementById('app') as HTMLElement).inert || ficha.inert,
+        bloqueada: document.documentElement.classList.contains('locked'),
+        foto: { t: cs.transform, v: cs.visibility, o: cs.opacity },
+      };
+    });
+    assert.deepEqual(r, {
+      abierta: false, restos: [], enLinea: [], animando: 0, inerte: false, bloqueada: false, foto: { t: 'none', v: 'visible', o: '1' },
+    });
+    const despues = await foto.boundingBox();
+    assert.ok(despues);
+    for (const k of ['x', 'y', 'width', 'height'] as const) assert.ok(Math.abs(despues[k] - antes[k]) < 0.5, `la foto no volvió a su caja: ${k} ${antes[k]} → ${despues[k]}`);
+    // y la carta responde: la ficha vuelve a abrir y cerrar normal
+    await foto.click();
+    await page.locator('#ficha.open').waitFor();
+    await page.keyboard.press('Escape');
+    await cerrada(page, 'ficha');
+    await cerrar(page);
+  });
+
+  await prueba('al cerrar, la foto regresa opaca y la de la lista aparece en el mismo cuadro en que se quita la copia', async () => {
+    const page = await telefono(b);
+    await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+    await page.locator('#d-hamburguesa').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page.locator('#d-hamburguesa .dish-media .ph').click();
+    await page.locator('#ficha.open').waitFor();
+    await page.waitForTimeout(800);
+    await page.evaluate(() => {
+      const w = window as unknown as { __cuadros: string[] };
+      w.__cuadros = [];
+      const lista = document.querySelector('#d-hamburguesa .dish-media .ph') as HTMLElement;
+      const loop = () => {
+        const fv = document.querySelector('.foto-vuela:not(.sale)');
+        const vista = getComputedStyle(lista).opacity;
+        w.__cuadros.push(fv ? `copia ${getComputedStyle(fv).opacity} lista ${vista}` : `sin copia lista ${vista}`);
+        if (w.__cuadros.length < 50) requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    });
+    await page.locator('#ficha .ficha-cerrar').click();
+    await cerrada(page, 'ficha');
+    await page.waitForTimeout(500);
+    const cuadros = await page.evaluate(() => (window as unknown as { __cuadros: string[] }).__cuadros);
+    const conCopia = cuadros.filter((c) => c.startsWith('copia'));
+    assert.ok(conCopia.length > 3, 'la foto no regresó volando');
+    // nunca se ven dos: con la copia en el aire, la de la lista está escondida y la copia no se funde
+    assert.deepEqual(conCopia.filter((c) => c !== 'copia 1 lista 0'), [], 'la copia se fundió o la foto de la lista se vio a la vez');
+    assert.ok(cuadros.slice(cuadros.lastIndexOf(conCopia.at(-1) ?? '') + 1).every((c) => c === 'sin copia lista 1'), 'la foto de la lista no volvió al quitar la copia');
+    await cerrar(page);
+  });
+
+  await prueba('el precio de la ficha entra rodando (el odómetro sí anima)', async () => {
+    const page = await telefono(b);
+    await page.goto(`${BASE}/`);
+    await page.locator('#n-hamburguesa .abrir').click();
+    await page.locator('#fichaPrecio .odo .rd').first().waitFor({ state: 'attached' });
+    const animacion = await page.locator('#fichaPrecio .odo .rd').first().evaluate((el) => getComputedStyle(el, '::before').animationName);
+    assert.equal(animacion, 'odo-vuelta');
+    await cerrar(page);
+  });
+
+  await prueba('un doble toque en la foto o en el nombre deja la ficha abierta', async () => {
+    const page = await telefono(b);
+    await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+    for (const sel of ['#d-coctel .dish-media .ph', '#n-atun .abrir', '#d-hamburguesa .dish-media .ph']) {
+      await page.locator(sel).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(300);
+      const c = await page.locator(sel).boundingBox();
+      assert.ok(c);
+      await page.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2);
+      await page.waitForTimeout(120);
+      await page.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2);
+      await page.waitForTimeout(900);
+      assert.equal(await abierta(page, 'ficha'), true, `${sel}: el segundo toque cerró la ficha`);
+      await page.keyboard.press('Escape');
+      await cerrada(page, 'ficha');
+      await page.waitForTimeout(400);
+    }
+    await cerrar(page);
+  });
+
+  await prueba('con teclado, el foco no se sale de la ficha mientras sube', async () => {
+    const page = await telefono(b);
+    await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+    await page.locator('#n-hamburguesa .abrir').focus();
+    // (cada elemento que recibe el foco desde que se abre: ninguno debe ser de la carta de atrás; antes de la ficha
+    // solo queda la barra del navegador)
+    await page.evaluate(() => {
+      const w = window as unknown as { __foco: string[] };
+      w.__foco = [];
+      document.addEventListener('focusin', (e) => { const el = e.target as HTMLElement; if (!el.closest('#ficha')) w.__foco.push(el.outerHTML.slice(0, 80)); });
+    });
+    await page.keyboard.press('Enter');
+    for (const tecla of ['Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Tab']) {
+      await page.keyboard.press(tecla);
+      await page.waitForTimeout(30);
+    }
+    await page.waitForTimeout(600);
+    const fuera = await page.evaluate(() => (window as unknown as { __foco: string[] }).__foco);
+    // (el primer focusin es el del nombre antes de Enter: ya se registró antes de escuchar)
+    assert.deepEqual(fuera, [], 'el foco pasó a la carta de atrás');
+    await cerrar(page);
+  });
+
+  await prueba('recorrer la carta deslizando desde una foto no baja la foto grande de su ficha', async () => {
+    const page = await telefono(b);
+    await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+    await page.locator('#d-hamburguesa').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(300);
+    const grandes = await page.locator('#d-hamburguesa .dish-media source[type="image/avif"]').evaluate((s) =>
+      (s.getAttribute('srcset') ?? '').split(',').map((x) => x.trim().split(/\s+/)).filter(([, w]) => Number.parseInt(w ?? '0', 10) >= 720).map(([u]) => new URL(u ?? '', location.href).pathname));
+    assert.ok(grandes.length > 0);
+    const pedidas: string[] = [];
+    page.on('request', (r) => pedidas.push(new URL(r.url()).pathname));
+    const c = await page.locator('#d-hamburguesa .dish-media .ph').boundingBox();
+    assert.ok(c);
+    const cdp = await page.context().newCDPSession(page);
+    const x = c.x + c.width / 2, y = c.y + c.height / 2;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 8; i++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - i * 30 }] });
+      await page.waitForTimeout(16);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(500);
+    assert.equal(await abierta(page, 'ficha'), false);
+    assert.deepEqual(pedidas.filter((p) => grandes.includes(p)), [], 'bajó la foto grande sin abrir la ficha');
+    // un toque sí la prepara (y la ficha abre)
+    await page.locator('#d-hamburguesa .dish-media .ph').tap();
+    await page.locator('#ficha.open').waitFor();
+    await cerrar(page);
+  });
+
+  await prueba('con «reducir movimiento» y teclado, el foco pasa a «+» al agregar y a «+ Agregar» al quitar el último', async () => {
+    const page = await telefono(b, { reducedMotion: 'reduce' });
+    await page.goto(`${BASE}/`);
+    await page.locator('#d-coctel .ctl-add').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await enfocado(page), 'button[inc]');
+    await page.locator('#d-coctel [data-act="dec"]').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await enfocado(page), 'button[add]');
     await cerrar(page);
   });
 

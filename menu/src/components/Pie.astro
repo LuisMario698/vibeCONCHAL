@@ -1,7 +1,12 @@
 ---
-/** Aviso legal al pie, en el idioma activo, y la fecha en que se publicó esta versión de la carta. */
+/**
+ * Al pie: los créditos de las fotos de ejemplo (si hay), el aviso legal en el idioma activo y la fecha en que se
+ * publicó esta versión de la carta. Las fotos de ejemplo (menu.json → fotos, "ejemplo": true) vienen de internet con
+ * licencia libre; las CC BY y CC BY-SA piden decir autor, licencia y de dónde salió, y eso va aquí.
+ */
 import T from './T.astro';
 import { negocio, textos } from '../data/index.ts';
+import { creditosFotos } from '../data/fotos.ts';
 
 const publicada = new Date();
 const fecha = (l: 'es' | 'en') =>
@@ -9,6 +14,28 @@ const fecha = (l: 'es' | 'en') =>
     '{f}',
     new Intl.DateTimeFormat(l === 'es' ? 'es-MX' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: negocio.zonaHoraria }).format(publicada),
   );
+const creditos = creditosFotos();
+/** «Wikimedia Commons» o «Unsplash», según la página de la foto */
+const sitio = (url: string) => {
+  const host = new URL(url).hostname.replace(/^www\./, '');
+  if (host.endsWith('wikimedia.org')) return 'Wikimedia Commons';
+  if (host.endsWith('unsplash.com')) return 'Unsplash';
+  return host;
+};
 ---
+{creditos.length > 0 && (
+  <details class="creditos">
+    <summary><T k="creditsT" /></summary>
+    <p class="creditos-d"><T k="creditsD" /></p>
+    <ul>
+      {creditos.map((c) => (
+        <li>
+          <b>{c.platillos.map((n, i) => <>{i > 0 && ', '}<T b={n} /></>)}</b>
+          <span><T k="creditsPhoto" />: {c.titulo && <><a href={c.tituloUrl} target="_blank" rel="noopener">“{c.titulo}”</a> <T k="creditsBy" /> </>}{c.autor} · {c.licenciaUrl ? <a href={c.licenciaUrl} target="_blank" rel="noopener license">{c.licencia}</a> : c.licencia} · <a href={c.fuente} target="_blank" rel="noopener">{sitio(c.fuente)}</a></span>
+        </li>
+      ))}
+    </ul>
+  </details>
+)}
 <p class="legal"><T k="legal" /></p>
 <p class="legal"><T b={{ es: fecha('es'), en: fecha('en') }} /></p>

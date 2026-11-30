@@ -133,7 +133,7 @@ try {
       const img = document.querySelector<HTMLImageElement>('.hero img');
       return !!img && img.complete && img.naturalWidth > 0;
     }, null, { timeout: 5000 });
-    // ficha de un platillo sin foto y con nombre distinto en inglés; agregar desde ahí la cierra
+    // ficha de un platillo con nombre distinto en inglés (su foto grande puede no estar guardada); agregar la cierra
     await page.locator('#n-atun .abrir').click();
     await page.locator('#ficha.open').waitFor();
     await page.locator('#ficha [data-act="f-add"]').click();
@@ -269,7 +269,8 @@ try {
     for (const u of ['/', '/manifest.webmanifest', '/iconos/icono-192.png', '/favicon.png']) assert.ok(lista.includes(u), `falta ${u}`);
     assert.ok(lista.some((u) => u.startsWith('/_astro/') && u.endsWith('.js')), 'falta el JS');
     assert.equal(lista.filter((u) => u.endsWith('.woff2')).length, 2, 'faltan las fuentes');
-    assert.ok(lista.some((u) => /^\/_astro\/logo\..+\.png$/.test(u)), 'falta el logo');
+    // el logo va en línea, en vectores dentro del HTML (Logo.astro): ya no hay un PNG del logo que guardar
+    assert.ok(!lista.some((u) => /^\/_astro\/logo\..+\.png$/.test(u)), 'sobra el PNG del logo');
     assert.ok(!lista.some((u) => ['/sw.js', '/_headers', '/404.html'].includes(u)), 'sobran archivos');
     assert.ok(!lista.some((u) => /\.(avif|webp|jpe?g)$/.test(u)), 'las fotos no se guardan de antemano');
     for (const u of lista) assert.equal((await fetch(BASE + u)).status, 200, `${u} no existe`);

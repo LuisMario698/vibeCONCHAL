@@ -1,9 +1,10 @@
 ---
 /**
- * Un platillo de la lista, en una de tres formas:
+ * Un platillo de la lista, en una de cuatro formas:
  * - con foto (fila): texto a la izquierda, foto cuadrada a la derecha y el botón montado en su borde;
  * - destacado: foto a sangre, de orilla a orilla (el estrella de la sección);
- * - sin foto: dentro del bloque hueso «Más del mar».
+ * - tarjeta (`tarjeta`, las bebidas): foto cuadrada arriba con el botón en su borde y el texto abajo, de dos en dos;
+ * - sin foto: dentro del bloque hueso «Más del mar» (hoy todos tienen foto; queda para un platillo nuevo sin ella).
  * Tocar la foto o el nombre abre su ficha. Las etiquetas de aviso (crudo, picante) van en rojo; la de la promo,
  * en sol, solo el día de la promo.
  */
@@ -18,10 +19,12 @@ import { CLAVES_DIA } from '../scripts/logica/tiempo.ts';
 
 interface Props {
   platillo: Platillo;
+  /** en la cuadrícula de dos columnas (bebidas) */
+  tarjeta?: boolean;
 }
-const { platillo: p } = Astro.props;
+const { platillo: p, tarjeta = false } = Astro.props;
 const precio = precioDe(p);
-const tipo = p.foto ? (p.destacado ? 'big' : 'row') : 'plain';
+const tipo = p.foto ? (p.destacado ? 'big' : tarjeta ? 'card' : 'row') : 'plain';
 const promos = menu.promos
   .filter((x) => x.platillo === p.id)
   .map((x) => ({ ...x, num: (CLAVES_DIA as readonly string[]).indexOf(x.dia) }));
@@ -36,12 +39,21 @@ const busqueda = normalizar(
 );
 // si las únicas etiquetas son de promo, la lista entera solo existe esos días (sin hueco los demás)
 const diasTags = etiquetas.length ? undefined : promos.map((x) => x.num).join(' ');
-// la foto de la fila mide clamp(116px, 33vw, 132px) (carta.css); la grande, todo el ancho a 4:3
-const sizes = tipo === 'big' ? '(min-width: 431px) 430px, 100vw' : '(min-width: 400px) 132px, (max-width: 351px) 116px, 33vw';
+// la foto de la fila mide clamp(116px, 33vw, 132px) (carta.css); la grande, todo el ancho a 4:3; la de la
+// tarjeta, media columna menos orillas y separación: (100vw − 32 − 12) / 2, y a 430 px, 193 px
+const sizes = tipo === 'big' ? '(min-width: 431px) 430px, 100vw'
+  : tipo === 'card' ? '(min-width: 431px) 193px, calc(50vw - 22px)'
+  : '(min-width: 400px) 132px, (max-width: 351px) 116px, 33vw';
 const proporcion = tipo === 'big' ? 4 / 3 : 1;
 ---
 <article class={`dish dish--${tipo}`} id={`d-${p.id}`} data-id={p.id} data-search={busqueda} aria-labelledby={`n-${p.id}`}>
   {tipo === 'big' && p.foto && <Foto archivo={p.foto} sizes={sizes} proporcion={proporcion} abrir={p.id} />}
+  {tipo === 'card' && p.foto && (
+    <div class="dish-media">
+      <Foto archivo={p.foto} sizes={sizes} proporcion={proporcion} abrir={p.id} />
+      <Control id={p.id} nombre={p.nombre} />
+    </div>
+  )}
   <div class="dish-txt">
     <h3 class="dish-name serif" id={`n-${p.id}`}><button type="button" class="abrir" data-open={p.id} aria-haspopup="dialog"><T b={p.nombre} /></button></h3>
     <p class="dish-desc"><T b={p.descripcion} /></p>
@@ -51,9 +63,9 @@ const proporcion = tipo === 'big' ? 4 / 3 : 1;
         {etiquetas.map(({ k, e }) => e && <li class:list={['tag', e.alerta && 'tag--alerta']} data-tag={k}><T b={e.texto} /></li>)}
       </ul>
     )}
-    {tipo === 'row' && precio !== null && <span class="price">{formatoPrecio(precio)}</span>}
+    {(tipo === 'row' || tipo === 'card') && precio !== null && <span class="price">{formatoPrecio(precio)}</span>}
   </div>
-  {tipo === 'row' && p.foto ? (
+  {tipo === 'card' ? null : tipo === 'row' && p.foto ? (
     <div class="dish-media">
       <Foto archivo={p.foto} sizes={sizes} proporcion={proporcion} abrir={p.id} />
       <Control id={p.id} nombre={p.nombre} />

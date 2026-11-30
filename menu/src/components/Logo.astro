@@ -1,12 +1,16 @@
 ---
 /**
- * El logo de la banda: el PNG blanco (src/marca/logo.png, lo recorta `npm run iconos`) y, encima, la misma
- * silueta usada como máscara y recortada a la ostra, pintada de azul claro (carta.css → .logo-ostra).
- * La intro (Intro.astro) usa este mismo PNG, en cortes: no baja nada más.
+ * El logo de la banda, en vectores y en línea (marca/logo.svg vía src/marca/logo.ts): letras blancas y la ostra en
+ * azul claro, como el letrero de la fachada. Nítido en cualquier pantalla y sin descargas.
+ * Es decorativo para el lector de pantalla: el nombre ya lo dice el <h1> de la banda. La vista del mesero copia
+ * este mismo bloque (app.ts → renderMesero).
  */
-import logo from '../marca/logo.png?url';
+import { logo, unir, ANCHO, ALTO, TRAZO_FRASE } from '../marca/logo.ts';
 ---
-<div class="logo" style={`--logo:url(${logo})`}>
-  <img src={logo} width="364" height="270" alt="Conchal Sea Food &amp; Drinks" />
-  <span class="logo-ostra" aria-hidden="true"></span>
+<div class="logo">
+  <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} aria-hidden="true" focusable="false">
+    <path d={unir(logo.letras)} />
+    <path class="logo-ostra" fill-rule="evenodd" d={logo.ostra.d} />
+    <path class="logo-frase" stroke-width={TRAZO_FRASE} d={unir(logo.frase)} />
+  </svg>
 </div>

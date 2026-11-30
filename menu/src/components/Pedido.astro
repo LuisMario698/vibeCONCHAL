@@ -1,11 +1,13 @@
 ---
 /**
  * «Mi pedido»: la hoja que sube desde abajo. Se cierra con «Cerrar», deslizándola hacia abajo, Atrás o Escape.
- * [data-live]: lo que se anuncia al lector de pantalla mientras está abierta (lo de afuera queda inerte).
+ * El velo café es un <div> propio (movimiento.ts lo anima con la hoja). [data-live]: lo que se anuncia al lector
+ * de pantalla mientras está abierta (lo de afuera queda inerte).
  */
 import T from './T.astro';
 ---
-<dialog class="hoja sheet" id="pedido" aria-labelledby="pedidoTitulo">
+<dialog class="hoja sheet" id="pedido" aria-labelledby="pedidoTitulo" aria-modal="true">
+  <div class="velo" aria-hidden="true"></div>
   <div class="hoja-in">
     <div class="grab" aria-hidden="true" data-arrastre></div>
     <div class="sheet-head" data-arrastre>

@@ -47,7 +47,7 @@ npm run check      # revisión de tipos (astro check)
 npm run size       # presupuesto de peso de dist/ (primera carga ≤ 150 KB sin fotos)
 npm run e2e        # pruebas en Chromium sobre dist/: app instalable y sin señal, y la carta en teléfonos
 npm run worker     # arma un Worker con dist/ adentro (ver «Publicar en Cloudflare»)
-npm run iconos     # recorta el logo (src/marca/logo.png) y vuelve a dibujar los íconos de public/
+npm run iconos     # dibuja los íconos de public/ y el favicon desde el logo vectorial (marca/logo.svg)
 npm run fuentes    # vuelve a recortar las fuentes de src/fuentes/
 ```
 
@@ -112,6 +112,22 @@ cuadrado se agranda por el alto), `sizes` se corrige con `src/scripts/logica/cub
 chica. En la ficha, las fotos panorámicas (como la del taco) se ven más anchas, hasta 2:1, para que no se corten. Mientras llega, se ve una versión diminuta y borrosa (LQIP, unos 200 bytes) que ya
 viene en el HTML; los recuadros tienen su medida y nada brinca al cargar. Solo la foto de la portada se pide con
 prioridad; las demás, cuando se van a ver.
+
+#### Fotos de ejemplo
+
+Mientras llegan las fotos reales, los platillos que no tenían foto usan **fotos de ejemplo con licencia libre**
+(Wikimedia Commons). En `menu.json` → `"fotos"` esas entradas llevan `"ejemplo": true`, `autor`, `licencia`,
+`licenciaUrl`, `fuente` (la página de la foto) y, si la licencia lo pide, `titulo` y `tituloUrl`. Con
+`"ejemplo": true` la ficha dice «Foto ilustrativa / Illustrative photo» y al pie sale «Créditos de fotos» (las
+licencias CC BY y CC BY-SA lo exigen: no se quita mientras haya fotos de ejemplo). El build se detiene si una foto de
+ejemplo no trae autor, licencia y fuente.
+
+Para cambiar una por la real: poner el JPG en `src/fotos/` con el mismo nombre (1600 px o más de lado mayor), borrar
+de su entrada `ejemplo`, `autor`, `licencia`, `licenciaUrl`, `fuente`, `titulo` y `tituloUrl`, y ajustar el texto
+alternativo y, si hace falta, `enfoque`. Cuando no quede ninguna de ejemplo, los créditos desaparecen solos.
+Prioridad para pedir al restaurante: **sushi con aguachile y burrito de camarón** (los ejemplos no muestran lo que
+distingue al platillo) y **la margarita en alta resolución** (hoy mide 620 px). Cada foto suma unos 120–150 KB al
+Worker (límite del plan gratis: 3 MB comprimido): correr `npm run worker` después de agregar fotos.
 
 **Las fotos actuales son del Instagram de Conchal (@conchalseafoodanddrinks) y falta el permiso del dueño para
 usarlas en la carta.** Cuando haya sesión de fotos propia, se reemplazan los archivos con el mismo nombre (o se
@@ -205,12 +221,18 @@ sección, en `menu.json` la sección lleva `"claves"`, por ejemplo:
 
 ### Logo e íconos
 
-No hay versión vectorial del logo: `marca/logo-blanco.png` (450 px, blanco sobre transparente) es el original.
-`npm run iconos` lo recorta a `src/marca/logo.png` (el de la banda café; la ostra se pinta de azul claro en CSS con
-el mismo archivo) y dibuja los íconos de `public/iconos/` y `public/favicon.png`: la ostra del logo en Azul Ostra
-sobre el disco blanco, como el letrero de la fachada. Cuando haya logo en vector, conviene rehacerlos.
-**Pendiente: pedir el logo en SVG al dueño.** En la intro el logo se ve a 290 px y el PNG mide 364, así que en
-teléfonos a 2× y 3× sus orillas se ven un poco blandas; con el vector quedaría nítido a cualquier tamaño.
+`marca/logo-blanco.png` (450 px, blanco sobre transparente) es el original que dio el cliente; **`marca/logo.svg`
+es el logo en vectores y la fuente de todo**: CONCHAL en Lexend 500, «SEA FOOD & DRINKS» en Jost 400 (con un trazo
+de 0.5), las dos SIL OFL convertidas a curvas y puestas sobre las letras del original, y la ostra vectorizada con su
+grabado rehecho en líneas. Cada pieza es un `<path id>` con `data-caja="x y ancho alto"` en el viewBox de 364 × 270:
+`c1 o n c2 h a l` en `<g id="conchal">`, `ostra` en `<g id="ostra-capa">` y `f1`…`f14` en `<g id="frase">`.
+`src/marca/piezas.ts` lo lee y valida (7 + 1 + 14 piezas; si cambia de forma, el build falla) y `src/marca/logo.ts`
+lo mete con `?raw`. La banda (`Logo.astro`), la intro y la vista del mesero lo llevan en línea: no hay archivo que
+bajar, se ve nítido en cualquier pantalla y la intro no espera ninguna descarga.
+
+`npm run iconos` dibuja `public/iconos/*` y `public/favicon.png` directo del vector, cada uno a su tamaño exacto: la
+ostra en Azul Ostra sobre el disco blanco, como el letrero de la fachada. Si el dueño consigue el logo original en
+vector (AI/PDF/SVG de quien lo diseñó), conviene reemplazar `marca/logo.svg` respetando esas ids, grupos y cajas.
 
 ## QR por mesa
 
@@ -365,30 +387,41 @@ carta nueva.
   buscador, botón Atrás, mesa, idioma, movimiento reducido, pantallas de 320 px a escritorio, la intro, la ficha
   con la foto compartida, la miniatura que vuela, fuentes de la primera carga, consola sin errores).
 
+La integración `src/build/precarga.ts` agrega `<link rel="modulepreload">` del JS de la carta en el `<head>`
+(para que la foto de la portada no espere al JS); en `astro.config.mjs` va antes que la del service worker, porque el
+SW saca la huella del HTML ya listo.
+
 ### Animaciones
 
 Adaptadas de la carta de Makizen a la fachada de Conchal (madera, blanco y la ostra azul; nada dorado). Solo se
-anima transform, opacity y clip-path (el trazo de la ola y el del aro usan stroke-dashoffset, dibujos chicos); nada
-mueve el diseño y ninguna animación retrasa poder leer un precio o tocar un botón.
+anima transform y opacity (el trazo de la ola usa stroke-dashoffset, un dibujo chico): es lo que Safari del iPhone
+mueve con la tarjeta gráfica sin volver a pintar la pantalla. Nada mueve el diseño y ninguna animación retrasa poder
+leer un precio o tocar un botón. La prueba e2e «solo animan transform y opacity» falla si algo anima otra propiedad.
 
 - **Intro «La fachada»** (`src/components/Intro.astro` y `src/styles/intro.css`, ~2.9 s): sobre la madera, el disco
   blanco aparece con un rebote, la ostra azul sube como una ola, las letras de CONCHAL entran siguiendo su arco, se
   dibuja una ola azul claro y «SEA FOOD & DRINKS» abre su espaciado; luego el disco se vuelve un iris que se abre y
-  deja ver la carta (que ya estaba cargada debajo) y entra la portada, escalonada. No baja nada: son cortes del
-  mismo PNG del logo de la banda. La decide el script del `<head>` (`Base.astro`) antes de pintar: **una vez por
+  deja ver la carta (que ya estaba cargada debajo) y entra la portada, escalonada. No baja nada: cada letra de CONCHAL, cada letra de la frase y la ostra son
+  su propio `<svg>` del logo vectorial, recortado a su caja. La decide el script del `<head>` (`Base.astro`) antes de pintar: **una vez por
   sesión** (sessionStorage `conchal-intro`), nunca con «reducir movimiento» ni en pruebas automáticas
   (`navigator.webdriver`). Para verla otra vez: abrir la carta con **`?intro=1`**. Se salta con un toque, una tecla
-  o la rueda, y ese toque (solo ese) no llega como clic a la carta. Como son cortes del logo, espera quieta sobre la
-  madera a que llegue; con señal tan lenta que el logo no llega en 1.2 s, no hay intro y la carta se ve de una vez.
-  Si cambia el logo, hay que volver a medir los cortes (están en `Intro.astro`, en píxeles del PNG de 364 × 270).
-- **Abrir un platillo** (`src/scripts/movimiento.ts`): la ficha crece desde la foto que se tocó (o desde el
-  platillo, si no tiene foto): la hoja se recorta a esa caja y se abre mientras la foto vuela hasta arriba (FLIP con
-  Web Animations; la foto nunca se deforma), cae el velo café, un aro azul se dibuja alrededor de la foto, el nombre
-  sube desde una ranura, el precio entra rodando y lo demás aparece escalonado. Al cerrar (✕, Escape, Atrás) la
-  foto regresa a su lugar; deslizándola, baja como hoja. Si se cierra mientras todavía abre, la apertura se rebobina
-  desde donde iba. Si la foto está medio tapada por una barra fija, la ficha sube como hoja (la foto que vuela iría
-  encima de la barra). Donde el navegador lo permite (Chrome), la hoja deja de ser modal en cuanto empieza a
-  cerrarse: la carta ya responde a los toques mientras termina de irse.
+  o la rueda, y ese toque (solo ese) no llega como clic a la carta. Los relojes de seguridad (2.4 s para soltar la portada, 4.5 s para quitar la intro) cuentan desde que
+  de verdad empieza a moverse. La intro usa la variable `--iris` (registrada con `@property`).
+- **Abrir un platillo** (`src/scripts/movimiento.ts`): la foto que se tocó crece hasta arriba como una tarjeta que se
+  expande y lo blanco de la ficha va pegado a su borde de abajo; cae el velo café, el nombre sube, el precio entra
+  rodando y lo demás aparece escalonado. Web Animations con keyframes precalculadas (20 pasos, una sola curva de
+  resorte: `src/scripts/logica/vuelo.ts`), abrir 420 ms y cerrar 320 ms. El marco `.foto-vuela` solo se traslada y
+  escala; adentro van dos capas con la imagen en contraescala (nunca se deforma): `.fv-lista` con las esquinas de la
+  foto de la lista y `.fv-ficha` con las de la ficha, y las esquinas cambian con un fundido entre las dos, sin animar
+  border-radius. Todo depende del avance, así que cerrar a media apertura se invierte desde donde iba, sin saltos. Al
+  cerrar (✕, Escape, Atrás) la foto llega opaca y exacta a su lugar y la de la lista aparece en el mismo cuadro:
+  nunca se ven dos. Si se toca otro platillo mientras una foto regresa, esa copia termina su camino debajo de la
+  ficha nueva. La foto grande se pide a los 80 ms del toque (o al soltar; nunca al hacer scroll) y se decodifica
+  antes de animar. Mientras vuela, un toque sin mover el dedo no la cierra (el doble toque no cierra la ficha) y el
+  velo no cierra en los primeros 300 ms. La página detrás se vuelve inerte un cuadro después de que arranca la
+  animación (de inmediato si se abrió con teclado) y el foco no se escapa de la hoja. El gesto de Atrás desde la
+  orilla cierra sin animar (Safari ya animó la salida; en iOS 16.4–17 también la flecha). En teléfonos, lo que
+  asoma en el rebote de Safari es madera junto a la banda y blanco ya en la lista (`html.lejos`).
 - **Deslizar en la ficha**: sobre la foto, hacia arriba hace scroll (con inercia) y hacia abajo, con la ficha hasta
   arriba, la cierra. En pantallas bajitas (teléfono en horizontal, o con la letra al 200 %) la foto de la ficha es
   más bajita y «Mi pedido» hace scroll completo, con el total después de los platillos.
@@ -401,4 +434,4 @@ mueve el diseño y ninguna animación retrasa poder leer un precio o tocar un bo
   píldora de sol late una vez con un destello y el «n» de «− n +» rueda.
 - Con **«reducir movimiento»**, todo es instantáneo y no hay intro. En **modo ligero** (Chrome dice que el teléfono
   tiene 4 GB de memoria o menos, o está activo el ahorro de datos; el `<head>` pone `html.ligero`): la ficha sube
-  como hoja, sin aro, y la intro termina con un fundido en vez del iris.
+  como hoja, y la intro termina con un fundido en vez del iris.

@@ -18,7 +18,7 @@ export const CLAVES_TEXTO = [
   'visitTitle', 'hoursT', 'closedDay', 'hoursRange', 'payT', 'whereT', 'phoneT', 'wifiT', 'wifiNet', 'wifiPass',
   'socialT', 'copyAddr', 'copyPhone', 'copied', 'copyFail', 'legal', 'directions',
   'waHello', 'waEncargo', 'waTotalPend', 'waTotal', 'waAsk',
-  'updated', 'copiaT', 'copiaD', 'copiaBtn', 'installT', 'installD', 'installBtn', 'installIos', 'installed',
+  'updated', 'fotoEjemplo', 'creditsT', 'creditsD', 'creditsPhoto', 'creditsBy', 'copiaT', 'copiaD', 'copiaBtn', 'installT', 'installD', 'installBtn', 'installIos', 'installed',
 ] as const;
 
 const texto = z.string().trim().min(1, 'No puede quedar vacío');
@@ -95,11 +95,29 @@ export const esquemaMenu = z
       )
       .min(1),
     platillos: z.array(platillo).min(1),
-    /** texto alternativo (para quien no ve la foto) y encuadre de cada foto */
+    /** texto alternativo (para quien no ve la foto), encuadre y, si es una foto de ejemplo, de dónde salió */
     fotos: z.record(foto, z.strictObject({
       alt: bilingue,
       /** qué parte de la foto queda a la vista cuando se recorta, como en CSS: "60% 55%" */
       enfoque: z.string().regex(/^\d{1,3}% \d{1,3}%$/, 'El enfoque va como "50% 50%" (horizontal y vertical)').optional(),
+      /**
+       * true: no es foto del restaurante sino una de ejemplo (de internet, con licencia libre) mientras llega la real.
+       * La ficha dice «Foto ilustrativa» y el pie lista autor, licencia y enlace. Al cambiarla por la real, se borran
+       * ejemplo, autor, licencia, licenciaUrl y fuente.
+       */
+      ejemplo: z.literal(true, { error: '"ejemplo" va como true (o se quita si la foto es del restaurante)' }).optional(),
+      /** quién tomó la foto, como lo pide su página («T.Tseng») */
+      autor: texto.optional(),
+      /** la licencia, abreviada: «CC BY 2.0», «CC BY-SA 4.0», «CC0», «Licencia Unsplash» */
+      licencia: texto.optional(),
+      /** enlace al texto de la licencia */
+      licenciaUrl: z.url({ error: 'Va la dirección completa, con https://' }).optional(),
+      /** la página de la foto (Wikimedia Commons, Unsplash…) */
+      fuente: z.url({ error: 'Va la dirección completa de la página de la foto, con https://' }).optional(),
+      /** el título de la obra, si su autor le puso uno (las CC BY 2.0 y 3.0 piden mencionarlo): «Contramar» */
+      titulo: texto.optional(),
+      /** la página original de la obra que pide el autor (por ejemplo la de Flickr); si no hay, el título enlaza a «fuente» */
+      tituloUrl: z.url({ error: 'Va la dirección completa, con https://' }).optional(),
     })),
     /** foto del bloque «Te esperamos en Conchal» */
     fotoVisita: foto.nullable(),
@@ -130,6 +148,13 @@ export const esquemaMenu = z
       conFoto(s.foto, ['secciones', i, 'foto']);
     });
     conFoto(m.fotoVisita, ['fotoVisita']);
+    // una foto de ejemplo debe decir de quién es y con qué licencia (las CC BY y BY-SA lo exigen)
+    for (const [archivo, f] of Object.entries(m.fotos)) {
+      if (!f.ejemplo) continue;
+      for (const campo of ['autor', 'licencia', 'fuente'] as const) {
+        if (!f[campo]) problema(['fotos', archivo, campo], `La foto de ejemplo "${archivo}" necesita "${campo}"`);
+      }
+    }
     if (!ids.has(m.portada.platillo)) problema(['portada', 'platillo'], `El platillo "${m.portada.platillo}" no existe`);
     const dias = new Set<string>();
     m.promos.forEach((p, i) => {

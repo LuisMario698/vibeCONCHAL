@@ -3,7 +3,6 @@ import '../styles/global.css';
 import '../styles/carta.css';
 import '../styles/capas.css';
 import '../styles/intro.css';
-import logo from '../marca/logo.png?url';
 import fraunces from '../fuentes/fraunces-600.woff2?url';
 import dmSans from '../fuentes/dm-sans-400-800.woff2?url';
 import { unicodeRange } from '../fuentes/conjunto.ts';
@@ -59,7 +58,7 @@ const zona = negocio.zonaHoraria;
          .js (las fotos entran con un fundido solo si hay JavaScript para quitarlo), el modo ligero y si toca la
          intro «La fachada» (src/components/Intro.astro).
          El cálculo del día es el mismo de src/scripts/logica/promo.ts. -->
-    <script is:inline define:vars={{ zona, logo }}>
+    <script is:inline define:vars={{ zona }}>
       var d = document.documentElement, p = null, l = '';
       d.classList.add('js');
       try { p = JSON.parse(localStorage.getItem('conchal-prefs-v1') || 'null'); } catch (e) {}
@@ -87,9 +86,8 @@ const zona = negocio.zonaHoraria;
 
       // Intro «La fachada»: una vez por sesión; nunca con «reducir movimiento» ni en pruebas automáticas (salvo
       // ?intro=1). Se salta con un toque, una tecla o la rueda, y ese toque (solo ese) no llega como clic a la carta.
-      // html.intro-espera detiene la entrada de la portada hasta que el iris empieza a abrirse. Como la intro son
-      // cortes del logo, espera quieta (html.intro-carga) a que llegue; si con señal muy lenta no llega en 1.2 s,
-      // no hay intro y la carta se ve de inmediato.
+      // html.intro-espera detiene la entrada de la portada hasta que el iris empieza a abrirse. El logo de la intro
+      // va en línea (SVG): no espera ninguna descarga y arranca con el primer pintado.
       var ver = false;
       try {
         var forzar = /[?&]intro=1(&|$)/.test(location.search);
@@ -124,27 +122,17 @@ const zona = negocio.zonaHoraria;
         var fin = /^intro-(iris|funde|salta)$/;
         document.addEventListener('animationstart', function (e) { if (fin.test(e.animationName)) arranca(); });
         document.addEventListener('animationend', function (e) { if (fin.test(e.animationName)) quitar(); });
-        d.classList.add('intro-carga');
-        var empezo = false, im = new Image();
+        // por si algo falla, la carta nunca se queda tapada: los relojes cuentan desde que la intro de verdad empieza
+        // a moverse (la entrada del disco) o, si eso no pasa en 1.5 s, desde entonces
+        var empezo = false;
         var empieza = function () {
           if (empezo || hecho) return;
           empezo = true;
-          d.classList.remove('intro-carga');
           setTimeout(arranca, 2400);
-          setTimeout(quitar, 4500); // por si algo falla: la carta nunca se queda tapada
+          setTimeout(quitar, 4500);
         };
-        var cancela = function () {
-          if (empezo) return;
-          empezo = true;
-          d.classList.remove('intro', 'intro-carga');
-          quitar();
-        };
-        im.fetchPriority = 'high';
-        im.src = logo;
-        (im.decode ? im.decode() : Promise.reject()).then(empieza, function () {
-          if (im.complete && im.naturalWidth) empieza(); else im.onload = empieza;
-        });
-        setTimeout(cancela, 1200);
+        document.addEventListener('animationstart', function (e) { if (e.animationName === 'intro-disco') empieza(); });
+        setTimeout(empieza, 1500);
       }
     </script>
   </head>

@@ -39,6 +39,10 @@ const cuenta = (n: number, unidad: 'platillo' | 'bebida', l: 'es' | 'en') =>
           const todos = menu.platillos.filter((p) => p.seccion === s.id);
           const conFoto = todos.filter((p) => p.foto);
           const sinFoto = todos.filter((p) => !p.foto);
+          // las bebidas (salvo la destacada) van en tarjetas de dos en dos; los platillos, en filas
+          const enTarjetas = s.unidad === 'bebida';
+          const grandes = conFoto.filter((p) => p.destacado);
+          const resto = conFoto.filter((p) => !p.destacado);
           return (
             <section class="sec" id={`sec-${s.id}`} data-sec={s.id} aria-labelledby={`h-${s.id}`}>
               <div class="sec-head">
@@ -47,7 +51,12 @@ const cuenta = (n: number, unidad: 'platillo' | 'bebida', l: 'es' | 'en') =>
               </div>
               {s.nota && <p class="sec-nota"><T b={s.nota} /></p>}
               <div class="dishes">
-                {conFoto.map((p) => <Platillo platillo={p} />)}
+                {enTarjetas ? (
+                  <>
+                    {grandes.map((p) => <Platillo platillo={p} />)}
+                    {resto.length > 0 && <div class="cards">{resto.map((p) => <Platillo platillo={p} tarjeta />)}</div>}
+                  </>
+                ) : conFoto.map((p) => <Platillo platillo={p} />)}
                 {sinFoto.length > 0 && (
                   <div class="more">
                     <p class="more-k kicker"><T b={s.mas} /></p>

@@ -17,7 +17,7 @@ import { totalComanda, contarPlatillos, formatoPrecio, sanearComanda, MAX_CANTID
 import { mensajeWhatsApp, urlWhatsApp } from './logica/whatsapp.ts';
 import { resolverMesa, CLAVE_MESA } from './logica/mesa.ts';
 import { coincide } from './logica/busqueda.ts';
-import { abrirCapa, cerrarCapa, deslizarParaCerrar, moverOla, contador, cifra, numero, alAgregar, latir, reducido } from './movimiento.ts';
+import { abrirCapa, cerrarCapa, deslizarParaCerrar, moverOla, contador, cifra, numero, alAgregar, brotar, latir, reducido, calentar, recienAbierta } from './movimiento.ts';
 
 type Datos = DatosCliente & { fotos: Record<string, FotoLista> };
 type Platillo = Datos['platillos'][number];
@@ -198,12 +198,16 @@ function applyPromo(): void {
 function updateCtl(id: string, rodar = false): void {
   const q = cantidad(id);
   $$(`.ctl[data-id="${id}"]`).forEach((c) => {
+    const antes = c.classList.contains('on');
     c.classList.toggle('on', q > 0);
     const n = $opt('.ctl-n', c);
     if (!n) return;
-    // el número de «− n +» rueda al tocar + o − (los de la lista; el pedido se vuelve a pintar entero)
-    if (rodar && c.closest('main')) numero(n, String(q));
-    else if (n.textContent !== String(q)) n.textContent = String(q);
+    // el número de «− n +» rueda al tocar + o − (los de la lista; el pedido se vuelve a pintar entero); al
+    // volverse «− n +», el botón da un pequeño pop
+    if (rodar && c.closest('main')) {
+      numero(n, String(q));
+      if (!antes && q > 0) brotar(c);
+    } else if (n.textContent !== String(q)) n.textContent = String(q);
   });
 }
 function updateAllCtl(): void {
@@ -252,7 +256,8 @@ function sumar(id: string, delta: number, origen: Element | null = null, anuncia
     : (q ? t('removed', { d: nombre(id), n: q }) : t('removedAll', { d: nombre(id) }));
   if (anunciar) announce(msg);
   if (isOpen('pedido')) renderPedido();
-  if (isOpen('ficha') && S.ficha.id === id) renderFichaEstado();
+  // (agregar desde la ficha la cierra: no se vuelve a pintar «Ya tienes n» mientras baja)
+  if (isOpen('ficha') && S.ficha.id === id && dialogo('ficha').dataset['salida'] !== 'agregar') renderFichaEstado();
   return msg;
 }
 
@@ -407,6 +412,33 @@ function renderMesero(): void {
 }
 
 /* ================= ficha del platillo ================= */
+/**
+ * La foto grande de la ficha de cada platillo. Se arma (y empieza a bajar y decodificarse) desde que el dedo toca
+ * la foto o el nombre, antes del clic: cuando la ficha abre, muchas veces ya está lista y vuela nítida. Se guarda
+ * el mismo elemento para cuando se vuelva a abrir.
+ */
+const fotosFicha = new Map<string, HTMLElement>();
+function fotoFicha(id: string): HTMLElement | null {
+  const p = PLAT.get(id);
+  const f = p?.foto ? D.fotos[p.foto] : undefined;
+  if (!f) return null;
+  let nodo = fotosFicha.get(id);
+  if (!nodo) {
+    const ar = fichaProporcion(f);
+    const caja = document.createElement('div');
+    caja.innerHTML = fotoHtml(f, sizesCubrir('(min-width: 431px) 430px, 100vw', f.w, f.h, ar), ar);
+    const ph = caja.firstElementChild;
+    if (!(ph instanceof HTMLElement)) return null;
+    nodo = ph;
+    fotosFicha.set(id, nodo);
+    const img = $opt<HTMLImageElement>('picture img', nodo);
+    img?.decode().then(() => { img.dataset['decod'] = '1'; }, () => undefined);
+  }
+  const img = $opt<HTMLImageElement>('picture img', nodo);
+  if (img) img.alt = f.alt[S.lang];
+  return nodo;
+}
+
 function renderFicha(): void {
   const id = S.ficha.id;
   if (!id) return;
@@ -416,11 +448,24 @@ function renderFicha(): void {
   const f = p.foto ? D.fotos[p.foto] : undefined;
   const titulo = `<h2 class="ficha-h serif" id="fichaTitulo" tabindex="-1"><span class="ficha-h-in">${esc(p.nombre[L])}</span></h2>`;
   const seccion = D.secciones.find((s) => s.id === p.seccion);
-  const ar = f ? fichaProporcion(f) : 4 / 3;
-  $('#fichaMedia').innerHTML = f
-    ? fotoHtml(f, sizesCubrir('(min-width: 431px) 430px, 100vw', f.w, f.h, ar), ar) + '<div class="grab" aria-hidden="true"></div>'
-    : `<div class="ficha-sin">${titulo}</div>`;
-  let h = seccion ? `<p class="ficha-k kicker">${esc(seccion.nombre[L])}</p>` : '';
+  const media = $('#fichaMedia');
+  const foto = f ? fotoFicha(id) : null;
+  if (foto) {
+    // (la misma foto ya puesta no se mueve: sigue su carga y su fundido sin empezar de nuevo)
+    if (media.firstElementChild !== foto) {
+      const grab = document.createElement('div');
+      grab.className = 'grab';
+      grab.setAttribute('aria-hidden', 'true');
+      media.replaceChildren(foto, grab);
+    }
+  } else {
+    media.innerHTML = `<div class="ficha-sin">${titulo}</div>`;
+  }
+  // una foto de ejemplo (no es del restaurante) lo dice, discreta, en el renglón de la sección
+  const ilustrativa = f?.ejemplo ? `<span class="ficha-ilus">${esc(t('fotoEjemplo'))}</span>` : '';
+  let h = seccion || ilustrativa
+    ? `<p class="ficha-k"><span class="kicker">${seccion ? esc(seccion.nombre[L]) : ''}</span>${ilustrativa}</p>`
+    : '';
   if (f) h += titulo;
   if (p.nombre[otro] !== p.nombre[L]) {
     h += L === 'en'
@@ -468,13 +513,34 @@ function renderFichaEstado(): void {
   $('#fichaAdd').textContent = p.precio !== null ? `${t('fichaAdd')} · ${formatoPrecio(p.precio * S.ficha.n)}` : t('fichaAdd');
   $('#fichaYa').textContent = ya ? t('fichaHave', { n: ya }) : '';
 }
-function abrirFicha(id: string, opener: HTMLElement): void {
+/** La ficha que ya quedó pintada (cerrada) desde que el dedo tocó su foto o su nombre. */
+let fichaPreparada: string | null = null;
+/**
+ * Pinta la ficha antes del clic (al poner el dedo): así el toque solo la abre. Nunca con la ficha a la vista (si se
+ * está cerrando, se pinta al abrir).
+ */
+function prepararFicha(id: string): void {
+  fotoFicha(id);
+  if (!PLAT.has(id) || dialogo('ficha').open || isOpen('ficha') || fichaPreparada === id) return;
   S.ficha = { id, n: 1 };
   renderFicha();
+  fichaPreparada = id;
+}
+function abrirFicha(id: string, opener: HTMLElement): void {
+  if (fichaPreparada === id && S.ficha.id === id && !dialogo('ficha').open) {
+    S.ficha.n = 1;
+    renderFichaEstado();
+  } else {
+    S.ficha = { id, n: 1 };
+    renderFicha();
+  }
+  fichaPreparada = null;
   openLayer('ficha', opener, '#fichaTitulo', fotoDe(id, opener) ?? opener.closest('.dish'));
 }
 
 /* ================= capas ================= */
+/** Pasos del historial que se quitan a mano (al cerrar una capa o el buscador con «Cerrar»): su popstate no hace nada. */
+let popsIgnorados = 0;
 type Capa = 'pedido' | 'ficha' | 'mesero';
 const stack: { id: Capa; opener: Element | null }[] = [];
 /** Lo que se anuncia cuando la capa de arriba termine de cerrarse (agregar desde la ficha la cierra). */
@@ -485,10 +551,13 @@ function isOpen(id: Capa): boolean {
 function dialogo(id: Capa): HTMLDialogElement {
   return $<HTMLDialogElement>(`#${id}`);
 }
+/** ¿Lo último fue un toque (o el ratón) y no el teclado? Entonces el título que recibe el foco no lleva anillo. */
+let porToque = false;
 function openLayer(id: Capa, opener: Element | null, focusSel: string, origen: Element | null = null): void {
   stack.push({ id, opener: opener ?? document.activeElement });
   root.classList.add('locked');
   const dlg = dialogo(id);
+  dlg.classList.toggle('por-toque', porToque);
   $opt('[data-live]', dlg)?.replaceChildren();
   abrirCapa(dlg, origen);
   $opt(focusSel, dlg)?.focus({ preventScroll: true });
@@ -498,11 +567,14 @@ function openLayer(id: Capa, opener: Element | null, focusSel: string, origen: E
 }
 /** Cierra la capa de arriba pasando por el historial, para que Atrás y «Cerrar» hagan lo mismo. */
 function requestClose(): void {
+  // la capa empieza a cerrarse en este mismo cuadro; luego se quita su paso del historial (ese popstate no hace nada)
   const st = history.state as { capa?: string } | null;
-  if (stack.length && st?.capa === stack[stack.length - 1]?.id) history.back();
-  else closeTop();
+  const conPaso = stack.length > 0 && st?.capa === stack[stack.length - 1]?.id;
+  closeTop();
+  if (conPaso) { popsIgnorados++; history.back(); }
 }
-function closeTop(): void {
+/** `instantaneo`: sin animación (el gesto de Atrás del sistema ya animó la salida). */
+function closeTop(instantaneo = false): void {
   const L = stack.pop();
   if (!L) return;
   const fichaId = S.ficha.id;
@@ -533,7 +605,7 @@ function closeTop(): void {
     }
     // (ya fuera de la capa: el lector de pantalla oye la región de la carta)
     if (anuncioPendiente) { const m = anuncioPendiente; anuncioPendiente = ''; announce(m); }
-  }, origen);
+  }, origen, instantaneo);
 }
 
 /* ================= categorías, ola y scroll ================= */
@@ -615,8 +687,6 @@ function measure(): void {
 
 /* ================= búsqueda ================= */
 const centinela = document.createElement('div');
-/** Pasos del historial que se quitan a mano (al cerrar el buscador con «Cerrar»): su popstate no hace nada. */
-let popsIgnorados = 0;
 function abrirBusqueda(): void {
   S.buscando = true;
   $('#app').classList.add('buscando');
@@ -652,7 +722,7 @@ function cerrarBusqueda(enfocar: boolean): void {
 function applySearch(): void {
   const raw = S.q.trim();
   if (!raw) {
-    $$('.list .dish, .sec, .more').forEach((el) => { el.hidden = false; });
+    $$('.list .dish, .sec, .more, .cards').forEach((el) => { el.hidden = false; });
     $('#noRes').hidden = true;
     $('#qStatus').textContent = '';
     spy();
@@ -666,7 +736,7 @@ function applySearch(): void {
       r.hidden = !ok;
       if (ok) { alguno = true; n++; }
     });
-    $$('.more', s).forEach((m) => { m.hidden = !$$('.dish', m).some((r) => !r.hidden); });
+    $$('.more, .cards', s).forEach((m) => { m.hidden = !$$('.dish', m).some((r) => !r.hidden); });
     s.hidden = !alguno;
   });
   $('#noRes').hidden = n > 0;
@@ -714,8 +784,53 @@ function saveNote(): void {
 }
 
 /* ================= eventos ================= */
+/**
+ * Safari en iPhone/iPad anima el gesto de Atrás desde la orilla también en los pasos de pushState, pero
+ * `hasUAVisualTransition` (el aviso de que ya lo animó) llegó hasta Safari 18. En iOS 16.4–17 se da por hecho:
+ * si no, la hoja reaparecería y se animaría otra vez encima de la animación del sistema. (El costo: ahí la flecha
+ * de Atrás también cierra sin animación.)
+ */
+const sinAvisoUA = typeof PopStateEvent !== 'undefined' && !('hasUAVisualTransition' in PopStateEvent.prototype) &&
+  (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+function yaAnimoElSistema(e: PopStateEvent & { hasUAVisualTransition?: boolean }): boolean {
+  return e.hasUAVisualTransition === true || sinAvisoUA;
+}
+
 function setup(): void {
   const main = $('main');
+  // en cuanto el dedo toca una foto o un nombre, se pinta su ficha y su foto grande empieza a bajar y decodificarse.
+  // Con el dedo, solo si es un toque y no el principio de un scroll: espera 80 ms (o a que se suelte) y se olvida si
+  // el dedo se movió o el navegador tomó el gesto para hacer scroll (así recorrer la carta no baja fotos grandes)
+  let preparo: { id: string; x: number; y: number; puntero: number; t: number } | null = null;
+  const olvidar = () => { if (preparo) { clearTimeout(preparo.t); preparo = null; } };
+  const ahoraSi = () => { if (preparo) { const id = preparo.id; olvidar(); prepararFicha(id); } };
+  main.addEventListener('pointerdown', (e) => {
+    olvidar();
+    const abre = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-open]') : null;
+    if (!abre) return;
+    const id = abre.dataset['open'] ?? '';
+    if (e.pointerType !== 'touch') { prepararFicha(id); return; }
+    preparo = { id, x: e.clientX, y: e.clientY, puntero: e.pointerId, t: window.setTimeout(ahoraSi, 80) };
+  }, { passive: true });
+  main.addEventListener('pointermove', (e) => {
+    if (preparo && e.pointerId === preparo.puntero && Math.hypot(e.clientX - preparo.x, e.clientY - preparo.y) > 10) olvidar();
+  }, { passive: true });
+  main.addEventListener('pointerup', (e) => { if (preparo && e.pointerId === preparo.puntero) ahoraSi(); }, { passive: true });
+  main.addEventListener('pointercancel', olvidar, { passive: true });
+  window.addEventListener('scroll', olvidar, { passive: true });
+  // Safari en iPhone solo aplica :active (la respuesta al tocar un botón) si hay quien escuche touchstart
+  document.addEventListener('touchstart', () => undefined, { passive: true });
+  document.addEventListener('pointerdown', () => { porToque = true; }, { capture: true, passive: true });
+  document.addEventListener('keydown', () => { porToque = false; }, { capture: true, passive: true });
+  // respaldo de la modalidad: mientras una hoja está abierta (la página se vuelve inerte un cuadro después de que
+  // arranca), si el foco se escapa a la carta, regresa al título de la hoja
+  document.addEventListener('focusin', (e) => {
+    const top = stack[stack.length - 1];
+    if (!top || top.id === 'mesero') return;
+    const dlg = dialogo(top.id);
+    if (!dlg.open || dlg.classList.contains('saliendo') || !(e.target instanceof Node) || dlg.contains(e.target)) return;
+    $opt<HTMLElement>('h2', dlg)?.focus({ preventScroll: true });
+  });
   main.addEventListener('click', (e) => {
     const tgt = e.target instanceof Element ? e.target : null;
     if (!tgt) return;
@@ -801,19 +916,29 @@ function setup(): void {
     dlg.addEventListener('click', (e) => {
       const tgt = e.target instanceof Element ? e.target : null;
       if (tgt?.closest('[data-close]')) { requestClose(); return; }
-      // toque en el fondo oscuro: solo cuenta si cae fuera de la hoja (al arrastrar, el clic también llega al <dialog>)
-      if (tgt === dlg && id !== 'mesero') {
+      // toque en el velo café (no mientras la hoja apenas sube: el segundo toque de un doble toque cae aquí)
+      if (tgt?.classList.contains('velo')) { if (!recienAbierta(dlg)) requestClose(); return; }
+      // o en el fondo, fuera de la hoja (al arrastrar, el clic también llega al <dialog>)
+      if (tgt === dlg && id !== 'mesero' && !recienAbierta(dlg)) {
         const r = dlg.getBoundingClientRect();
         if (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right) requestClose();
       }
     });
     if (id !== 'mesero') deslizarParaCerrar(dlg, requestClose);
   });
-  window.addEventListener('popstate', () => {
+  // Escape cierra la capa de arriba (las hojas no son modales: el navegador no manda «cancel»). La nota del pedido
+  // y el buscador usan su propio Escape (preventDefault)
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || !stack.length) return;
+    e.preventDefault();
+    requestClose();
+  });
+  window.addEventListener('popstate', (e) => {
     const st = history.state as { capa?: string; busqueda?: number } | null;
     if (!st?.capa && !st?.busqueda) { try { history.scrollRestoration = 'auto'; } catch { /* sin historial */ } }
     if (popsIgnorados) { popsIgnorados--; return; }
-    if (stack.length) closeTop();
+    // con el gesto de deslizar desde la orilla (iOS, Android) el navegador ya animó la salida: se cierra al instante
+    if (stack.length) closeTop(yaAnimoElSistema(e));
     else if (S.buscando) cerrarBusqueda(false);
   });
 
@@ -877,8 +1002,8 @@ function setup(): void {
     else if (act === 'f-add') {
       // agregar desde la ficha la cierra: la hoja baja, la miniatura vuela a «Mi pedido» y ves el botón ya en azul;
       // el aviso para el lector de pantalla sale cuando la ficha ya cerró (dentro de ella se perdería)
-      anuncioPendiente = sumar(id, S.ficha.n, $opt('#fichaMedia .ph'), false);
       dialogo('ficha').dataset['salida'] = 'agregar';
+      anuncioPendiente = sumar(id, S.ficha.n, $opt('#fichaMedia .ph'), false);
       requestClose();
     }
   });
@@ -907,7 +1032,11 @@ function setup(): void {
   catnav.before(centinela);
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([en]) => {
-      if (en) catnav.classList.toggle('stuck', !en.isIntersecting && en.boundingClientRect.top < 0);
+      if (!en) return;
+      const lejos = !en.isIntersecting && en.boundingClientRect.top < 0;
+      catnav.classList.toggle('stuck', lejos);
+      // (el rebote de Safari al jalar más allá de la orilla: madera junto a la banda, blanco en la lista; global.css)
+      root.classList.toggle('lejos', lejos);
     }).observe(centinela);
   }
 }
@@ -925,6 +1054,7 @@ function tick(): void {
     if (S.q) applySearch();
   }
   if (cambioDia || mesaAntes !== S.mesa) {
+    fichaPreparada = null;
     if (isOpen('pedido')) renderPedido();
     if (isOpen('ficha')) renderFicha();
     if (isOpen('mesero')) renderMesero();
@@ -932,6 +1062,7 @@ function tick(): void {
 }
 
 function renderLang(): void {
+  fichaPreparada = null;
   renderAttrs();
   renderStatus();
   renderBar();
@@ -971,3 +1102,11 @@ measure();
 spy();
 ponerOla(true);
 document.fonts?.ready.then(() => { measure(); ponerOla(true); });
+// el primer formateador de precios carga los datos del idioma y las cuentas de las capas se compilan la primera vez
+// (lento en un teléfono lento): que no le toque al primer toque, sino a un momento libre después de abrir la carta
+{
+  const listo = () => { formatoPrecio(1); formatoPrecio(1.5); calentar(); };
+  const w = window as Window & { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number };
+  if (w.requestIdleCallback) w.requestIdleCallback(listo, { timeout: 2000 });
+  else setTimeout(listo, 600);
+}

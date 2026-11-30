@@ -2,22 +2,24 @@
 /**
  * La ficha de un platillo: hoja con la foto grande (o, si no tiene foto, un bloque de madera con el nombre),
  * nombre, precio, etiquetas, descripción, avisos y abajo «− n +» y «Agregar · $precio». El script la llena.
- * Animaciones (movimiento.ts): la hoja crece desde la foto que se tocó y la foto vuela a #fichaMedia .ph, donde
- * se dibuja el aro azul; #fichaPrecio entra rodando. [data-live]: lo que se anuncia mientras está abierta.
+ * Animaciones (movimiento.ts): el velo café cae, la hoja sube y la foto que se tocó vuela a #fichaMedia .ph; el
+ * nombre sube y #fichaPrecio entra rodando. La ✕ va fuera de .hoja-in (se mueve con ella) para quedar encima de la
+ * foto que vuela. [data-live]: lo que se anuncia mientras está abierta.
  */
 import T from './T.astro';
 ---
-<dialog class="hoja ficha" id="ficha" aria-labelledby="fichaTitulo">
+<dialog class="hoja ficha" id="ficha" aria-labelledby="fichaTitulo" aria-modal="true">
+  <div class="velo" aria-hidden="true"></div>
   <div class="hoja-in">
     <div class="ficha-scroll">
       <div class="ficha-media" id="fichaMedia" data-arrastre></div>
       <div class="ficha-body" id="fichaBody"></div>
     </div>
     <div class="ficha-foot" id="fichaFoot"></div>
-    <button type="button" class="ficha-cerrar" data-close>
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg>
-      <span class="sr"><T k="close" /></span>
-    </button>
     <p class="sr" aria-live="polite" data-live></p>
   </div>
+  <button type="button" class="ficha-cerrar" data-close>
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg>
+    <span class="sr"><T k="close" /></span>
+  </button>
 </dialog>

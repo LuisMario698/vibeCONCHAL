@@ -5,50 +5,44 @@
  * de CONCHAL entran siguiendo su arco, se dibuja una ola azul claro y «SEA FOOD & DRINKS» abre su espaciado; luego
  * el disco se vuelve un iris que se abre y deja ver la carta, que ya estaba debajo (y entra la portada).
  *
- * No baja nada: son cortes del mismo PNG del logo de la banda (src/marca/logo.png, 364 × 270) y CSS (intro.css).
- * Las medidas de abajo están en píxeles de ese PNG: la caja de cada letra (y su contorno, en % de la caja) y la
- * de cada letra de la frase. Si el logo cambia (`npm run iconos`), hay que volver a medirlas.
+ * No baja nada: es el logo vectorial en línea (marca/logo.svg vía src/marca/logo.ts) y CSS (intro.css). Cada letra
+ * y la ostra son su propio <svg> recortado a su caja, así cada una se anima sola (y nítida a cualquier densidad).
+ * Las medidas están en unidades del logo (viewBox de 364 × 270), que intro.css multiplica por --u.
  *
  * Quién la ve lo decide el script del <head> (Base.astro) antes de pintar: sin `html.intro`, esto ni se muestra.
  */
-import logo from '../marca/logo.png?url';
+import { logo, vista, TRAZO_FRASE, type Caja } from '../marca/logo.ts';
 
-// CONCHAL: [x, y, ancho, alto, contorno] de cada letra, de la C a la L
-const letras: [number, number, number, number, string][] = [
-  [11, 132, 66, 60, '0.8% 25.8%,14.4% 2.5%,26.5% 0.8%,90.2% 12.5%,99.2% 32.5%,91.7% 79.2%,76.5% 94.2%,44.7% 99.2%,17.4% 89.2%,0.8% 64.2%'],
-  [35, 71, 67, 67, '9.7% 18.7%,35.1% 0.7%,63.4% 0.7%,90.3% 18.7%,99.3% 33.6%,99.3% 66.4%,79.9% 91.8%,38.1% 99.3%,14.2% 85.8%,0.7% 63.4%'],
-  [87, 22, 74, 78, '0.7% 25%,6.1% 21.2%,50.7% 1.9%,66.9% 0.6%,72.3% 5.8%,99.3% 64.7%,92.6% 78.8%,43.9% 99.4%,27.7% 96.8%,0.7% 36.5%'],
-  [160, 16, 56, 67, '2.7% 33.6%,9.8% 18.7%,36.6% 2.2%,79.5% 2.2%,99.1% 11.2%,97.3% 87.3%,83% 96.3%,49.1% 99.3%,13.4% 85.8%,2.7% 69.4%'],
-  [211, 28, 77, 80, '0.6% 59.4%,34.4% 3.1%,50% 0.6%,99.4% 28.1%,99.4% 40.6%,66.9% 94.4%,63% 99.4%,53.9% 99.4%,9.7% 75.6%,1.9% 70.6%'],
-  [256, 90, 72, 65, '0.7% 19.2%,16% 13.1%,59% 3.8%,77.1% 0.8%,92.4% 0.8%,99.3% 13.1%,99.3% 28.5%,53.5% 97.7%,39.6% 99.2%,2.1% 36.2%'],
-  [284, 145, 65, 50, '0.8% 19%,5.4% 15%,65.4% 3%,96.2% 1%,99.2% 35%,96.2% 39%,30% 97%,11.5% 99%,6.9% 93%,0.8% 45%'],
-];
-// SEA FOOD & DRINKS: [desde, hasta] en x de cada letra (la frase va de y = 229 a 253)
-const frase: [number, number][] = [
-  [45, 52], [60, 67], [75, 88], [105, 111], [119, 134], [141, 157], [164, 177], [195, 206],
-  [224, 237], [243, 253], [261, 262], [269, 282], [289, 298], [306, 313],
-];
-const centroFrase = 179;
+/** Variables de posición de una pieza: su caja, menos el origen del contenedor donde va. */
+const pos = ([x, y, w, h]: Caja, ox = 0, oy = 0) => `--x:${+(x - ox).toFixed(2)};--y:${+(y - oy).toFixed(2)};--w:${w};--h:${h}`;
+// la ostra va en una caja con la orilla en ola que empieza en (98, 92)
+const OSTRA = { x: 98, y: 92 };
+// la frase baja bajo el disco: su contenedor empieza en y = 229 del logo; abre su espaciado desde su centro
+const FRASE_Y = 229;
+const bordes = logo.frase.flatMap(({ caja: [x, , w] }) => [x, x + w]);
+const centroFrase = (Math.min(...bordes) + Math.max(...bordes)) / 2;
 ---
-<div id="intro" class="intro-capa" aria-hidden="true" style={`--logo:url(${logo})`}>
+<div id="intro" class="intro-capa" aria-hidden="true">
   <div class="intro-fondo"></div>
   <div class="intro-c">
     <i class="intro-disco"></i>
     <div class="intro-marca">
-    <div class="intro-ostra"><i></i></div>
-    <div class="intro-letras">
-      {letras.map(([x, y, w, h, contorno], k) => (
-        <i style={`--x:${x};--y:${y};--w:${w};--h:${h};--k:${k};clip-path:polygon(${contorno})`}></i>
-      ))}
-    </div>
-    <svg class="intro-ola" viewBox="0 0 120 16" aria-hidden="true">
-      <path pathLength="1" d="M3 8 Q10.5 1.5 18 8 T33 8 T48 8 T63 8 T78 8 T93 8 T108 8 T117 8" />
-    </svg>
-    <div class="intro-frase">
-      {frase.map(([a, b]) => (
-        <i style={`--x:${a - 2};--w:${b - a + 5};--d:${(a + b) / 2 - centroFrase}`}></i>
-      ))}
-    </div>
+      <div class="intro-ostra">
+        <svg viewBox={vista(logo.ostra.caja)} style={pos(logo.ostra.caja, OSTRA.x, OSTRA.y)}><path fill-rule="evenodd" d={logo.ostra.d} /></svg>
+      </div>
+      <div class="intro-letras">
+        {logo.letras.map((p, k) => (
+          <svg viewBox={vista(p.caja)} style={`${pos(p.caja)};--k:${k}`}><path d={p.d} /></svg>
+        ))}
+      </div>
+      <svg class="intro-ola" viewBox="0 0 120 16">
+        <path pathLength="1" d="M3 8 Q10.5 1.5 18 8 T33 8 T48 8 T63 8 T78 8 T93 8 T108 8 T117 8" />
+      </svg>
+      <div class="intro-frase">
+        {logo.frase.map((p) => (
+          <svg viewBox={vista(p.caja)} style={`${pos(p.caja, 0, FRASE_Y)};--d:${+(p.caja[0] + p.caja[2] / 2 - centroFrase).toFixed(2)}`}><path stroke-width={TRAZO_FRASE} d={p.d} /></svg>
+        ))}
+      </div>
     </div>
   </div>
 </div>

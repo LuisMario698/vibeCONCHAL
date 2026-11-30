@@ -22,11 +22,17 @@ const archivos = import.meta.glob<{ default: ImageMetadata }>('../fotos/*.{jpg,j
 export const ARCHIVOS_FOTO = new Map(Object.entries(archivos).map(([ruta, m]) => [path.basename(ruta), m.default]));
 
 /**
- * Anchos que se generan (sin pasar del ancho original): del botón de categoría (36 px) a la ficha (430 px a 2×) y
- * el original (1080 px) para teléfonos a 3× y para las fotos que se recortan por el alto (object-fit: cover).
+ * Anchos que se generan (sin pasar del ancho original). AVIF, el formato que usan casi todos los teléfonos (Safari
+ * desde iOS 16, Chrome, Firefox), va del botón de categoría (36 px a 3×: 160) a la fila (132 px a 3×: 480), la
+ * tarjeta de bebida (hasta 193 px a 3×: 720) y 1080 para lo que va de orilla a orilla (portada, destacados, ficha)
+ * en teléfonos a 2× y 3× y para las fotos que se recortan por el alto (object-fit: cover). Sin 960: un teléfono a 2×
+ * baja la de 1080 para la foto grande (unos KB más) y así cada foto ocupa menos en el Worker.
+ * WebP es solo el respaldo de los navegadores viejos sin AVIF: dos anchos bastan (480 para la lista y 720 para la
+ * ficha y las fotos grandes). Con todo esto el Worker que sirve la carta (npm run worker) cabe holgado en los 3 MB
+ * del plan gratis aunque todos los platillos tengan foto.
  */
-const ANCHOS = [160, 320, 480, 720, 960, 1080];
-const CALIDAD = { avif: 50, webp: 72 } as const;
+const ANCHOS = { avif: [160, 320, 480, 720, 1080], webp: [480, 720] } as const;
+const CALIDAD = { avif: 50, webp: 70 } as const;
 
 export interface FotoLista {
   archivo: string;
@@ -40,6 +46,8 @@ export interface FotoLista {
   lq: string;
   enfoque: string | null;
   alt: { es: string; en: string };
+  /** foto de ejemplo (no es del restaurante): la ficha lo dice */
+  ejemplo: boolean;
 }
 
 const listas = new Map<string, Promise<FotoLista>>();
@@ -69,10 +77,10 @@ export function foto(archivo: string): Promise<FotoLista> {
     p = (async () => {
       const img = ARCHIVOS_FOTO.get(archivo);
       if (!img) throw new Error(`\n\nNo encontré la foto src/fotos/${archivo} (la pide src/data/menu.json).\n`);
-      const anchos = [...new Set(ANCHOS.map((a) => Math.min(a, img.width)))];
+      const anchos = (lista: readonly number[]) => [...new Set(lista.map((a) => Math.min(a, img.width)))];
       const [avif, webp, src] = await Promise.all([
-        getImage({ src: img, format: 'avif', widths: anchos, quality: CALIDAD.avif }),
-        getImage({ src: img, format: 'webp', widths: anchos, quality: CALIDAD.webp }),
+        getImage({ src: img, format: 'avif', widths: anchos(ANCHOS.avif), quality: CALIDAD.avif }),
+        getImage({ src: img, format: 'webp', widths: anchos(ANCHOS.webp), quality: CALIDAD.webp }),
         getImage({ src: img, format: 'webp', width: Math.min(480, img.width), quality: CALIDAD.webp }),
       ]);
       const datos = menu.fotos[archivo];
@@ -86,6 +94,7 @@ export function foto(archivo: string): Promise<FotoLista> {
         lq: claseLqip(archivo),
         enfoque: datos?.enfoque ?? null,
         alt: datos?.alt ?? { es: '', en: '' },
+        ejemplo: datos?.ejemplo === true,
       };
     })();
     listas.set(archivo, p);
@@ -101,6 +110,19 @@ export function fotosUsadas(): string[] {
     menu.fotoVisita,
   ].filter((f): f is string => Boolean(f));
   return [...new Set(usadas)];
+}
+
+/** Las fotos de ejemplo que se ven en la carta, con su crédito (para «Créditos de fotos» en el pie). */
+export function creditosFotos() {
+  return fotosUsadas().flatMap((archivo) => {
+    const d = menu.fotos[archivo];
+    if (!d?.ejemplo || !d.autor || !d.licencia || !d.fuente) return [];
+    const platillos = menu.platillos.filter((p) => p.foto === archivo).map((p) => p.nombre);
+    return [{
+      archivo, autor: d.autor, licencia: d.licencia, licenciaUrl: d.licenciaUrl ?? null, fuente: d.fuente, platillos,
+      titulo: d.titulo ?? null, tituloUrl: d.tituloUrl ?? d.fuente,
+    }];
+  });
 }
 
 /** Las reglas CSS con el LQIP de cada foto, para un solo <style> en el <head>. */

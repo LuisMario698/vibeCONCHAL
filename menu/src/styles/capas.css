@@ -5,38 +5,46 @@
 dialog { color: var(--tinta); padding: 0; border: 0; max-width: 100%; max-height: 100%; background: #fff; }
 
 /* ---------- hoja que sube desde abajo (pedido y ficha) ----------
-   El <dialog> es transparente y no recorta: la hoja blanca es .hoja-in. Así la foto de la ficha puede volar desde
-   la lista por encima del velo (movimiento.ts). .open = la hoja en su lugar; .velo = el velo café. */
+   Un <dialog> abierto con show() y aria-modal (movimiento.ts vuelve inerte la página un cuadro después), encima de
+   todo con z-index. Es transparente, no recorta y nunca se transforma: lo que se mueve son sus piezas.
+   .velo: el velo café, un <div> propio fijo a toda la pantalla (así baja junto con la hoja en todos los
+   navegadores y no se corta). .hoja-in: la hoja blanca. .open = abierta (en reposo, el velo se ve).
+   .saliendo: se está yendo; ya no recibe toques (la carta responde) mientras termina. Solo transform y opacity. */
 .hoja {
-  /* fija abajo, como un <dialog> modal, también mientras se va ya cerrada (abajo) */
-  position: fixed; inset-block: 0; width: var(--col); margin: auto auto 0; max-height: 92dvh; overflow: visible; background: transparent;
-  transform: translateY(100%); transition: transform 220ms var(--ease);
+  position: fixed; inset-block: 0; z-index: 40; width: var(--col); margin: auto auto 0; max-height: 92dvh; overflow: visible; background: transparent;
 }
-.hoja.open { transform: none; }
-.hoja::backdrop { background: rgba(43,27,20,.6); opacity: 0; transition: opacity 340ms ease; }
-.hoja.velo::backdrop { opacity: 1; }
-/* al cerrar, la hoja deja de ser modal al instante (la carta ya se puede tocar, movimiento.ts: SUELTA) pero sigue
-   pintada en la capa de arriba mientras termina de irse; ya no recibe toques */
-@supports (overlay: auto) {
-  .hoja {
-    transition-property: transform, overlay, display; transition-duration: 220ms, 460ms, 460ms;
-    transition-timing-function: var(--ease), linear, linear; transition-behavior: allow-discrete;
-  }
-  .hoja::backdrop {
-    transition-property: opacity, overlay, display; transition-duration: 340ms, 460ms, 460ms;
-    transition-timing-function: ease, linear, linear; transition-behavior: allow-discrete;
-  }
+.hoja.saliendo { pointer-events: none; }
+.velo { position: fixed; inset: 0; background: rgba(43,27,20,.6); opacity: 0; }
+.hoja.open > .velo { opacity: 1; }
+.hoja-in { position: relative; z-index: 1; display: flex; flex-direction: column; max-height: 92dvh; background: #fff; border-radius: 26px 26px 0 0; overflow: hidden; }
+/* la foto que vuela entre la lista y la ficha: un marco del tamaño final que solo se traslada y escala (transform);
+   adentro, dos capas recortadas con la imagen en contraescala (nunca se deforma): .fv-lista con las esquinas de la
+   foto de la lista (movimiento.ts las pone en línea, en las unidades del marco) y encima .fv-ficha con las de la
+   ficha. Cerca de la lista se ve la primera y cerca de la ficha la segunda: las esquinas cambian con un fundido,
+   sin animar border-radius. Encima de la hoja y debajo de la ✕. Mientras vuela, la foto de la lista se esconde
+   (.oculta), la de la ficha espera (.espera) y el botón montado en la foto sube encima de la hoja (.alza) para
+   desvanecerse con la foto. .sale: la copia que se va (se abrió otro platillo o la hoja baja sola): debajo de la
+   hoja (.hoja-in tiene z-index 1). */
+.foto-vuela { position: fixed; z-index: 2; transform-origin: 0 0; pointer-events: none; contain: layout paint; }
+.foto-vuela.sale { z-index: 0; }
+.fv-capa { position: absolute; inset: 0; overflow: hidden; }
+.fv-ficha { border-radius: 26px 26px 0 0; }
+.fv-in { position: absolute; transform-origin: 0 0; }
+.fv-in img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.ctl.alza { z-index: 45; pointer-events: none; }
+/* (opacity y no visibility: la foto escondida sigue recibiendo el toque, para reabrir su ficha mientras regresa) */
+.oculta { opacity: 0; }
+.ph.espera > *, .ph.espera::before { visibility: hidden; }
+.ph.espera { background: none; }
+/* mientras la foto vuela, su lugar en la hoja no se pinta (ni un hueco blanco ni uno de color): solo sube lo blanco
+   de abajo (nombre, precio…) y la foto aterriza justo encima */
+.hoja-in:has(.ficha-media > .ph.espera) { background: transparent; }
+.ficha-body { background: #fff; }
+/* el acento azul de la ostra por la orilla de la foto de la ficha: una capa que solo cambia de opacidad */
+.acento {
+  position: absolute; z-index: 1; inset: 0; pointer-events: none; opacity: 0; border-radius: 26px 26px 0 0;
+  box-shadow: inset 0 0 0 2.5px var(--azul), inset 0 0 0 5px rgba(34,59,89,.38);
 }
-.hoja:not([open]), .hoja:not([open])::backdrop { pointer-events: none; }
-.hoja-in { position: relative; display: flex; flex-direction: column; max-height: 92dvh; background: #fff; border-radius: 26px 26px 0 0; overflow: hidden; }
-/* la foto que vuela entre la lista y la ficha (y la que se queda escondida mientras tanto) */
-.foto-vuela { position: absolute; z-index: 1; max-width: none; object-fit: fill; transform-origin: 0 0; pointer-events: none; will-change: transform; }
-.oculta { visibility: hidden; }
-/* el aro azul que se dibuja por la orilla de la foto de la ficha (debajo de la agarradera y de la ✕) */
-.aro { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.aro path { fill: none; stroke-dasharray: 1 2; stroke-dashoffset: 1; stroke-linecap: round; }
-.aro .aro-sombra { stroke: rgba(34,59,89,.45); stroke-width: 5; }
-.aro .aro-linea { stroke: var(--azul); stroke-width: 2.5; }
 .grab { width: 40px; height: 5px; border-radius: 9px; background: #D8CABD; margin: 10px auto 0; flex: none; }
 /* zonas para deslizar hacia abajo y cerrar (la lista de adentro sigue haciendo scroll) */
 [data-arrastre] { touch-action: none; }
@@ -90,28 +98,31 @@ dialog { color: var(--tinta); padding: 0; border: 0; max-width: 100%; max-height
 .ficha-media { position: relative; flex: none; }
 /* 4:3; las fotos panorámicas (el taco) hasta 2:1, para que se vean completas (--ficha-ar lo pone app.ts) */
 .ficha-media .ph { aspect-ratio: var(--ficha-ar, 4 / 3); }
-.ficha-media .grab { position: absolute; z-index: 2; left: 50%; top: 0; margin-left: -20px; background: rgba(255,255,255,.85); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.ficha-media .grab { position: absolute; z-index: 2; left: 50%; top: 0; margin-left: -20px; background: rgba(255,255,255,.85); box-shadow: 0 1px 4px rgba(0,0,0,.25); transition: opacity 160ms ease-out; }
+/* (mientras la foto vuela, la agarradera espera; aparece con un fundido cuando la foto aterriza) */
+.ficha-media .ph.espera ~ .grab { opacity: 0; transition-duration: 80ms; }
 /* platillo sin foto: bloque de madera con el nombre grande (sin dibujos) */
 .ficha-sin {
   display: flex; align-items: flex-end; min-height: 200px; padding: 40px 20px 22px; color: #fff;
   background-color: var(--madera); background-image: var(--listones);
 }
 .ficha-sin .ficha-h { font-size: 40px; line-height: 1; letter-spacing: -.022em; }
+/* la ✕ va fuera de .hoja-in (se mueve con ella): así queda encima de la foto que vuela */
 .ficha-cerrar {
   position: absolute; z-index: 3; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%;
   display: grid; place-items: center; background: rgba(255,255,255,.95); color: var(--tinta); box-shadow: 0 2px 10px -2px rgba(43,27,20,.4);
 }
 .ficha-cerrar svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; fill: none; }
 .ficha-body { padding: 18px 20px 20px; }
-.ficha-k { color: var(--piel); }
+/* renglón de la sección; a la derecha, si la foto es de ejemplo, «Foto ilustrativa» (discreta, sin mayúsculas) */
+.ficha-k { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--piel); }
+.ficha-ilus { flex: none; font-size: 12px; line-height: 1.3; font-style: italic; opacity: .9; }
 .ficha-h { font-size: 32px; line-height: 1.05; letter-spacing: -.02em; }
 .ficha-h-in { display: block; }
-/* mientras el nombre sube, su caja lo recorta (como si saliera de una ranura) */
-.ficha-h.ranura { overflow: hidden; padding-bottom: .16em; margin-bottom: -.16em; }
 .ficha-body .ficha-h { margin-top: 6px; }
-.ficha-h:focus-visible { outline-offset: 4px; border-radius: 4px; transition: outline-color 200ms ease-out; }
-/* (mientras sube, el anillo de foco no se dibuja vacío alrededor de la ranura: aparece cuando el nombre ya llegó) */
-.ficha-h.ranura:focus-visible { outline-color: transparent; transition: none; }
+.ficha-h:focus-visible { outline-offset: 4px; border-radius: 4px; }
+/* (el foco va al título para el lector de pantalla; si la capa se abrió con un toque, sin anillo: es para el teclado) */
+.por-toque h2[tabindex="-1"]:focus-visible { outline: none; }
 .ficha-otro { margin-top: 4px; color: var(--piel); font-size: 15px; }
 .ficha-precio { margin-top: 12px; font-size: 24px; }
 .ficha-desc { margin-top: 12px; font-size: 17px; line-height: 1.45; }

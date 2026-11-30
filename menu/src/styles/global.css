@@ -57,6 +57,12 @@ html {
   scroll-padding-bottom: calc(var(--bar-espacio) + env(safe-area-inset-bottom));
 }
 html.locked { overflow: hidden; }
+/* en el teléfono, lo que asoma al jalar la página más allá de sus orillas (el rebote de Safari) es del color de lo
+   que hay junto: madera arriba, junto a la banda; blanco ya en la lista y al final (app.ts pone .lejos) */
+@media (max-width: 430px) {
+  html { background-color: var(--madera); }
+  html.lejos { background-color: var(--blanco); }
+}
 body {
   margin: 0; background: var(--fondo); color: var(--tinta);
   font-family: var(--sans); font-size: 16px; line-height: 1.4;
@@ -88,6 +94,8 @@ a { color: inherit; }
 .ph picture { display: contents; }
 .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--enfoque, 50% 50%); -webkit-user-drag: none; -webkit-touch-callout: none; user-select: none; }
 .js .ph img { opacity: 0; transition: opacity 200ms ease-out; }
+/* en la ficha, la foto de la lista (ya bajada) va debajo de la grande mientras esta llega (movimiento.ts) */
+.js .ph img.ph-a { opacity: 1; transition: none; }
 .js .ph img.ok { opacity: 1; }
 .js .ph img.ko { display: none; }
 [data-open].ph { cursor: pointer; }
@@ -104,31 +112,47 @@ a { color: inherit; }
 
 /* ---------- Agregar → − n + ----------
    Sin agregar: contorno Azul Ostra (se toca, pero no pesa). Agregado: se llena de azul y se vuelve − n +.
-   Así se ve de un vistazo qué ya está en el pedido. */
-.ctl {
-  position: relative; flex: none; width: 112px; height: 44px; border-radius: 999px;
-  background: #fff; color: var(--ostra); box-shadow: inset 0 0 0 2px var(--ostra);
-  transition: width 180ms var(--ease), background-color 180ms var(--ease), color 180ms var(--ease);
+   Así se ve de un vistazo qué ya está en el pedido.
+   El cambio solo mueve opacity y transform (nada de ancho ni colores animados, que en el iPhone se redibujan en cada
+   cuadro): el ancho es fijo; ::before es el fondo blanco con el contorno y ::after la píldora azul, que aparece con
+   un fundido; cada texto tiene su color fijo (azul «+ Agregar», blanco «− n +») y se cruzan sin encimarse: el que
+   se va sale en 90 ms y el que llega entra de 40 a 180 ms. El pop del botón lo da movimiento.ts (brotar). */
+.ctl { position: relative; flex: none; width: 120px; height: 44px; border-radius: 999px; color: var(--ostra); isolation: isolate; }
+.ctl::before, .ctl::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 999px; transition: transform 80ms var(--ease); }
+.ctl::before { background: #fff; box-shadow: inset 0 0 0 2px var(--ostra); }
+.ctl::after { background: var(--ostra); opacity: 0; transform: scale(.92); transition: opacity 160ms var(--ease), transform 200ms var(--ease); }
+.ctl.on::after { opacity: 1; transform: none; }
+.ctl-add, .ctl-step { position: absolute; inset: 0; display: flex; align-items: center; }
+.ctl-add {
+  justify-content: center; gap: 6px; border-radius: 999px; font-weight: 700; font-size: 15px; letter-spacing: .01em; padding: 0 10px; white-space: nowrap;
+  color: var(--ostra); transition: opacity 140ms var(--ease) 40ms, transform 140ms var(--ease) 40ms, visibility 0s;
 }
-.ctl.on { width: 124px; background: var(--ostra); color: #fff; }
-.ctl-add, .ctl-step { position: absolute; inset: 0; display: flex; align-items: center; transition: opacity 150ms var(--ease), visibility 0s linear 0s; }
-.ctl-add { justify-content: center; gap: 6px; border-radius: 999px; font-weight: 700; font-size: 15px; letter-spacing: .01em; padding: 0 12px; white-space: nowrap; }
 .ctl-add > span[aria-hidden] { font-size: 20px; font-weight: 500; line-height: 1; margin-top: -2px; }
-.ctl-step { justify-content: space-between; }
-.ctl-step button { flex: none; width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; font-size: 22px; font-weight: 500; line-height: 1; }
-.ctl-n { flex: 1; min-width: 0; text-align: center; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
-.ctl.on .ctl-add, .ctl:not(.on) .ctl-step { opacity: 0; visibility: hidden; transition: opacity 150ms var(--ease), visibility 0s linear 150ms; }
+.ctl-step {
+  justify-content: space-between; color: #fff;
+  opacity: 0; transform: translateY(4px); visibility: hidden; transition: opacity 90ms var(--ease), transform 90ms var(--ease), visibility 0s 90ms;
+}
+.ctl.on .ctl-add { opacity: 0; transform: translateY(-4px); visibility: hidden; transition: opacity 90ms var(--ease), transform 90ms var(--ease), visibility 0s 90ms; }
+.ctl.on .ctl-step { opacity: 1; transform: none; visibility: visible; transition: opacity 140ms var(--ease) 40ms, transform 140ms var(--ease) 40ms, visibility 0s; }
+.ctl-step button { flex: none; width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; font-size: 22px; font-weight: 500; line-height: 1; transition: transform 80ms var(--ease); }
+.ctl-n { position: relative; flex: 1; min-width: 0; text-align: center; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+/* al quitar el último, el número que había se sigue viendo mientras «− n +» se desvanece (el texto real ya es 0) */
+.ctl-n[data-queda] { color: transparent; }
+.ctl-n[data-queda]::after { content: attr(data-queda); position: absolute; inset: 0; display: grid; place-items: center; color: #fff; }
 /* doble anillo (blanco + azul): el foco se ve igual sobre blanco, sobre hueso o encima de una foto oscura */
 .ctl :focus-visible { outline: 3px solid var(--ostra); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
 @media (hover: hover) { .ctl-add:hover { background: rgba(44,74,110,.08); } .ctl-step button:hover { background: rgba(255,255,255,.13); } }
-.ctl-add:active { background: rgba(44,74,110,.16); }
-.ctl-step button:active { background: rgba(0,0,0,.18); }
+/* al tocar «+ Agregar»: todo el botón se encoge un poco (Safari en iPhone lo aplica gracias al touchstart de app.ts).
+   Solo con «+ Agregar» presionado: si no, al quitar el último con «−» (que sigue :active un momento) se saltaría el
+   fundido de la píldora */
+.ctl:not(.on):has(> .ctl-add:active)::before, .ctl:not(.on) .ctl-add:active { transform: scale(.96); transition: transform 80ms var(--ease); }
+.ctl-step button:active { transform: scale(.9); background: rgba(0,0,0,.18); }
 
 /* ---------- botones ---------- */
 .btn {
   display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; padding: 8px 16px;
   border-radius: 16px; background: var(--ostra); color: #fff; font-weight: 700; font-size: 17px; text-align: center;
-  text-decoration: none; line-height: 1.2; transition: transform 150ms var(--ease), background-color 150ms;
+  text-decoration: none; line-height: 1.2; transition: transform 150ms var(--ease);
 }
 .btn:active { transform: scale(.985); background: var(--ostra-2); }
 .btn--linea { background: #fff; color: var(--ostra); box-shadow: inset 0 0 0 2px var(--ostra); }
@@ -160,7 +184,8 @@ a { color: inherit; }
 .odo .rd::before {
   content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9"; display: block;
   transform: translateY(calc((var(--v) + 10) * -1.2em));
-  animation: odo-vuelta 860ms cubic-bezier(.16,1,.3,1) calc(var(--r, 0ms) + var(--k, 0) * 70ms) both;
+  /* (--retraso, no --r: intro.css registra --r como longitud con @property y aquí es un tiempo) */
+  animation: odo-vuelta 860ms cubic-bezier(.16,1,.3,1) calc(var(--retraso, 0ms) + var(--k, 0) * 70ms) both;
 }
 @keyframes odo-sale { to { transform: translateY(-110%); } }
 @keyframes odo-entra { from { transform: translateY(110%); } }
@@ -173,13 +198,16 @@ a { color: inherit; }
   position: fixed; inset: auto; left: 0; top: 0; z-index: 60; margin: 0; padding: 0; border: 0; background: none;
   overflow: visible; pointer-events: none; will-change: transform;
 }
+/* (una sola capa: la bola, su sombra y la foto se pintan una vez y viajan con .vuelo) */
 .vuelo-bola {
-  width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--ostra); will-change: transform;
+  width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--ostra);
   box-shadow: 0 0 0 2.5px #fff, 0 10px 22px -8px rgba(43,27,20,.7);
 }
-.vuelo-bola > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vuelo-bola > * { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
 .vuelo-sin { background: var(--ostra) radial-gradient(circle at 35% 30%, #4a6d96, var(--ostra) 70%); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
+  /* «+ Agregar» ↔ «− n +» cambian al instante, también su visibility: el foco pasa al botón nuevo en ese mismo clic */
+  .ctl-add, .ctl-step { transition: none !important; }
 }

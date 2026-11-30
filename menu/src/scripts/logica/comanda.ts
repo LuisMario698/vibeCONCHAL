@@ -23,12 +23,16 @@ export function totalComanda(lineas: readonly { cantidad: number; precio: number
 }
 
 /** $95, $1,250, $89.50 */
+// (los formateadores se crean una vez: toLocaleString arma uno nuevo en cada llamada y en un teléfono lento eso se
+// nota al tocar, que es cuando se pintan los precios)
+let enteros: Intl.NumberFormat | null = null;
+let conDecimales: Intl.NumberFormat | null = null;
 export function formatoPrecio(pesos: number): string {
   const conCentavos = Math.round(pesos * 100) % 100 !== 0;
-  return '$' + pesos.toLocaleString('es-MX', {
-    minimumFractionDigits: conCentavos ? 2 : 0,
-    maximumFractionDigits: 2,
-  });
+  const f = conCentavos
+    ? (conDecimales ??= new Intl.NumberFormat('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
+    : (enteros ??= new Intl.NumberFormat('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 }));
+  return '$' + f.format(pesos);
 }
 
 function esObjeto(v: unknown): v is Record<string, unknown> {

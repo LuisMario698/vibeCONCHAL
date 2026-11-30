@@ -36,27 +36,27 @@
       "descripcion": { "es": "Camarón en su caldo rojo de coctel.", "en": "Shrimp in a red Mexican-style cocktail broth." }
     },
     {
-      "id": "atun", "seccion": "mar", "foto": null, "etiquetas": ["crudo"], "precio": null,
+      "id": "atun", "seccion": "mar", "foto": "atun.jpg", "etiquetas": ["crudo"], "precio": null,
       "nombre": { "es": "Tostada de atún", "en": "Tuna tostada" },
       "descripcion": { "es": "Atún fresco sobre tostada.", "en": "Fresh tuna on a crispy tostada." }
     },
     {
-      "id": "aguachile", "seccion": "mar", "foto": null, "etiquetas": ["crudo", "picante"], "precio": null,
+      "id": "aguachile", "seccion": "mar", "foto": "aguachile.jpg", "etiquetas": ["crudo", "picante"], "precio": null,
       "nombre": { "es": "Aguachile de camarón", "en": "Shrimp aguachile" },
       "descripcion": { "es": "Camarón curado en limón y chile.", "en": "Raw shrimp cured in lime and chile." }
     },
     {
-      "id": "ceviche", "seccion": "mar", "foto": null, "etiquetas": ["crudo"], "precio": null,
+      "id": "ceviche", "seccion": "mar", "foto": "ceviche.jpg", "etiquetas": ["crudo"], "precio": null,
       "nombre": { "es": "Ceviche", "en": "Ceviche" },
       "descripcion": { "es": "De camarón o de sierra, curado en limón.", "en": "Shrimp or sierra fish, cured in lime." }
     },
     {
-      "id": "manitas", "seccion": "mar", "foto": null, "etiquetas": [], "precio": null,
+      "id": "manitas", "seccion": "mar", "foto": "manitas.jpg", "etiquetas": [], "precio": null,
       "nombre": { "es": "Manitas de jaiba", "en": "Crab claws" },
       "descripcion": { "es": "Pinzas de jaiba con salsa.", "en": "Crab claws served with sauce." }
     },
     {
-      "id": "burrito", "seccion": "mar", "foto": null, "etiquetas": [], "precio": null,
+      "id": "burrito", "seccion": "mar", "foto": "burrito.jpg", "etiquetas": [], "precio": null,
       "nombre": { "es": "Burrito de camarón", "en": "Shrimp burrito" },
       "descripcion": { "es": "Tortilla de harina rellena de camarón.", "en": "Flour tortilla filled with shrimp." }
     },
@@ -66,7 +66,7 @@
       "descripcion": { "es": "Bañado en salsa, con rodajas de jalapeño.", "en": "Topped with sauce and jalapeño slices." }
     },
     {
-      "id": "sushi-aguachile", "seccion": "sushi", "foto": null, "etiquetas": ["picante"], "precio": null,
+      "id": "sushi-aguachile", "seccion": "sushi", "foto": "sushi-aguachile.jpg", "etiquetas": ["picante"], "precio": null,
       "nombre": { "es": "Sushi con aguachile", "en": "Sushi with aguachile" },
       "descripcion": { "es": "El toque fresco del aguachile con tu sushi favorito.", "en": "The fresh kick of aguachile on your favorite sushi." }
     },
@@ -96,17 +96,17 @@
       "descripcion": { "es": "La de la casa, bien cargada.", "en": "The house margarita, on the strong side." }
     },
     {
-      "id": "michelada", "seccion": "tomar", "foto": null, "etiquetas": ["alcohol"], "precio": null,
+      "id": "michelada", "seccion": "tomar", "foto": "michelada.jpg", "etiquetas": ["alcohol"], "precio": null,
       "nombre": { "es": "Michelada cuata", "en": "Michelada" },
       "descripcion": { "es": "Cerveza preparada, con mucho limón.", "en": "Mexican-style prepared beer with plenty of lime." }
     },
     {
-      "id": "caguama", "seccion": "tomar", "foto": null, "etiquetas": ["alcohol"], "precio": null,
+      "id": "caguama", "seccion": "tomar", "foto": "caguama.jpg", "etiquetas": ["alcohol"], "precio": null,
       "nombre": { "es": "Caguama preparada", "en": "Prepared caguama" },
       "descripcion": { "es": "La cerveza grande, preparada para compartir.", "en": "The big bottle of beer, prepared to share." }
     },
     {
-      "id": "limonada", "seccion": "tomar", "foto": null, "etiquetas": [], "precio": null,
+      "id": "limonada", "seccion": "tomar", "foto": "limonada.jpg", "etiquetas": [], "precio": null,
       "nombre": { "es": "Limonada", "en": "Lemonade" },
       "descripcion": { "es": "Natural o mineral.", "en": "Still or sparkling." }
     }
@@ -120,7 +120,56 @@
     "alitas-dos.jpg": { "alt": { "es": "Alitas BBQ y buffalo con apio y zanahoria", "en": "BBQ and buffalo wings with celery and carrots" } },
     "margarita.jpg": { "alt": { "es": "Margarita servida, en la mano", "en": "A margarita, in hand" } },
     "brindis.jpg": { "alt": { "es": "Dos cocteles rojos en un brindis", "en": "Two red cocktails raised in a toast" } },
-    "fachada-letrero.jpg": { "alt": { "es": "Fachada de Conchal: listones de madera café, letras blancas y la ostra azul en su disco", "en": "Conchal’s front: brown wooden slats, white letters and the blue oyster on its disc" } }
+    "fachada-letrero.jpg": { "alt": { "es": "Fachada de Conchal: listones de madera café, letras blancas y la ostra azul en su disco", "en": "Conchal’s front: brown wooden slats, white letters and the blue oyster on its disc" } },
+    "atun.jpg": {
+      "alt": { "es": "Tostada de atún fresco con aguacate y medio limón", "en": "Fresh tuna tostada with avocado and half a lime" },
+      "ejemplo": true, "autor": "T.Tseng", "licencia": "CC BY 2.0", "licenciaUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "fuente": "https://commons.wikimedia.org/wiki/File:Contramar_(46565418311).jpg",
+      "titulo": "Contramar", "tituloUrl": "https://www.flickr.com/photos/68147320@N02/46565418311"
+    },
+    "aguachile.jpg": {
+      "alt": { "es": "Aguachile de camarón con pepino, cebolla morada y aguacate", "en": "Shrimp aguachile with cucumber, red onion and avocado" },
+      "ejemplo": true, "autor": "Photo.MarioVG", "licencia": "CC BY-SA 4.0", "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "fuente": "https://commons.wikimedia.org/wiki/File:Aguachile_Verde.jpg"
+    },
+    "ceviche.jpg": {
+      "alt": { "es": "Camarón curado en limón con pepino y cebolla morada", "en": "Lime-cured shrimp with cucumber and red onion" },
+      "ejemplo": true, "autor": "Pequeño mar", "licencia": "CC BY-SA 4.0", "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "fuente": "https://commons.wikimedia.org/wiki/File:Ceviche_de_camar%C3%B3n_con_pepino_y_cebolla_morada.jpg"
+    },
+    "manitas.jpg": {
+      "alt": { "es": "Pinzas de jaiba con pepino, cebolla encurtida y limón", "en": "Crab claws with cucumber, pickled onion and lemon" },
+      "ejemplo": true, "autor": "Benreis", "licencia": "CC BY 3.0", "licenciaUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "fuente": "https://commons.wikimedia.org/wiki/File:Crab_claws_garlic_butter.JPG",
+      "titulo": "Crab claws garlic butter"
+    },
+    "burrito.jpg": {
+      "alt": { "es": "Burritos de tortilla de harina en un plato", "en": "Flour tortilla burritos on a plate" },
+      "ejemplo": true, "autor": "Levi bernardo", "licencia": "CC BY-SA 4.0", "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "fuente": "https://commons.wikimedia.org/wiki/File:Burrito_chihuahuense_de_chile_verde.jpg"
+    },
+    "sushi-aguachile.jpg": {
+      "alt": { "es": "Rollos de sushi con camarón y pepino en una tabla de madera", "en": "Sushi rolls with shrimp and cucumber on a wooden board" }, "enfoque": "62% 50%",
+      "ejemplo": true, "autor": "Loozrboy", "licencia": "CC BY-SA 2.0", "licenciaUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "fuente": "https://commons.wikimedia.org/wiki/File:Golden_Maki_Rainbow_Roll_sushi.jpg",
+      "titulo": "Golden Maki", "tituloUrl": "https://www.flickr.com/photos/30624156@N00/4421781430"
+    },
+    "michelada.jpg": {
+      "alt": { "es": "Michelada con escarchado de chile, limón y naranja", "en": "Michelada with a chili rim, lime and orange" },
+      "ejemplo": true, "autor": "Sarah Stierch", "licencia": "CC BY 4.0", "licenciaUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "fuente": "https://commons.wikimedia.org/wiki/File:Michelada_at_Mitote_Food_Park_-_April_2023_-_Sarah_Stierch.jpg"
+    },
+    "caguama.jpg": {
+      "alt": { "es": "Cerveza grande volteada sobre una copa escarchada con chamoy y chile", "en": "Large beer upturned into a glass rimmed with chamoy and chili" }, "enfoque": "20% 50%",
+      "ejemplo": true, "autor": "Sarah Stierch", "licencia": "CC BY 4.0", "licenciaUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "fuente": "https://commons.wikimedia.org/wiki/File:Los_Gallitos_-_October_31_2022_-_Sarah_Stierch_05.jpg"
+    },
+    "limonada.jpg": {
+      "alt": { "es": "Vaso de limonada con hielo y una rodaja de limón", "en": "Glass of lemonade with ice and a lime slice" },
+      "ejemplo": true, "autor": "Eden, Janine and Jim", "licencia": "CC BY 2.0", "licenciaUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "fuente": "https://commons.wikimedia.org/wiki/File:Limonada_Nutural,_Tulum_QR.jpg",
+      "titulo": "Limonada Natural", "tituloUrl": "https://www.flickr.com/photos/edenpictures/53811968219"
+    }
   },
   "fotoVisita": "fachada-letrero.jpg",
   "etiquetas": {
@@ -261,6 +310,10 @@
       "waTotal": "Total: {total}",
       "waAsk": "¿A qué hora puedo pasar? Gracias.",
       "updated": "Carta actualizada el {f}.",
+      "fotoEjemplo": "Foto ilustrativa",
+      "creditsT": "Créditos de fotos",
+      "creditsD": "Algunas fotos son ilustrativas: vienen de internet, con licencia libre, mientras llegan las del restaurante. Están recortadas y con un ajuste de color suave.",
+      "creditsPhoto": "Foto", "creditsBy": "de",
       "copiaT": "Carta guardada en tu teléfono",
       "copiaD": "Sin conexión o con señal lenta. Confirma los precios con tu mesero.",
       "copiaBtn": "Cargar la más reciente",
@@ -368,6 +421,10 @@
       "waTotal": "Total: {total}",
       "waAsk": "What time can I pick it up? Thanks.",
       "updated": "Menu updated {f}.",
+      "fotoEjemplo": "Illustrative photo",
+      "creditsT": "Photo credits",
+      "creditsD": "Some photos are illustrative: they come from the web, under free licenses, until the restaurant’s own photos arrive. They are cropped and lightly color-adjusted.",
+      "creditsPhoto": "Photo", "creditsBy": "by",
       "copiaT": "Menu saved on your phone",
       "copiaD": "You’re offline or the signal is slow. Check prices with your server.",
       "copiaBtn": "Get the latest",
