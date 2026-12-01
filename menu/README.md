@@ -20,7 +20,9 @@ Qué tiene:
   «Tu pedido» (cada platillo con su foto, − n +, nota para la cocina) y «¿Cómo lo quieres?» (**comer aquí, para
   llevar o a domicilio**), y se manda **por WhatsApp** ya escrito. En el local también se puede **enseñar al
   mesero** (pantalla completa, letra grande, siempre en español, con la mesa). Ver [Pedidos por
-  WhatsApp](#pedidos-por-whatsapp).
+  WhatsApp](#pedidos-por-whatsapp). Ahí el mesero **palomea** cada platillo al anotarlo (si luego cambia la cantidad o
+  la nota, ese renglón se desmarca solo), el cliente puede **girar** la pantalla 180° para que el mesero la lea de
+  frente, y la **pantalla se queda encendida** mientras está abierta (si el teléfono lo permite).
 - La **burbuja de WhatsApp** abajo a la derecha: con el pedido vacío abre el chat de Conchal; con platillos, el paso
   de enviar.
 - Lupa para buscar, **ES | EN** al instante, horario de hoy (abierto o cerrado, con la hora de Hermosillo) y el
@@ -311,6 +313,35 @@ global.css). Está siempre en el mismo lugar, con barra o sin ella: no se mueve 
 (flota encima, como la barra, y la carta deja espacio abajo para que el último platillo quede libre). Se esconde con
 una hoja abierta, durante la intro y con el teclado del buscador.
 
+### Enseñar al mesero
+
+Desde el paso 2 (comer aquí: «o enséñaselo al mesero»), o desde «Mi pedido» si no hay paso 2 o no hay señal, se abre
+una **pantalla completa para enseñársela al mesero** (`Mesero.astro`, `renderMesero()` en `app.ts`, estilos en
+`capas.css`). Lo del mesero va **siempre en español** (`lang="es"`), con letra grande; lo que es para el cliente
+(«Girar», la nota de arriba y «¿Nadie viene?») va en el idioma de la página.
+
+- **Cabecera de madera** (la fachada), con orilla de troquel sobre el papel: la **mesa** en un cuadro azul claro con
+  el número en grande (sin mesa, el folio; sin folio, la ostra), el **nombre** del cliente (o «Comer aquí» / «Mi
+  pedido») y abajo el tipo y el folio («Comer aquí · Folio 4K7P», o «Sin mesa»). El lector de pantalla oye «Mesa 7.
+  Nombre: Ana».
+- **«Anotados 2 de 3»** con su barra azul claro; al completar, «Todo anotado». Cada **renglón es un botón**: el
+  mesero lo toca al anotarlo y se **palomea** (fondo azul claro tenue, disco ostra con palomita, la foto se apaga y la
+  cantidad apenas; la nota nunca se apaga). Si después cambia la cantidad o la nota de ese platillo, se desmarca solo.
+  La pista «Toca cada platillo al anotarlo» cambia a «Toca otra vez para desmarcarlo» (el lector oye solo una).
+- Cada renglón: la **cantidad** en una píldora (1× en azul claro con tinta; 2× o más en ostra con blanco), la foto, el
+  nombre en Fraunces, las etiquetas y el precio c/u, y la **nota** para la cocina en un recuadro.
+- La **promo** del día si aplica, y el **total** abajo (o «n artículos» si hay precios por confirmar) con **Volver**.
+- Si el pedido **ya se mandó por WhatsApp**, un aviso con el folio («No lo captures dos veces»); si luego cambió,
+  «luego cambió» en rojo. Si no se ha mandado, al final: «¿Nadie viene? **Mejor mandarlo por WhatsApp**», que cierra
+  y deja el foco en «Enviar».
+- **Girar**: el cliente voltea la pantalla 180° para que el mesero la lea de frente desde el otro lado de la mesa.
+  Gira la tarjeta entera, encogiéndose a cada ángulo lo justo para caber en la pantalla (`logica/giro.ts`, probado en
+  `tests/giro.test.ts`); un segundo toque a medio giro la regresa desde donde va. Con «reducir movimiento» o en modo
+  ligero cambia sin animación. Al cerrar, vuelve derecha.
+- La **pantalla se queda encendida** mientras está abierta (Wake Lock, si el teléfono lo permite; si no, nada).
+- Entra con el papel saliendo de abajo del troquel y el cuadro de la mesa con un saltito; solo transform y opacity.
+  En horizontal la cabecera y el pie se compactan y la pista se va, para que quepan dos renglones completos.
+
 ### Configuración: `"pedidos"` en `negocio.json`
 
 ```json
@@ -519,6 +550,20 @@ carta nueva.
   banda y la barra; café tinta `#2B1B14` para texto; Café Piel `#7D5A4C` para descripciones; Azul Ostra `#2C4A6E`
   solo en lo que se toca y azul claro `#BDD6F5` para detalles; Sol `#F2B33D` solo en la promo; Rojo Aguachile
   `#B23A1E` solo en avisos. La carta es clara a propósito (`color-scheme: only light`).
+- **El azul claro** (`--azul` `#BDD6F5` y `--azul-bruma` `#E6F0FC` para fondos grandes) quiere decir «lo tuyo / lo
+  elegido / lo activo / el mar»: el platillo que ya está en tu pedido (fondo bruma y un marco blanco con filo azul
+  claro en su foto; en el destacado a sangre, el mismo marco por dentro de la foto; en la portada, un aro alrededor
+  de la tarjeta), el aro de la ficha, en la vista del mesero el cuadro de la mesa, la cantidad, la barra de avance,
+  el foco de teclado sobre la madera y el fondo del renglón anotado, «Ya tienes n en tu pedido», los platillos de «Mi
+  pedido», el idioma activo, la insignia de la portada, la cuenta de cada sección, el campo en el que escribes (filo
+  ostra con halo azul claro), la ola bajo el logo y entre secciones, y la que sale del contador de la barra. Reglas
+  (también en la cabecera de `global.css`; `tests/contraste.test.ts` vigila los contrastes): nunca es color de texto
+  sobre blanco o bruma (1.5:1); nunca es el único indicador sobre blanco (siempre va con la píldora ostra, una
+  palomita, un número o un filo ostra, `--azul-filo`, encima de una foto); lo neutro sigue en hueso, la promo en sol
+  y los avisos en rojo; texto piel sobre `--azul` pleno no (4.1:1), sobre bruma sí (5.3:1). Sobre la madera y la
+  ostra el azul claro sí se lee (7.3:1 y 6.1:1): ahí va de texto pequeño y de foco de teclado (el foco ostra global
+  no se vería sobre la madera, 1.19:1). Lo que se apaga con opacidad (la cantidad ya anotada del mesero) sigue
+  pasando AA. Para indicadores gráficos, 3:1.
 - El pedido, el idioma y los datos para el próximo pedido se guardan en el teléfono (localStorage); la mesa, 3 horas
   en sessionStorage.
 - Con «reducir movimiento» en el teléfono, todo cambia sin transiciones y no hay intro.
@@ -537,9 +582,11 @@ SW saca la huella del HTML ya listo.
 ### Animaciones
 
 Adaptadas de la carta de Makizen a la fachada de Conchal (madera, blanco y la ostra azul; nada dorado). Solo se
-anima transform y opacity (el trazo de la ola usa stroke-dashoffset, un dibujo chico): es lo que Safari del iPhone
+anima transform y opacity (el trazo de la ola de la intro y el del aro de la ficha usan stroke-dashoffset: son dibujos
+chicos): es lo que Safari del iPhone
 mueve con la tarjeta gráfica sin volver a pintar la pantalla. Nada mueve el diseño y ninguna animación retrasa poder
-leer un precio o tocar un botón. La prueba e2e «solo animan transform y opacity» falla si algo anima otra propiedad.
+leer un precio o tocar un botón. La prueba e2e «solo animan transform y opacity» falla si algo anima otra propiedad
+(solo permite stroke-dashoffset en los cuatro trazos del aro, `#fichaMedia > svg.aro > path`).
 
 - **Intro «La fachada»** (`src/components/Intro.astro` y `src/styles/intro.css`, ~2.9 s): sobre la madera, el disco
   blanco aparece con un rebote, la ostra azul sube como una ola, las letras de CONCHAL entran siguiendo su arco, se
@@ -565,12 +612,21 @@ leer un precio o tocar un botón. La prueba e2e «solo animan transform y opacit
   animación (de inmediato si se abrió con teclado) y el foco no se escapa de la hoja. El gesto de Atrás desde la
   orilla cierra sin animar (Safari ya animó la salida; en iOS 16.4–17 también la flecha). En teléfonos, lo que
   asoma en el rebote de Safari es madera junto a la banda y blanco ya en la lista (`html.lejos`).
+- **El aro azul de la ficha**: cuando la foto aterriza, un trazo azul claro (con un filo ostra que lo hace leerse
+  sobre fotos claras) se dibuja por la orilla de la foto en 760 ms: dos mitades que salen juntas de arriba al centro,
+  bajan por las esquinas redondas de la hoja y se encuentran abajo. Se queda mientras la ficha está abierta y nunca
+  viaja con la foto que regresa. Es un `<svg>` chico
+  (`aro()` en `movimiento.ts`); con «reducir movimiento» y en modo ligero aparece ya dibujado. Ya dibujado, el trazo
+  queda completo, sin guion (`.aro.fijo`), para que la costura de abajo no deje rendija. Si la foto regresa volando a
+  la lista, el aro se quita en el mismo cuadro en que aparece la copia (que lo tapa); si la hoja baja sin vuelo, se
+  desvanece con ella.
 - **Deslizar en la ficha**: sobre la foto, hacia arriba hace scroll (con inercia) y hacia abajo, con la ficha hasta
   arriba, la cierra. En pantallas bajitas (teléfono en horizontal, o con la letra al 200 %) la foto de la ficha es
   más bajita y «Mi pedido» hace scroll completo, con el total después de los platillos.
 - **Agregar**: una miniatura redonda de la foto vuela en arco hasta «Mi pedido» (en la capa de arriba, así se ve
   aunque la ficha se esté cerrando); al llegar, el contador y el total ruedan como odómetro y la barra late. Al
-  quitar, ruedan hacia abajo (y las miniaturas que iban en camino se cancelan). El texto real cambia al instante
+  quitar, ruedan hacia abajo (y las miniaturas que iban en camino se cancelan). Del contador sale una ola azul claro
+  (520 ms), y el platillo se marca en bruma con un fundido (solo CSS: `.dish:has(.ctl.on)`). El texto real cambia al instante
   (es lo que lee el lector de pantalla); lo que rueda es un dibujo encima que se quita al terminar. Con una capa
   abierta, los avisos para el lector de pantalla salen dentro de ella (lo de afuera queda inerte).
 - **Mi pedido en dos pasos** (`src/scripts/movimiento-pedido.ts`, viaja con el paso 2): al cambiar de paso, lo viejo

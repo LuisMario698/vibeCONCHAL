@@ -1,5 +1,10 @@
 ---
-/** Pantalla completa para enseñar al mesero: letra grande y siempre en español, con la mesa si la hay. El script la llena. */
+/**
+ * Pantalla completa para enseñar al mesero: letra grande y siempre en español, con la mesa (o el folio), el nombre, los
+ * platillos con sus notas, la promo y el total. El mesero palomea cada platillo al anotarlo, el cliente puede girar la
+ * pantalla 180° y la pantalla se queda encendida mientras está abierta. El script (app.ts → renderMesero) la llena;
+ * #meseroIn es lo que gira y el aviso para el lector de pantalla ([data-live]) va fuera, quieto.
+ */
 ---
 <dialog class="mesero" id="mesero" aria-labelledby="meseroTitulo">
   <div class="mesero-in" id="meseroIn"></div>

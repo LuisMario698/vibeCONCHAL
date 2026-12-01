@@ -7,6 +7,7 @@ import type { ClaveTexto } from '../data/esquema.ts';
 import type { FotoLista } from '../data/fotos.ts';
 import type { Comanda } from './logica/comanda.ts';
 import type { Idioma } from './logica/tiempo.ts';
+import type { Tipo } from './logica/pedido.ts';
 
 export type Datos = DatosCliente & { fotos: Record<string, FotoLista> };
 export type Paso = 1 | 2 | 'listo';
@@ -45,6 +46,14 @@ export interface Ctx {
   porToque(): boolean;
 }
 
+export interface DatosMesero {
+  mesa: string | null;
+  nombre: string;
+  tipo: Tipo | null;
+  folio: string | null;
+  enviado: 'no' | 'igual' | 'cambio';
+}
+
 export interface UI {
   /** pinta la vista actual (2 o «listo») completa */
   render(): void;
@@ -56,8 +65,11 @@ export interface UI {
   pasoBurbuja(): 2 | 'listo';
   /** ya en la hoja abierta con la burbuja: el foco a la tarjeta elegida o al primer dato que falta */
   enfocarInicio(): void;
-  /** la mesa y el nombre para la vista del mesero (si es para comer aquí) */
-  mesero(): { mesa: string | null; nombre: string } | null;
+  /**
+   * Para la vista del mesero: la mesa y el nombre (solo si es para comer aquí), el tipo, el folio (sin crear uno) y
+   * si ya se mandó por WhatsApp ('igual': tal cual; 'cambio': después cambió algo).
+   */
+  mesero(): DatosMesero;
   /** se vació el pedido */
   vaciado(): void;
   /** la hoja se cerró */

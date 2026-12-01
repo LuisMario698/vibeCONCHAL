@@ -31,7 +31,11 @@
  *     queda fuera del árbol de accesibilidad) y, al agregar desde la ficha, en la carta cuando ya cerró.
  * 17. En la ficha, deslizar hacia arriba sobre la foto hace scroll (y hacia abajo, con la ficha arriba, la cierra).
  * 18. Abrir y cerrar la ficha, agregar y quitar solo animan transform y opacity (lo que en el iPhone corre en el
- *     compositor): ni clip-path, ni tamaños, ni colores, ni sombras.
+ *     compositor): ni clip-path, ni tamaños, ni colores, ni sombras. Única excepción: el stroke-dashoffset de los
+ *     cuatro trazos del aro de la ficha (#fichaMedia > svg.aro > path), un SVG chico, como la ola de la intro.
+ *     El aro se dibuja al aterrizar, se queda quieto mientras la ficha está abierta, se va al cerrar sin restos (también
+ *     al interrumpir y al reabrir otro platillo) y sale ya dibujado con «reducir movimiento» y en modo ligero. El
+ *     platillo que ya está en el pedido se marca en bruma (y la ficha lo dice junto al precio).
  * 19. Abrir y cerrar la ficha 10 veces seguidas, rápido (cerrando a media apertura), no deja restos y la foto de la
  *     lista vuelve exacta a su caja.
  * 20. Al cerrar, la foto regresa opaca y nunca se ven dos (la de la lista aparece cuando se quita la copia); el precio
@@ -44,6 +48,12 @@
  *     entre los pasos, la burbuja (saludo, no se encima a 320 y 390 px, se esconde con las capas y en la intro),
  *     ?wa= solo en la demo, «reducir movimiento», solo transform y opacity, nada se sale de lo ancho, el teclado del
  *     iPhone (visualViewport falso), inglés con el mensaje en español y accesibilidad (radios, etiquetas, 44 px, 16 px).
+ * 23. «Enseñar al mesero» (iPhone 13 y 320×568): palomear cada renglón (aria-pressed, «Anotados 1 de 3», el aviso
+ *     para el lector y «Todo anotado»; si cambia la cantidad, ese renglón vuelve a «sin anotar»), 1× y 2× distintos,
+ *     girar 180° (interrumpible, sin animaciones colgadas, vuelve derecha al cerrar), «reducir movimiento» sin
+ *     animaciones, solo transform y opacity, la pantalla encendida (wake lock; sin él no pasa nada), el aviso de que ya
+ *     se mandó por WhatsApp (y de que cambió después), 10 platillos a 320×568 sin perder la cabecera ni el pie y
+ *     «Mejor mandarlo por WhatsApp» (en el paso 2 cierra y deja el foco en «Enviar»; sin señal en el paso 1 no sale).
  * 22. Lo que encontró la revisión: la burbuja nunca tapa el «+» de la carta (recorriéndola a 320 y 390 px), doble
  *     toque en «Continuar», la hoja se desliza a su alto y ‹ entra con lo demás, enviar → recargar → cambiar →
  *     «actualizado», copiar sin portapapeles en el paso 2, la mesa mal escrita («Revisa», error sobre blanco), cerca
@@ -280,7 +290,8 @@ try {
     const mesero = await page.locator('#meseroIn').innerText();
     assert.match(mesero, /sin cebolla/, 'el mesero no ve la nota');
     assert.match(mesero, /Mesa 6/);
-    assert.match(mesero, /Total\s+\$335/);
+    // (el «Total» es un kicker en mayúsculas: innerText lo da como «TOTAL»)
+    assert.match(mesero, /Total\s+\$335/i);
     await page.goBack();
     await cerrada(page, 'mesero');
     // Atrás regresa al paso 1; al volver a editar, Escape regresa la nota como estaba (y no cierra el pedido)
@@ -456,6 +467,18 @@ try {
         new PerformanceObserver((l) => l.getEntries().forEach((e) => w.__largas.push([e.startTime, e.duration]))).observe({ type: 'longtask', buffered: true });
       } catch { /* sin longtask */ }
     });
+    // la foto de la portada (que entra con un zoom) nunca rebasa su tarjeta: se mide en cada cuadro de la intro
+    await page.addInitScript(() => {
+      const w = window as unknown as { __rebase: number };
+      w.__rebase = 0;
+      const loop = () => {
+        const h = document.querySelector('.hero')?.getBoundingClientRect();
+        const f = document.querySelector('.hero .ph')?.getBoundingClientRect();
+        if (h && f) w.__rebase = Math.max(w.__rebase, h.left - f.left, f.right - h.right, h.top - f.top);
+        if (document.documentElement.classList.contains('intro') || !h) requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    });
     const pedidos: string[] = [];
     page.on('request', (r) => pedidos.push(r.url()));
     await page.goto(`${BASE}/?intro=1`, { waitUntil: 'commit' });
@@ -472,6 +495,8 @@ try {
     const dura = Date.now() - t0;
     assert.ok(dura > 1500 && dura < 4500, `la intro duró ${dura} ms`);
     assert.equal(await page.evaluate(() => document.documentElement.classList.contains('intro-espera')), false);
+    const rebase = await page.evaluate(() => (window as unknown as { __rebase: number }).__rebase);
+    assert.ok(rebase <= 0.5, `la foto de la portada se salió ${rebase.toFixed(1)} px de su tarjeta`);
     // durante la animación (después de cargar) el hilo principal no se traba
     const largas = await page.evaluate(() => (window as unknown as { __largas: number[][] }).__largas.filter(([t]) => (t ?? 0) > 600));
     assert.deepEqual(largas, [], `tareas largas durante la intro: ${JSON.stringify(largas)}`);
@@ -680,23 +705,31 @@ try {
     const page = await telefono(b, { ...devices['iPhone 13'] });
     // cada cuadro se anota qué propiedades animan todas las animaciones de la página (WAAPI, transiciones y
     // animaciones de CSS, también las de pseudo-elementos)
+    // (se anotan TODOS los destinos de cada propiedad, no solo el primero: el stroke-dashoffset solo se permite si
+    // todos sus destinos son los trazos del aro, #fichaMedia > svg.aro > path)
     await page.addInitScript(() => {
-      const w = window as unknown as { __props: Record<string, string> };
+      const w = window as unknown as { __props: Record<string, string[]>; __aro: Record<string, boolean> };
       w.__props = {};
+      w.__aro = {};
       const describir = (a: Animation) => {
         const ef = a.effect as KeyframeEffect | null;
         const t = ef?.target as Element | null | undefined;
-        return t ? `${t.tagName.toLowerCase()}${t.id ? `#${t.id}` : ''}.${String(t.className).trim().split(/\s+/).join('.')}${ef?.pseudoElement ?? ''}` : '?';
+        return t ? `${t.tagName.toLowerCase()}${t.id ? `#${t.id}` : ''}.${String(t.getAttribute('class') ?? '').trim().split(/\s+/).join('.')}${ef?.pseudoElement ?? ''}` : '?';
       };
       const ver = () => {
         for (const a of document.getAnimations()) {
-          const t = (a.effect as KeyframeEffect | null)?.target as Element | null | undefined;
+          const ef = a.effect as KeyframeEffect | null;
+          const t = ef?.target as Element | null | undefined;
           // (la ola de las categorías y la sombra de su barra no son parte de esto)
           if (t?.closest('.catnav')) continue;
-          for (const k of (a.effect as KeyframeEffect | null)?.getKeyframes() ?? []) {
+          const quien = describir(a);
+          const esAro = !!t && !ef?.pseudoElement && t.matches('#fichaMedia > svg.aro > path');
+          for (const k of ef?.getKeyframes() ?? []) {
             for (const prop of Object.keys(k)) {
               if (['offset', 'computedOffset', 'easing', 'composite'].includes(prop)) continue;
-              w.__props[prop] ??= describir(a);
+              const lista = (w.__props[prop] ??= []);
+              if (!lista.includes(quien)) lista.push(quien);
+              if (prop === 'strokeDashoffset') w.__aro[quien] = (w.__aro[quien] ?? true) && esAro;
             }
           }
         }
@@ -737,10 +770,16 @@ try {
     await page.locator('#fichaAdd').click();
     await cerrada(page, 'ficha');
     await page.waitForTimeout(900);
-    const props = await page.evaluate(() => (window as unknown as { __props: Record<string, string> }).__props);
+    const { props, aro } = await page.evaluate(() => {
+      const w = window as unknown as { __props: Record<string, string[]>; __aro: Record<string, boolean> };
+      return { props: w.__props, aro: w.__aro };
+    });
     assert.ok(props['transform'] && props['opacity'], `no se registraron animaciones: ${JSON.stringify(props)}`);
+    // el aro sí se dibujó (stroke-dashoffset), y solo en sus trazos
+    assert.ok(props['strokeDashoffset']?.length, `el aro no se dibujó: ${JSON.stringify(props)}`);
+    assert.deepEqual(Object.entries(aro).filter(([, ok]) => !ok).map(([k]) => k), [], 'stroke-dashoffset fuera de los trazos del aro');
     // (visibility es discreta: «− n +» se esconde del lector de pantalla y del foco al final de su fundido)
-    const otras = Object.entries(props).filter(([k]) => !['transform', 'opacity', 'visibility'].includes(k));
+    const otras = Object.entries(props).filter(([k]) => !['transform', 'opacity', 'visibility', 'strokeDashoffset'].includes(k));
     assert.deepEqual(otras, [], 'animan propiedades que no son transform ni opacity');
     await cerrar(page);
   });
@@ -774,7 +813,7 @@ try {
       const cs = getComputedStyle(ph);
       return {
         abierta: ficha.open,
-        restos: ['.foto-vuela', '.oculta', '.vuelo', '.espera', '.saliendo', '.acento', '.odo'].filter((s) => document.querySelector(s)),
+        restos: ['.foto-vuela', '.oculta', '.vuelo', '.espera', '.saliendo', '.aro', '.odo'].filter((s) => document.querySelector(s)),
         enLinea: piezas.filter((el) => el.style.transform || el.style.opacity || el.style.willChange).map((el) => el.className),
         animando: document.getAnimations().filter((a) => a.playState !== 'finished' && ficha.contains((a.effect as KeyframeEffect | null)?.target as Node)).length,
         inerte: (document.getElementById('app') as HTMLElement).inert || ficha.inert,
@@ -793,6 +832,172 @@ try {
     await page.locator('#ficha.open').waitFor();
     await page.keyboard.press('Escape');
     await cerrada(page, 'ficha');
+    await cerrar(page);
+  });
+
+  /** El aro de la ficha: cuántos hay, sus trazos, si ya quedó fijo y cuántas animaciones vivas tiene. */
+  const verAro = (page: Page) => page.evaluate(() => {
+    const todos = document.querySelectorAll('.aro');
+    const a = document.querySelector<SVGSVGElement>('#fichaMedia > svg.aro');
+    const base = document.querySelector('#fichaMedia > .ph, #fichaMedia > .ficha-sin')?.getBoundingClientRect();
+    const r = a?.getBoundingClientRect();
+    return {
+      n: todos.length,
+      trazos: a ? [...a.querySelectorAll('path')].map((t) => t.getAttribute('class')) : [],
+      fijo: !!a?.classList.contains('fijo'),
+      vivas: a ? [a, ...a.querySelectorAll('path')].flatMap((e) => e.getAnimations()).length : 0,
+      ajustado: !!(a && base && r && Math.abs(r.width - base.width) < 1 && Math.abs(r.height - base.height) < 1),
+      antesDeAgarradera: !!a && a.nextElementSibling?.classList.contains('grab') === true,
+    };
+  });
+
+  await prueba('el aro azul se dibuja al aterrizar, se queda quieto con la ficha abierta y se va al cerrar', async () => {
+    const page = await telefono(b, { ...devices['iPhone 13'] });
+    await page.goto(`${BASE}/`);
+    await page.locator('#d-coctel').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(400);
+    await page.locator('#d-coctel .dish-media .ph').click();
+    // al aterrizar ya está, con sus cuatro trazos (dos filos debajo y dos líneas), del tamaño de la foto
+    await page.waitForFunction(() => !!document.querySelector('#fichaMedia > svg.aro'), null, { timeout: 2000 });
+    const recien = await verAro(page);
+    assert.equal(recien.n, 1);
+    assert.deepEqual(recien.trazos, ['aro-filo', 'aro-filo', 'aro-linea', 'aro-linea']);
+    assert.ok(recien.ajustado, 'el aro no mide lo que la foto');
+    assert.ok(recien.antesDeAgarradera, 'el aro debe ir debajo de la agarradera');
+    // y se queda: dibujado completo, sin animaciones vivas
+    await page.waitForTimeout(900);
+    await page.waitForFunction(() => !!document.querySelector('#fichaMedia > svg.aro.fijo'), null, { timeout: 1500 });
+    assert.deepEqual(await verAro(page), { ...recien, fijo: true, vivas: 0 });
+    // al cerrar se va sin restos
+    await page.keyboard.press('Escape');
+    await cerrada(page, 'ficha');
+    await page.waitForTimeout(200);
+    assert.equal((await verAro(page)).n, 0, 'quedó un aro después de cerrar');
+    // otro platillo: exactamente un aro
+    await page.locator('#d-atun').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(300);
+    await page.locator('#d-atun .dish-media .ph').click();
+    await page.waitForFunction(() => !!document.querySelector('#fichaMedia > svg.aro.fijo'), null, { timeout: 2500 });
+    assert.equal((await verAro(page)).n, 1);
+    // interrumpir: cerrar a media apertura y reabrir a medio cierre deja un solo aro, que termina fijo
+    await page.keyboard.press('Escape');
+    await cerrada(page, 'ficha');
+    await page.waitForTimeout(250);
+    const foto = page.locator('#d-atun .dish-media .ph');
+    const caja = await foto.boundingBox();
+    assert.ok(caja);
+    for (const ms of [120, 520, 300]) {
+      await page.mouse.click(caja.x + caja.width / 2, caja.y + caja.height / 2);
+      await page.waitForTimeout(ms);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(60);
+    }
+    await page.mouse.click(caja.x + caja.width / 2, caja.y + caja.height / 2);
+    await page.waitForFunction(() => !!document.querySelector('#fichaMedia > svg.aro.fijo'), null, { timeout: 2500 });
+    const tras = await verAro(page);
+    assert.equal(tras.n, 1, 'quedó más de un aro');
+    assert.equal(tras.vivas, 0);
+    await page.keyboard.press('Escape');
+    await cerrada(page, 'ficha');
+    await page.waitForTimeout(200);
+    assert.equal((await verAro(page)).n, 0);
+    await cerrar(page);
+  });
+
+  await prueba('al cerrar con la foto volando, el aro se quita en el mismo cuadro: nunca se ve con la copia en el aire', async () => {
+    const page = await telefono(b, { ...devices['iPhone 13'] });
+    await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+    await page.locator('#d-coctel').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(400);
+    await page.locator('#d-coctel .dish-media .ph').click();
+    await page.waitForFunction(() => !!document.querySelector('#fichaMedia > svg.aro.fijo') && !document.querySelector('.foto-vuela'), null, { timeout: 2500 });
+    await page.evaluate(() => {
+      const w = window as unknown as { __c: { copia: boolean; aro: boolean }[] };
+      w.__c = [];
+      const loop = () => {
+        w.__c.push({ copia: !!document.querySelector('.foto-vuela'), aro: !!document.querySelector('#fichaMedia > svg.aro') });
+        if (w.__c.length < 60) requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    });
+    await page.keyboard.press('Escape');
+    await cerrada(page, 'ficha');
+    await page.waitForTimeout(300);
+    const c = await page.evaluate(() => (window as unknown as { __c: { copia: boolean; aro: boolean }[] }).__c);
+    assert.ok(c.some((x) => x.copia), 'la foto no regresó volando');
+    assert.deepEqual(c.filter((x) => x.copia && x.aro), [], 'el aro se vio con la copia en el aire');
+    await cerrar(page);
+  });
+
+  await prueba('el aro con «reducir movimiento» y en modo ligero: ya dibujado, sin animación', async () => {
+    for (const modo of ['reducir', 'ligero'] as const) {
+      const page = await telefono(b, { ...devices['iPhone 13'], ...(modo === 'reducir' ? { reducedMotion: 'reduce' as const } : {}) });
+      if (modo === 'ligero') await page.addInitScript(() => { Object.defineProperty(navigator, 'deviceMemory', { value: 2, configurable: true }); });
+      await page.goto(`${BASE}/`);
+      await page.locator('#d-coctel').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(300);
+      await page.locator('#d-coctel .dish-media .ph').click();
+      await page.waitForFunction(() => !!document.querySelector('#fichaMedia > svg.aro'), null, { timeout: 2000 });
+      const r = await verAro(page);
+      assert.equal(r.n, 1, modo);
+      assert.equal(r.fijo, true, `${modo}: el aro debe salir ya dibujado`);
+      assert.equal(r.vivas, 0, `${modo}: el aro no debe animarse`);
+      await page.keyboard.press('Escape');
+      await cerrada(page, 'ficha');
+      await page.waitForTimeout(200);
+      assert.equal((await verAro(page)).n, 0, `${modo}: quedó un aro`);
+      await cerrar(page);
+    }
+  });
+
+  await prueba('el platillo en el pedido se marca en bruma y la ficha lo dice junto al precio', async () => {
+    const page = await telefono(b, { ...devices['iPhone 13'] });
+    await page.goto(`${BASE}/`);
+    const capa = (sel: string, pseudo: string) => page.locator(sel).evaluate((el, ps) => getComputedStyle(el, ps).opacity, pseudo);
+    await page.locator('#d-coctel').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(300);
+    assert.equal(await capa('#d-coctel', '::before'), '0');
+    await page.locator('#d-coctel .ctl-add').click();
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator('.dish:has(.ctl.on)').count(), 1);
+    assert.equal(await capa('#d-coctel', '::before'), '1', 'falta el fondo bruma');
+    assert.equal(await capa('#d-coctel .dish-media', '::before'), '1', 'falta el marco de la foto');
+    // la ficha: «Ya tienes 1 en tu pedido» justo debajo del precio, visible, y #ficha[data-en-pedido]
+    await page.locator('#n-coctel .abrir').click();
+    await page.locator('#ficha.open').waitFor();
+    const ya = await page.evaluate(() => {
+      const el = document.getElementById('fichaYa') as HTMLElement;
+      return {
+        trasPrecio: el.previousElementSibling?.id === 'fichaPrecio',
+        visible: el.getClientRects().length > 0,
+        texto: el.textContent ?? '',
+        palomita: !!el.querySelector('[aria-hidden="true"] svg'),
+        marca: document.getElementById('ficha')?.hasAttribute('data-en-pedido'),
+      };
+    });
+    assert.deepEqual({ ...ya, texto: /1/.test(ya.texto) }, { trasPrecio: true, visible: true, texto: true, palomita: true, marca: true });
+    await page.keyboard.press('Escape');
+    await cerrada(page, 'ficha');
+    // al quitarlo, todo vuelve
+    await page.locator('#d-coctel [data-act="dec"]').click();
+    await page.waitForTimeout(400);
+    assert.equal(await capa('#d-coctel', '::before'), '0');
+    assert.equal(await capa('#d-coctel .dish-media', '::before'), '0');
+    await page.locator('#n-coctel .abrir').click();
+    await page.locator('#ficha.open').waitFor();
+    assert.deepEqual(await page.evaluate(() => ({
+      visible: (document.getElementById('fichaYa') as HTMLElement).getClientRects().length > 0,
+      marca: document.getElementById('ficha')?.hasAttribute('data-en-pedido'),
+    })), { visible: false, marca: false });
+    await page.keyboard.press('Escape');
+    await cerrada(page, 'ficha');
+    // la portada: el aro alrededor de la tarjeta
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(200);
+    assert.equal(await capa('.hero', '::after'), '0');
+    await page.locator('.hero .ctl-add').click();
+    await page.waitForTimeout(400);
+    assert.equal(await capa('.hero', '::after'), '1', 'falta el aro de la portada');
     await cerrar(page);
   });
 
@@ -1387,9 +1592,28 @@ try {
             return el.getBoundingClientRect().right > borde;
           }).map((el) => `${el.tagName.toLowerCase()}.${el.className}`);
           const checks = [...hoja.querySelectorAll<HTMLElement>('.tipo-ok')].filter((c) => c.getBoundingClientRect().right > (c.closest('.tipo') as HTMLElement).getBoundingClientRect().right + 0.5 || c.getBoundingClientRect().top < (c.closest('.tipo') as HTMLElement).getBoundingClientRect().top - 0.5).length;
-          return { ancho: document.documentElement.scrollWidth - innerWidth, fuera: fuera.slice(0, 5), checks };
+          // el contenido de cada botón (texto e íconos) cabe dentro de su padding: scrollWidth no lo ve, porque el
+          // contenido puede invadir el padding sin rebasar el borde («Intentar de nuevo» a 390 pisaba la orilla)
+          const apretados = [...hoja.querySelectorAll<HTMLElement>('.btn')].filter((btn) => {
+            if (!btn.getClientRects().length || btn.closest('[hidden]')) return false;
+            const cs = getComputedStyle(btn);
+            const caja = btn.getBoundingClientRect();
+            const izq = caja.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft) - 0.5;
+            const der = caja.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight) + 0.5;
+            const rects: DOMRect[] = [];
+            const w = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT);
+            for (let t = w.nextNode(); t; t = w.nextNode()) {
+              if (!t.textContent?.trim() || t.parentElement?.closest('.sr')) continue;
+              const rg = document.createRange();
+              rg.selectNodeContents(t);
+              rects.push(...rg.getClientRects());
+            }
+            btn.querySelectorAll('svg').forEach((s) => rects.push(...s.getClientRects()));
+            return rects.some((x) => x.width > 0 && (x.left < izq || x.right > der));
+          }).map((el) => `${el.id || el.className}: ${el.textContent?.trim()}`);
+          return { ancho: document.documentElement.scrollWidth - innerWidth, fuera: fuera.slice(0, 5), checks, apretados };
         });
-        assert.deepEqual(r, { ancho: 0, fuera: [], checks: 0 }, `${ancho} px, ${pantalla}`);
+        assert.deepEqual(r, { ancho: 0, fuera: [], checks: 0, apretados: [] }, `${ancho} px, ${pantalla}`);
       };
       await page.locator('#bar').click();
       await page.locator('#pedido.open').waitFor();
@@ -1862,6 +2086,441 @@ try {
     await page.keyboard.press('Escape');
     await cerrada(page, 'pedido');
     assert.deepEqual(await vivas(), []);
+    await cerrar(page);
+  });
+  /* ---------- «Enseñar al mesero» ---------- */
+  /** Con ?mesa=7: gobernador, 2 atún y coctel; paso 2 (comer aquí) y abre la vista del mesero. */
+  async function alMesero(page: Page, url = `${BASE}/?mesa=7&dia=martes`): Promise<void> {
+    await page.goto(url);
+    await page.locator('#d-gobernador .ctl-add').click();
+    await page.locator('#d-atun .ctl-add').click();
+    await page.locator('#d-atun [data-act="inc"]').click();
+    await page.locator('#d-coctel .ctl-add').click();
+    await alPaso2(page);
+    await page.locator('input[name="tipo"][value="aqui"]').check();
+    await page.locator('#pedido [data-act="waiter"]').click();
+    await page.locator('#mesero.open').waitFor();
+  }
+  const pulsado = (page: Page, id: string) => page.locator(`.mz-ren[data-i="${id}"]`).getAttribute('aria-pressed');
+  const avance = (page: Page) => page.locator('.mz-avance-t').innerText();
+  const vivoMesero = (page: Page) => page.locator('#mesero [data-live]').textContent();
+  const TAMANOS: [string, Parameters<Browser['newContext']>[0]][] = [
+    ['iPhone 13', {}],
+    ['320×568', { viewport: { width: 320, height: 568 }, screen: { width: 320, height: 568 } }],
+  ];
+
+  for (const [nombreT, opciones] of TAMANOS) {
+    await prueba(`mesero (${nombreT}): palomear, avance, «Todo anotado» y la cantidad que cambia lo desmarca`, async () => {
+      const page = await iphone(b, opciones);
+      await alMesero(page);
+      const t = await page.locator('#meseroTitulo').innerText();
+      assert.match(t, /Mesa 7/);
+      assert.equal(await page.locator('#meseroTitulo').getAttribute('lang'), 'es');
+      // 1× y 2×: la cifra y el «×» (2 o más, además, en ostra)
+      assert.match((await page.locator('.mz-ren[data-i="atun"] .mz-q').getAttribute('class')) ?? '', /\bmas\b/);
+      assert.doesNotMatch((await page.locator('.mz-ren[data-i="gobernador"] .mz-q').getAttribute('class')) ?? '', /\bmas\b/);
+      assert.match(await page.locator('.mz-ren[data-i="atun"]').innerText(), /2\s*×/);
+      assert.equal(await avance(page), 'Anotados 0 de 3');
+      await page.locator('.mz-ren[data-i="gobernador"]').click();
+      assert.equal(await pulsado(page, 'gobernador'), 'true');
+      assert.equal(await avance(page), 'Anotados 1 de 3');
+      assert.equal(await vivoMesero(page), '1 de 3 anotados.');
+      assert.equal(await page.locator('#mesero [data-live]').getAttribute('lang'), 'es');
+      // la pista cambia sin saltos (dos textos encimados) y el lector solo lee una de las dos
+      assert.equal(await page.locator('.mz-pista.ya').count(), 1);
+      const ocultas = await page.locator('.mz-pista-t > span').evaluateAll((ss) => ss.map((x) => x.getAttribute('aria-hidden')));
+      assert.deepEqual(ocultas, ['true', null], 'aria-hidden de la pista (vacío no oculta nada)');
+      if (nombreT === 'iPhone 13') {
+        const aria = await page.locator('#mesero .mz-pista').ariaSnapshot();
+        assert.match(aria, /desmarcarlo/);
+        assert.doesNotMatch(aria, /al anotarlo/, `se leen las dos pistas: ${aria}`);
+      }
+      // tocar otra vez lo desmarca
+      await page.locator('.mz-ren[data-i="gobernador"]').click();
+      assert.equal(await pulsado(page, 'gobernador'), 'false');
+      assert.equal(await avance(page), 'Anotados 0 de 3');
+      for (const id of ['gobernador', 'atun', 'coctel']) await page.locator(`.mz-ren[data-i="${id}"]`).click();
+      assert.equal(await avance(page), 'Todo anotado');
+      assert.equal(await vivoMesero(page), 'Todo anotado.');
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('.mz-barra i') as Element).transform === 'matrix(1, 0, 0, 1, 0, 0)');
+      // los blancos de toque: el renglón entero (≥ 44 px) y «Girar»
+      for (const sel of ['.mz-ren', '.mz-girar', '.mz-pie .btn']) {
+        const r = await page.locator(sel).first().boundingBox();
+        assert.ok(r && r.height >= 44 && r.width >= 44, `${sel} mide menos de 44 px`);
+      }
+      // cerrar, cambiar la cantidad del gobernador y volver: solo ese renglón vuelve a «sin anotar»
+      await page.locator('#mesero [data-close]').click();
+      await cerrada(page, 'mesero');
+      await page.locator('[data-act="ver"]').click();
+      await page.locator('#pedido[data-paso="1"]').waitFor();
+      await page.locator('#pedidoBody [data-line="gobernador"] [data-act="inc"]').click();
+      await page.locator('[data-act="continuar"]').click();
+      await page.locator('#pedido[data-paso="2"] [data-act="waiter"]').click();
+      await page.locator('#mesero.open').waitFor();
+      assert.equal(await pulsado(page, 'gobernador'), 'false');
+      assert.equal(await pulsado(page, 'atun'), 'true');
+      assert.equal(await pulsado(page, 'coctel'), 'true');
+      assert.equal(await avance(page), 'Anotados 2 de 3');
+      assert.match((await page.locator('.mz-ren[data-i="gobernador"] .mz-q').getAttribute('class')) ?? '', /\bmas\b/);
+      await cerrar(page);
+    });
+
+    await prueba(`mesero (${nombreT}): 10 platillos sin perder la cabecera ni el pie, sin scroll de lado`, async () => {
+      const page = await iphone(b, opciones);
+      const ids = ['gobernador', 'coctel', 'atun', 'aguachile', 'ceviche', 'manitas', 'rollo', 'alitas', 'margarita', 'limonada'];
+      await page.addInitScript((lista) => {
+        if (sessionStorage.getItem('sembrado')) return;
+        sessionStorage.setItem('sembrado', '1');
+        const items: Record<string, { q: number; note: string }> = {};
+        lista.forEach((id, i) => { items[id] = { q: i % 3 + 1, note: i % 4 === 0 ? 'una nota un poco larga para ver cómo se acomoda' : '' }; });
+        localStorage.setItem('conchal-comanda-v1', JSON.stringify({ items, order: lista }));
+      }, ids);
+      await page.goto(`${BASE}/?mesa=112&dia=lunes`);
+      await alPaso2(page);
+      await page.locator('#pd-nombre').fill('Maximiliano de la Garza');
+      await page.locator('#pedido [data-act="waiter"]').click();
+      await page.locator('#mesero.open').waitFor();
+      await page.waitForTimeout(500);
+      assert.equal(await page.locator('.mz-ren').count(), 10);
+      const vh = await page.evaluate(() => innerHeight);
+      for (const sel of ['.mz-cab', '.mz-pie']) {
+        const r = await page.locator(sel).boundingBox();
+        assert.ok(r && r.y >= -1 && r.y + r.height <= vh + 1, `${sel} no se ve entero`);
+      }
+      // el cuerpo hace scroll (no la página) y nada se sale de lo ancho
+      const anchos = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#mesero, #meseroIn, .mz-cuerpo, .mz-ren')]
+        .filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className || e.id));
+      assert.deepEqual(anchos, [], 'scroll de lado');
+      const cuerpo = await page.locator('.mz-cuerpo').evaluate((e) => e.scrollHeight > e.clientHeight);
+      assert.ok(cuerpo, 'con 10 platillos la lista debió hacer scroll');
+      assert.match(await page.locator('.mz-mesa').innerText(), /112/);
+      assert.match((await page.locator('.mz-mesa').getAttribute('class')) ?? '', /mz-mesa--3/);
+      assert.match(await page.locator('.mz-promo').innerText(), /Promo de hoy:.*Aplícala en la cuenta\./s);
+      await cerrar(page);
+    });
+  }
+
+  await prueba('mesero: girar (interrumpible, sin restos) y vuelve derecha al cerrar', async () => {
+    const page = await iphone(b);
+    await alMesero(page);
+    const g = page.locator('.mz-girar');
+    assert.equal(await g.getAttribute('aria-pressed'), 'false');
+    assert.equal(await g.getAttribute('aria-label'), 'Girar la pantalla para el mesero');
+    assert.equal(await page.locator('.mz-girar-t').innerText(), 'Girar');
+    await g.click();
+    assert.equal(await g.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('.mz-girar-t').innerText(), 'Enderezar');
+    await page.waitForFunction(() => document.getElementById('meseroIn')?.classList.contains('girada'), null, { timeout: 2000 });
+    // girar no mueve el foco
+    assert.notEqual(await enfocado(page), 'body[]');
+    await page.waitForTimeout(100);
+    assert.equal(await page.locator('#meseroIn').evaluate((e) => e.getAnimations().length), 0, 'quedó una animación');
+    // dos toques seguidos (el segundo a medio giro): regresa desde donde va, sin animaciones colgadas
+    await g.click();
+    await page.waitForTimeout(150);
+    await g.click();
+    await page.waitForTimeout(700);
+    const estado = await page.evaluate(() => ({
+      anim: document.getElementById('meseroIn')?.getAnimations().length,
+      girada: document.getElementById('meseroIn')?.classList.contains('girada'),
+      pulsado: document.querySelector('.mz-girar')?.getAttribute('aria-pressed'),
+      t: getComputedStyle(document.getElementById('meseroIn') as Element).transform,
+    }));
+    assert.equal(estado.anim, 0, 'quedó una animación colgada');
+    assert.equal(String(estado.girada), estado.pulsado, 'la clase y aria-pressed no coinciden');
+    assert.equal(estado.girada, true, 'dos toques (ida y regreso a medio camino) deben dejarla girada');
+    // al cerrar y volver a abrir, derecha
+    await page.locator('#mesero [data-close]').click();
+    await cerrada(page, 'mesero');
+    await page.locator('#pedido [data-act="waiter"]').click();
+    await page.locator('#mesero.open').waitFor();
+    assert.equal(await page.locator('#meseroIn').evaluate((e) => e.classList.contains('girada')), false);
+    assert.equal(await g.getAttribute('aria-pressed'), 'false');
+    await cerrar(page);
+  });
+
+  await prueba('mesero: a medio giro la tarjeta cabe entera (iPhone, 320, horizontal, iPad y escritorio)', async () => {
+    const tamanos: [string, Parameters<Browser['newContext']>[0]][] = [
+      ['iPhone 13', {}],
+      ['320×568', { viewport: { width: 320, height: 568 }, screen: { width: 320, height: 568 } }],
+      ['horizontal', { viewport: { width: 750, height: 342 }, screen: { width: 844, height: 390 } }],
+      ['iPad', { viewport: { width: 820, height: 1180 }, screen: { width: 820, height: 1180 } }],
+      ['escritorio', { viewport: { width: 1280, height: 800 }, screen: { width: 1280, height: 800 }, isMobile: false, hasTouch: false }],
+    ];
+    for (const [nombre, opciones] of tamanos) {
+      const page = await iphone(b, opciones);
+      await alMesero(page);
+      await page.waitForTimeout(400);
+      for (const r0 of [0, 180]) {
+        await page.locator('.mz-girar').click();
+        const fuera = await page.evaluate(() => {
+          const el = document.getElementById('meseroIn') as HTMLElement;
+          const caja = (document.getElementById('mesero') as HTMLElement).getBoundingClientRect();
+          const a = el.getAnimations()[0];
+          if (!a) return [-1];
+          a.pause();
+          const r: number[] = [];
+          for (let t = 0; t <= 520; t += 20) {
+            a.currentTime = t;
+            const x = el.getBoundingClientRect();
+            r.push(Math.max(caja.left - x.left, x.right - caja.right, caja.top - x.top, x.bottom - caja.bottom));
+          }
+          a.finish();
+          return r;
+        });
+        assert.ok(fuera.length > 20, `${nombre}: no hubo giro`);
+        assert.ok(fuera.every((f) => f <= 1), `${nombre} (desde ${r0}°): la tarjeta se sale ${Math.max(...fuera).toFixed(1)} px`);
+        await page.waitForFunction((g) => document.getElementById('meseroIn')?.classList.contains('girada') === g, r0 === 0);
+      }
+      await cerrar(page);
+    }
+  });
+
+  await prueba('mesero: el foco de teclado se ve sobre la madera y el «·» de la cabecera no se queda colgado', async () => {
+    const page = await iphone(b, { viewport: { width: 320, height: 568 }, screen: { width: 320, height: 568 } });
+    await page.goto(`${BASE}/?mesa=7&dia=martes`);
+    await page.locator('#d-gobernador .ctl-add').click();
+    await alPaso2(page);
+    await page.locator('#pd-nombre').fill('Ana');
+    await enviar(page);
+    await page.locator('#pedido[data-paso="listo"] #listoTit').waitFor();
+    await page.locator('[data-act="cambiar"]').click();
+    await page.locator('#pedido[data-paso="2"]').waitFor();
+    await page.locator('#pedido [data-act="waiter"]').focus();
+    await page.keyboard.press('Enter');
+    await page.locator('#mesero.open').waitFor();
+    // la cabecera: «Comer aquí» y «· Folio XXXX»; el punto viaja con el folio si baja de renglón
+    const meta = await page.locator('.mz-meta span').allTextContents();
+    assert.ok(meta.length === 2 && meta[1]!.startsWith('· ') && !meta[0]!.includes('·'), `meta: ${JSON.stringify(meta)}`);
+    await page.keyboard.press('Tab');
+    const foco = await page.evaluate(() => {
+      const a = document.activeElement as HTMLElement;
+      return { clase: a.className, visible: a.matches(':focus-visible'), color: getComputedStyle(a).outlineColor };
+    });
+    assert.equal(foco.clase, 'mz-girar');
+    assert.ok(foco.visible);
+    assert.equal(foco.color, 'rgb(189, 214, 245)', 'el foco sobre la madera va en azul claro');
+    await cerrar(page);
+  });
+
+  await prueba('mesero en horizontal: caben dos renglones completos entre la cabecera y el pie', async () => {
+    const page = await iphone(b, { viewport: { width: 750, height: 342 }, screen: { width: 844, height: 390 } });
+    await alMesero(page);
+    await page.waitForTimeout(450);
+    const r = await page.evaluate(() => {
+      const cuerpo = (document.querySelector('.mz-cuerpo') as HTMLElement).getBoundingClientRect();
+      const enteros = [...document.querySelectorAll('.mz-ren')].filter((x) => {
+        const c = x.getBoundingClientRect();
+        return c.top >= cuerpo.top - 0.5 && c.bottom <= cuerpo.bottom + 0.5;
+      }).length;
+      return { enteros, pista: getComputedStyle(document.querySelector('.mz-pista') as Element).display };
+    });
+    assert.ok(r.enteros >= 2, `solo ${r.enteros} renglón(es) completo(s)`);
+    assert.equal(r.pista, 'none');
+    await cerrar(page);
+  });
+
+  await prueba('mesero con «reducir movimiento»: abre y gira sin animaciones', async () => {
+    const page = await iphone(b, { reducedMotion: 'reduce' });
+    await alMesero(page);
+    const vivas = () => page.evaluate(() => document.getAnimations()
+      .filter((a) => Number((a.effect as KeyframeEffect | null)?.getComputedTiming().duration ?? 0) > 1)
+      .filter((a) => !!((a.effect as KeyframeEffect).target as Element | null)?.closest('#meseroIn'))
+      .map((a) => ((a.effect as KeyframeEffect).target as Element).className));
+    assert.deepEqual(await vivas(), []);
+    await page.locator('.mz-girar').click();
+    assert.deepEqual(await vivas(), []);
+    assert.equal(await page.locator('#meseroIn').evaluate((e) => e.classList.contains('girada')), true, 'debió girar al instante');
+    await page.locator('.mz-ren').first().click();
+    assert.deepEqual(await vivas(), []);
+    await cerrar(page);
+  });
+
+  await prueba('mesero: abrir, palomear y girar solo animan transform y opacity', async () => {
+    const page = await iphone(b);
+    await page.addInitScript(() => {
+      const w = window as unknown as { __props: Record<string, string[]> };
+      w.__props = {};
+      const ver = () => {
+        for (const a of document.getAnimations()) {
+          const ef = a.effect as KeyframeEffect | null;
+          const t = ef?.target as Element | null | undefined;
+          if (!t?.closest('#mesero')) continue;
+          const quien = `${t.tagName.toLowerCase()}.${String(t.getAttribute('class') ?? '').trim().split(/\s+/).join('.')}${ef?.pseudoElement ?? ''}`;
+          for (const k of ef?.getKeyframes() ?? []) {
+            for (const prop of Object.keys(k)) {
+              if (['offset', 'computedOffset', 'easing', 'composite'].includes(prop)) continue;
+              const lista = (w.__props[prop] ??= []);
+              if (!lista.includes(quien)) lista.push(quien);
+            }
+          }
+        }
+        requestAnimationFrame(ver);
+      };
+      requestAnimationFrame(ver);
+    });
+    await alMesero(page);
+    await page.waitForTimeout(450);
+    for (const id of ['gobernador', 'atun', 'gobernador']) { await page.locator(`.mz-ren[data-i="${id}"]`).click(); await page.waitForTimeout(120); }
+    await page.locator('.mz-girar').click();
+    await page.waitForTimeout(250);
+    await page.locator('.mz-girar').click();
+    await page.waitForTimeout(700);
+    await page.locator('.mz-girar').click();
+    await page.waitForTimeout(700);
+    await page.locator('#mesero [data-close]').click();
+    await cerrada(page, 'mesero');
+    const props = await page.evaluate(() => (window as unknown as { __props: Record<string, string[]> }).__props);
+    assert.ok(props['transform'] && props['opacity'], `no se registraron animaciones: ${JSON.stringify(props)}`);
+    // (la entrada, el giro, la barra y la palomita: transform; el fondo, la cifra, la foto y la pista: opacity)
+    assert.ok(props['transform'].some((q) => q.includes('mesero-in')), 'el giro no se registró');
+    const otras = Object.entries(props).filter(([k]) => !['transform', 'opacity'].includes(k));
+    assert.deepEqual(otras, [], 'animan propiedades que no son transform ni opacity');
+    await cerrar(page);
+  });
+
+  await prueba('mesero: la pantalla se queda encendida (wake lock) y sin él no pasa nada', async () => {
+    // sin wake lock (Safari viejo, Firefox): ni errores ni avisos
+    const sin = await iphone(b);
+    await sin.addInitScript(() => { delete (Navigator.prototype as unknown as Record<string, unknown>)['wakeLock']; });
+    await alMesero(sin);
+    assert.equal(await sin.evaluate(() => 'wakeLock' in navigator), false);
+    await sin.locator('.mz-ren').first().click();
+    await sin.locator('#mesero [data-close]').click();
+    await cerrada(sin, 'mesero');
+    await cerrar(sin);
+    // con un wake lock falso que cuenta: se pide al abrir y se suelta al cerrar
+    const page = await iphone(b);
+    await page.addInitScript(() => {
+      const w = window as unknown as { __wl: { pide: number; suelta: number } };
+      w.__wl = { pide: 0, suelta: 0 };
+      Object.defineProperty(Navigator.prototype, 'wakeLock', {
+        configurable: true,
+        get: () => ({
+          request: async () => {
+            w.__wl.pide++;
+            const s = { released: false, release: async () => { s.released = true; w.__wl.suelta++; }, addEventListener() {}, removeEventListener() {} };
+            return s;
+          },
+        }),
+      });
+    });
+    await alMesero(page);
+    await page.waitForFunction(() => (window as unknown as { __wl: { pide: number } }).__wl.pide === 1);
+    await page.locator('#mesero [data-close]').click();
+    await cerrada(page, 'mesero');
+    await page.waitForFunction(() => (window as unknown as { __wl: { suelta: number } }).__wl.suelta === 1);
+    // y otra vez (Atrás)
+    await page.locator('#pedido [data-act="waiter"]').click();
+    await page.locator('#mesero.open').waitFor();
+    await page.waitForFunction(() => (window as unknown as { __wl: { pide: number } }).__wl.pide === 2);
+    await page.goBack();
+    await cerrada(page, 'mesero');
+    await page.waitForFunction(() => (window as unknown as { __wl: { suelta: number } }).__wl.suelta === 2);
+    await cerrar(page);
+  });
+
+  await prueba('mesero: «Ya se mandó por WhatsApp» con el folio y, si cambia una nota, «luego cambió»', async () => {
+    const page = await iphone(b);
+    await page.goto(`${BASE}/?mesa=7&dia=martes`);
+    await page.locator('#d-gobernador .ctl-add').click();
+    await alPaso2(page);
+    // antes de enviar: sin aviso, y la otra salida por WhatsApp
+    await page.locator('#pedido [data-act="waiter"]').click();
+    await page.locator('#mesero.open').waitFor();
+    assert.equal(await page.locator('.mz-aviso').count(), 0);
+    assert.equal(await page.locator('[data-act="waiter-wa"]').count(), 1);
+    await page.locator('#mesero [data-close]').click();
+    await cerrada(page, 'mesero');
+    const { texto } = await enviar(page);
+    const folio = /#([A-Z0-9]{4})/.exec(texto)?.[1] ?? '';
+    await page.locator('#pedido[data-paso="listo"] #listoTit').waitFor();
+    await page.locator('[data-act="cambiar"]').click();
+    await page.locator('#pedido[data-paso="2"]').waitFor();
+    await page.locator('#pedido [data-act="waiter"]').click();
+    await page.locator('#mesero.open').waitFor();
+    const aviso = await page.locator('.mz-aviso').innerText();
+    assert.match(aviso, /Ya se mandó por WhatsApp/);
+    assert.match(aviso, new RegExp(`Con el folio ${folio}\\. No lo captures dos veces\\.`));
+    assert.match(await page.locator('.mz-meta').innerText(), new RegExp(`Folio ${folio}`));
+    // ya se mandó tal cual: no se ofrece mandarlo otra vez
+    assert.equal(await page.locator('[data-act="waiter-wa"]').count(), 0);
+    await page.locator('#mesero [data-close]').click();
+    await cerrada(page, 'mesero');
+    // una nota nueva: ahora «luego cambió»
+    await page.locator('[data-act="ver"]').click();
+    await page.locator('#pedido[data-paso="1"]').waitFor();
+    await page.locator('[data-line="gobernador"] [data-act="note"]').click();
+    await page.locator('#noteIn').fill('sin chile');
+    await page.locator('[data-act="save-note"]').click();
+    await page.locator('[data-act="continuar"]').click();
+    await page.locator('#pedido[data-paso="2"] [data-act="waiter"]').click();
+    await page.locator('#mesero.open').waitFor();
+    const cambio = await page.locator('.mz-aviso--cambio').innerText();
+    assert.match(cambio, /Se mandó por WhatsApp y luego cambió/);
+    assert.match(cambio, new RegExp(`Folio ${folio}\\. Esta lista es la buena`));
+    assert.match(await page.locator('.mz-nota').innerText(), /sin chile/i);
+    await cerrar(page);
+  });
+
+  await prueba('mesero: «Mejor mandarlo por WhatsApp» cierra y enfoca «Enviar»; sin el paso 2 no sale', async () => {
+    const page = await iphone(b);
+    await alMesero(page);
+    const otra = page.locator('[data-act="waiter-wa"]');
+    assert.equal(await otra.innerText(), 'Mejor mandarlo por WhatsApp');
+    await otra.click();
+    await cerrada(page, 'mesero');
+    await page.waitForFunction(() => document.activeElement?.id === 'waEnviar');
+    assert.ok(await abierta(page, 'pedido'), 'el pedido debió quedar abierto');
+    // no envió nada ni dejó pasos de más: Atrás regresa al paso 1
+    await page.goBack();
+    await page.locator('#pedido[data-paso="1"]').waitFor();
+    await cerrar(page);
+
+    // sin señal y sin el paso 2 bajado: el paso 1 ofrece enseñarlo al mesero, sin la salida por WhatsApp
+    const sin = await iphone(b);
+    await sin.route('**/pedido-ui*.js', (r) => r.abort());
+    await sin.goto(`${BASE}/?mesa=7&dia=martes`);
+    await sin.locator('#d-gobernador .ctl-add').click();
+    await sin.context().setOffline(true);
+    await sin.locator('#bar').click();
+    await sin.locator('#pedido.open').waitFor();
+    await sin.locator('[data-act="continuar"]').click();
+    await sin.locator('#pedido[data-paso="1"] .sin-paso2').waitFor();
+    await sin.locator('#pedido [data-act="waiter"]').click();
+    await sin.locator('#mesero.open').waitFor();
+    assert.match(await sin.locator('#meseroTitulo').innerText(), /Mesa 7/);
+    assert.equal(await sin.locator('[data-act="waiter-wa"]').count(), 0);
+    await sin.locator('.mz-ren').first().click();
+    assert.equal(await avance(sin), 'Todo anotado');
+    // (la carga fallida del paso 2 deja su aviso de red en la consola: aquí se espera)
+    errores.set(sin, (errores.get(sin) ?? []).filter((e) => !/Failed to (load|fetch)|ERR_|dynamically imported/i.test(e)));
+    await cerrar(sin);
+  });
+
+  await prueba('mesero en inglés: lo del mesero en español, lo del cliente en inglés', async () => {
+    const page = await iphone(b);
+    await page.goto(`${BASE}/?dia=martes`);
+    await page.locator('.lang [data-lang="en"]').click();
+    await page.locator('#d-gobernador .ctl-add').click();
+    await alPaso2(page);
+    await page.locator('input[name="tipo"][value="aqui"]').check();
+    await page.locator('#pd-mesa').fill('');
+    await page.locator('#pedido [data-act="waiter"]').click();
+    await page.locator('#mesero.open').waitFor();
+    assert.equal(await page.locator('#meseroTitulo').innerText(), 'Mi pedido');
+    assert.match(await page.locator('.mz-meta').innerText(), /Comer aquí · Sin mesa/);
+    assert.equal(await page.locator('.mz-girar').getAttribute('aria-label'), 'Turn the screen around for your server');
+    assert.equal(await page.locator('.mz-girar-t').innerText(), 'Flip');
+    assert.equal(await page.locator('[data-act="waiter-wa"]').innerText(), 'Send it on WhatsApp instead');
+    assert.match(await page.locator('.mz-pista').innerText(), /Toca cada platillo al anotarlo\./);
+    assert.equal(await page.locator('.mz-hoja').getAttribute('lang'), 'es');
+    // «¿Nadie viene?» y su botón son del cliente: en inglés, marcados en inglés
+    for (const sel of ['.mz-wa p', '[data-act="waiter-wa"]']) {
+      assert.equal(await page.locator(sel).evaluate((e) => e.closest('[lang]')?.getAttribute('lang')), 'en', `${sel} sin lang="en"`);
+    }
+    await page.locator('.mz-girar').click();
+    assert.equal(await page.locator('.mz-girar-t').innerText(), 'Flip back');
     await cerrar(page);
   });
 } finally {

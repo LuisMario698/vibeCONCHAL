@@ -281,7 +281,9 @@ try {
       assert.equal(viejo, '', 'el paso 2 no debió bajarse antes de agregar');
       // (el archivo vino de la copia: en el servidor ya no existe)
       const pedido = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => new URL(r.name).pathname).find((u) => /pedido-ui/.test(u)) ?? '');
-      assert.match(pedido, /^\/_astro\/pedido-ui\.[^-]+\.js$/, `se pidió ${pedido}`);
+      // (el de la versión nueva termina en «-v4.js»; el hash del viejo también puede llevar guiones, «C-qId4w1»)
+      assert.match(pedido, /^\/_astro\/pedido-ui\..+\.js$/, `se pidió ${pedido}`);
+      assert.doesNotMatch(pedido, /-v4\.js$/, `se pidió el de la versión nueva: ${pedido}`);
       assert.equal((await fetch(BASE + pedido)).status, 404, 'el servidor todavía tiene el paso 2 viejo: la prueba no prueba nada');
     } finally {
       servidor.demoraCarta = 0;

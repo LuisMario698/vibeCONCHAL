@@ -6,10 +6,11 @@
  *   un marco que se escala con la imagen en contraescala (logica/vuelo.ts), así que nunca se deforma; sus esquinas
  *   pasan de las de la lista a las de la ficha con un fundido entre dos capas (sin animar border-radius); lo blanco
  *   de la ficha va pegado al borde de abajo de la foto. Al regresar llega opaca y exacta a su lugar, y la foto de
- *   la lista toma su lugar en el mismo cuadro. El nombre sube, el precio entra rodando y un acento azul (el de la
- *   ostra) se asoma por la orilla de la foto cuando aterriza.
+ *   la lista toma su lugar en el mismo cuadro. El nombre sube y el precio entra rodando. Cuando la foto aterriza,
+ *   el aro azul claro (el trazo de la ostra) se dibuja por su orilla y se queda mientras la ficha está abierta.
  * - Agregar: una miniatura redonda de la foto vuela en arco hasta «Mi pedido»; al llegar, el contador rueda como
- *   odómetro y la barra late. El total rueda cuando cambia. «+ Agregar» ↔ «− n +» es CSS (global.css).
+ *   odómetro, la barra late y una ola azul claro sale del contador. El total rueda cuando cambia. «+ Agregar» ↔
+ *   «− n +» y el fondo bruma del platillo que ya está en el pedido son CSS (global.css y carta.css).
  * - La ola bajo la categoría activa y deslizar para cerrar las hojas.
  * La intro «La fachada» es solo CSS (intro.css) y la decide el <head> (Base.astro).
  *
@@ -17,6 +18,7 @@
  * - Las capas, la foto que vuela, la miniatura y los botones solo animan transform y opacity, con keyframes
  *   precalculadas (20 pasos, easing 'linear') de UNA curva: el resorte de logica/vuelo.ts. Sin clip-path, tamaños ni
  *   sombras animadas: todo corre en el compositor también en Safari (y el hilo principal queda libre).
+ *   Única excepción: el aro es un SVG chico; su trazo se dibuja con stroke-dashoffset, como la ola de la intro.
  * - Todo se puede interrumpir y revertir desde donde va: cada capa tiene un solo estado (cerrada, abriendo,
  *   abierta, cerrando) y un solo avance `s` (0 = cerrada, 1 = abierta); un tramo nuevo sale del valor y la velocidad
  *   actuales, con la misma curva y una duración proporcional a lo que falta. Nunca playbackRate negativo.
@@ -30,7 +32,7 @@
  * - Nada mueve el diseño, y el texto real (el que leen el lector de pantalla y las pruebas) cambia al instante: lo
  *   que rueda son pseudo-elementos encima.
  * - Con «reducir movimiento» todo es instantáneo; en modo `ligero` (poca memoria o ahorro de datos) la ficha sube
- *   como hoja, sin vuelo de foto ni acento.
+ *   como hoja, sin vuelo de foto; en los dos, el aro aparece ya dibujado.
  */
 import { cajaEntre, adentroBase, transformMarco, transformAdentro, enTramo, planear, pasos, type Caja } from './logica/vuelo.ts';
 
@@ -609,6 +611,7 @@ export function abrirCapa(dlg: HTMLDialogElement, origen?: Element | null): void
     ph?.classList.remove('espera');
     Object.assign(c, { estado: 'abierta', s: 1, velo: 1 });
     sincronizarInerte();
+    if (esFicha && media) aro(media, 0);
     return;
   }
   // (de la caja del <dialog>, que nunca se transforma: la hoja puede venir a medio camino)
@@ -641,7 +644,8 @@ function aterrizar(dlg: HTMLDialogElement, c: Capa): void {
   cancelar(c);
   Object.assign(c, { estado: 'abierta', s: 1, velo: 1 });
   sincronizarInerte();
-  if (conMarco && media && !ligero) acento(media);
+  // (después de un vuelo, 40 ms tras quitar la foto que voló; si subió como hoja, 120 ms después de llegar)
+  if (media && dlg.id === 'ficha') aro(media, conMarco ? 40 : 120);
 }
 
 /**
@@ -659,29 +663,122 @@ function entrarContenido(dlg: HTMLDialogElement): void {
   if (precio) precioRodando(precio, 160);
 }
 
+/* ================= el aro de la ficha ================= */
 /**
- * El acento azul de la ostra: un filo azul por la orilla de la foto de la ficha que aparece cuando la foto aterriza
- * y se desvanece. Es una capa aparte que solo cambia de opacidad (no se redibuja en cada cuadro).
+ * El aro azul claro (el trazo de la ostra) por la orilla de la foto de la ficha (o del bloque de madera si no tiene
+ * foto). Sale cuando la foto aterriza, `retraso` ms después: dos mitades que nacen juntas arriba al centro (bajo la
+ * agarradera), bajan por las esquinas redondas de la hoja y se encuentran abajo al centro, en 760 ms. Luego se queda
+ * (.fijo, sin animaciones vivas) mientras la ficha está abierta, esté o no en el pedido; es hijo de .ficha-media,
+ * así que se mueve con el scroll y con la hoja. Si la pantalla cambia de tamaño, se vuelve a trazar sin animar.
+ * El aro es un SVG chico; su trazo se dibuja con stroke-dashoffset, como la ola de la intro (única excepción a
+ * transform/opacity). Con «reducir movimiento» y en modo ligero aparece ya dibujado.
  */
-function acento(media: HTMLElement): void {
-  media.querySelector(':scope > .acento')?.remove();
-  const a = document.createElement('div');
-  a.className = 'acento';
-  a.setAttribute('aria-hidden', 'true');
-  media.append(a);
-  a.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }], { duration: 1300, easing: 'ease-in-out', fill: 'both' })
-    .finished.then(() => a.remove(), () => a.remove());
+const NS = 'http://www.w3.org/2000/svg';
+const ARO_DIBUJO = 760;
+/** Lo que vigila el tamaño de la foto mientras el aro está puesto (se suelta al quitarlo). */
+let aroVigia: { svg: SVGSVGElement; soltar: () => void } | null = null;
+function soltarVigia(svg?: Element): void {
+  if (!aroVigia || (svg && aroVigia.svg !== svg)) return;
+  aroVigia.soltar();
+  aroVigia = null;
 }
-/** Si la ficha se cierra mientras el acento se ve, se desvanece desde donde va (nunca desaparece de golpe). */
-function apagarAcento(dlg: HTMLDialogElement): void {
-  const a = dlg.querySelector<HTMLElement>('#fichaMedia > .acento');
-  if (!a) return;
-  const o = Number.parseFloat(getComputedStyle(a).opacity) || 0;
+/** La caja que rodea el aro: la foto de la ficha o, sin foto, el bloque de madera. */
+function cajaAro(media: HTMLElement): HTMLElement | null {
+  return media.querySelector<HTMLElement>(':scope > .ph, :scope > .ficha-sin');
+}
+/**
+ * Las dos mitades del aro (izquierda y derecha) para una foto de w × h: a 4 px de la orilla, radio 22 (26 − 4).
+ * `e`: cuánto pasa cada mitad del centro. Las líneas (opacas) se enciman 1.5 px en las costuras para que el suavizado
+ * no deje una rendija; los filos (translúcidos) se tocan justo, sin encimarse (si no, quedaría un punto oscuro).
+ */
+function mitadesAro(w: number, h: number, e: number): string[] {
+  const m = 4, r = 22, c = w / 2, H = n2(h - m), W = n2(w - m), izq = n2(c + e), der = n2(c - e);
+  return [
+    `M${izq} ${m}H${r + m}A${r} ${r} 0 0 0 ${m} ${r + m}V${H}H${izq}`,
+    `M${der} ${m}H${n2(w - r - m)}A${r} ${r} 0 0 1 ${W} ${r + m}V${H}H${der}`,
+  ];
+}
+/** Pone el tamaño del <svg> y el trazo de sus cuatro <path>. */
+function trazarAro(svg: SVGSVGElement, w: number, h: number): void {
+  svg.setAttribute('width', String(n2(w)));
+  svg.setAttribute('height', String(n2(h)));
+  svg.setAttribute('viewBox', `0 0 ${n2(w)} ${n2(h)}`);
+  const filo = mitadesAro(w, h, 0), linea = mitadesAro(w, h, 0.75);
+  svg.querySelectorAll('path').forEach((t, i) => t.setAttribute('d', (i < 2 ? filo : linea)[i % 2] ?? ''));
+}
+/** Quita el aro de la ficha de inmediato (sin desvanecer). */
+function quitarAro(media: Element | null | undefined): void {
+  media?.querySelectorAll(':scope > .aro').forEach((a) => { soltarVigia(a); a.remove(); });
+}
+function aro(media: HTMLElement, retraso: number): void {
+  // (si ya está puesto, como al regresar la ficha a su lugar tras deslizarla un poco, se queda como está)
+  if (media.querySelector(':scope > .aro:not(.apagando)')) return;
+  quitarAro(media);
+  const base = cajaAro(media);
+  if (!base) return;
+  const { width: w, height: h } = base.getBoundingClientRect();
+  if (w < 40 || h < 40) return;
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'aro');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  // primero los dos filos (debajo) y luego las dos líneas
+  for (let i = 0; i < 4; i++) {
+    const t = document.createElementNS(NS, 'path');
+    t.setAttribute('class', i < 2 ? 'aro-filo' : 'aro-linea');
+    t.setAttribute('pathLength', '1');
+    svg.append(t);
+  }
+  trazarAro(svg, w, h);
+  media.insertBefore(svg, media.querySelector(':scope > .grab'));
+  // si cambia el tamaño de la foto (giro del teléfono, otra ventana): se vuelve a trazar, ya dibujado
+  let tam = `${n2(w)}x${n2(h)}`;
+  const ajustar = () => {
+    const r = base.getBoundingClientRect();
+    if (`${n2(r.width)}x${n2(r.height)}` === tam || r.width < 40 || r.height < 40) return;
+    tam = `${n2(r.width)}x${n2(r.height)}`;
+    fijarAro(svg);
+    trazarAro(svg, r.width, r.height);
+  };
+  soltarVigia();
+  if (typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(ajustar);
+    ro.observe(base);
+    aroVigia = { svg, soltar: () => ro.disconnect() };
+  } else {
+    addEventListener('resize', ajustar);
+    aroVigia = { svg, soltar: () => removeEventListener('resize', ajustar) };
+  }
+  if (!animable(svg) || ligero) { svg.classList.add('fijo'); return; }
+  const anims = [...svg.querySelectorAll('path')].map((t) =>
+    t.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: ARO_DIBUJO, delay: retraso, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'both' }));
+  // ya dibujado: queda estático, sin animaciones vivas
+  anims[0]?.finished.then(() => { if (svg.isConnected && !svg.classList.contains('apagando')) fijarAro(svg); }, () => undefined);
+}
+/** El aro queda dibujado completo y sin animaciones. */
+function fijarAro(svg: Element): void {
+  svg.classList.add('fijo');
+  svg.querySelectorAll('path').forEach((t) => t.getAnimations().forEach((a) => a.cancel()));
+}
+/**
+ * Al cerrar (o interrumpir) la ficha, antes de que la foto salga: el trazo se queda donde iba y el aro se desvanece
+ * en 120 ms. Nunca viaja con la foto que regresa.
+ */
+function apagarAro(dlg: HTMLDialogElement): void {
+  const media = dlg.querySelector<HTMLElement>('#fichaMedia');
+  const a = media?.querySelector<SVGSVGElement>(':scope > .aro:not(.apagando)');
+  if (!media || !a) { quitarAro(media); return; }
+  soltarVigia(a);
+  const o = Number.parseFloat(getComputedStyle(a).opacity);
+  a.querySelectorAll('path').forEach((t) => t.getAnimations().forEach((x) => {
+    try { x.commitStyles(); } catch { /* sin estilos que fijar */ }
+    x.cancel();
+  }));
   a.getAnimations().forEach((x) => x.cancel());
-  if (o < 0.02 || !animable(a)) { a.remove(); return; }
-  a.style.opacity = String(n3(o));
-  a.animate([{ opacity: n3(o) }, { opacity: 0 }], { duration: 120, easing: 'ease-out', fill: 'forwards' })
-    .finished.then(() => a.remove(), () => a.remove());
+  if (!(o > 0.02) || !animable(a)) { a.remove(); return; }
+  a.classList.add('apagando');
+  const quitar = () => a.remove();
+  a.animate([{ opacity: n3(o) }, { opacity: 0 }], { duration: 120, easing: 'ease-out', fill: 'forwards' }).finished.then(quitar, quitar);
 }
 
 /**
@@ -733,7 +830,11 @@ export function cerrarCapa(dlg: HTMLDialogElement, despues: () => void, destino?
     sincronizarInerte();
     despues();
   };
-  apagarAcento(dlg);
+  // el aro nunca viaja con la foto: si la foto regresa volando, se quita en el mismo cuadro en que aparece la copia
+  // (que lo tapa); desvanecido, se vería un anillo vacío en el aire mientras la copia se encoge. Sin vuelo (la hoja
+  // baja, se desliza o se agregó), se desvanece en 120 ms mientras baja con la hoja.
+  if (regreso && lista && imgLista && ph) quitarAro(media);
+  else apagarAro(dlg);
   if (regreso && lista && imgLista && ph) {
     if (!c.marco && O && D) {
       c.marco = crearMarco(dlg, lista, imgLista, O, D);
@@ -764,7 +865,7 @@ function terminar(dlg: HTMLDialogElement, c: Capa): void {
   hoja.forEach((el) => { el.style.transform = ''; el.style.willChange = ''; });
   if (velo) velo.style.opacity = '';
   media?.querySelector(':scope > .ph')?.classList.remove('espera');
-  media?.querySelector(':scope > .acento')?.remove();
+  quitarAro(media);
   dlg.classList.remove('open', 'saliendo');
   if (dlg.open) dlg.close();
   dlg.inert = false;
@@ -1090,10 +1191,25 @@ function precioRodando(el: HTMLElement, retraso: number): void {
   ponerRueda(el, texto, cols, 'entra', retraso + 900 + cifras * 70, retraso);
 }
 
-/** El contador salta un poco al cambiar. */
+/** El contador salta un poco al cambiar, y del de la barra sale una ola azul claro. */
 function salto(el: HTMLElement): void {
   if (!animable(el)) return;
   el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.22)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+  if (el.id === 'barN' && !ligero) ola(el);
+}
+/** Un aro azul claro sale del contador de la barra, crece y se desvanece (520 ms; transform y opacity). */
+function ola(n: HTMLElement): void {
+  const bar = n.parentElement;
+  if (!bar) return;
+  bar.querySelector(':scope > .bar-ola')?.remove();
+  const o = document.createElement('span');
+  o.className = 'bar-ola';
+  o.setAttribute('aria-hidden', 'true');
+  o.style.left = `${n2(n.offsetLeft + n.offsetWidth / 2 - 17)}px`;
+  bar.append(o);
+  const quitar = () => o.remove();
+  o.animate([{ transform: 'scale(1)', opacity: 0.95 }, { transform: 'scale(1.85)', opacity: 0 }], { duration: 520, easing: EASE })
+    .finished.then(quitar, quitar);
 }
 
 /** «+ Agregar» se vuelve «− n +»: un pequeño pop del botón (los colores y textos los cruza el CSS). */

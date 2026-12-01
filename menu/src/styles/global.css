@@ -2,17 +2,33 @@
   Conchal · carta «Fachada»
   Arriba, la banda de madera café con el logo, como la fachada; abajo, todo blanco y la comida en grande.
   El azul (Azul Ostra) solo marca lo que se toca; el sol solo la promo; el rojo solo los avisos.
+  El azul claro (--azul, y --azul-bruma de fondo) quiere decir «lo tuyo / lo elegido / lo activo / el mar»: el
+  platillo que ya está en tu pedido, el aro de la ficha, el idioma activo, el campo en el que escribes, la ola.
+  - Nunca es color de texto sobre blanco o bruma (azul/blanco 1.5:1).
+  - Nunca es el único indicador sobre blanco: siempre va con la píldora ostra «− n +», una palomita, un número o un
+    filo ostra (--azul-filo encima de una foto).
+  - Lo neutro sigue en hueso, la promo en sol y los avisos en rojo.
+  - Texto piel sobre --azul pleno no (4.1:1); sobre bruma sí (5.3:1).
   Una columna de ancho de teléfono (máx. 430 px), centrada en escritorio.
 
   Este archivo: colores y medidas (tokens), la base y las piezas que se repiten (foto, botón Agregar, etiquetas).
   carta.css: la página. capas.css: el pedido, la ficha del platillo y la vista para el mesero.
   Contraste (WCAG 2.1): tinta/blanco 16.5:1 · piel/blanco 6.1:1 · blanco/madera 10.9:1 · blanco/ostra 9.1:1 ·
-  tinta/azul claro 11.1:1 · tinta/sol 8.9:1 · rojo/blanco 6.0:1 · rojo/hueso 5.3:1 · blanco/verde WhatsApp 3.6:1 (glifo).
+  tinta/azul claro 11.1:1 · tinta/sol 8.9:1 · rojo/blanco 6.0:1 · rojo/hueso 5.3:1 · blanco/verde WhatsApp 3.6:1 (glifo) ·
+  tinta/bruma 14.4:1 · ostra/bruma 7.9:1 · piel/bruma 5.3:1 · ostra-2/azul 7.7:1 · azul/madera 7.3:1 · azul/ostra 6.1:1 ·
+  tinta/azul-2 14.2:1 · piel/azul-2 5.3:1 · ostra/azul-2 7.8:1 · ostra/azul 6.1:1 · blanco/ostra 9.1:1 · piel/azul 4.1:1
+  (piel sobre --azul pleno NO: solo sobre bruma o --azul-2)
+  (tests/contraste.test.ts las vigila).
 */
 :root {
   --blanco: #FFFFFF; --hueso: #F6F1EC; --hueso-2: #EEE6DE;
   --madera: #5A3325; --tinta: #2B1B14; --piel: #7D5A4C;
   --ostra: #2C4A6E; --ostra-2: #223B59; --azul: #BDD6F5;
+  --azul-bruma: #E6F0FC;         /* el azul claro rebajado: solo para fondos grandes (lo que ya está en tu pedido) */
+  --azul-2: #E5EFFB;              /* el renglón ya anotado en la vista del mesero */
+  --azul-filo: rgba(34,59,89,.42); /* el filo ostra que acompaña al azul claro encima de una foto */
+  /* la ola azul claro (el mismo dibujo que la ola ostra de las categorías): bajo el logo y entre secciones */
+  --ola-azul: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8' viewBox='0 0 16 8'%3E%3Cpath d='M0 4 Q4 0.6 8 4 T16 4' fill='none' stroke='%23BDD6F5' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E");
   --sol: #F2B33D; --sol-claro: #FDF1DA; --rojo: #B23A1E;
   --wa: #179A50; --wa-2: #13833F; /* el verde de WhatsApp: solo en su glifo (la burbuja y el disco del botón) */
   --fondo: #E9E1D9;              /* detrás de la columna en escritorio */
@@ -86,6 +102,7 @@ a { color: inherit; }
 :focus { outline: none; }
 :focus-visible { outline: 3px solid var(--ostra); outline-offset: 2px; }
 [hidden] { display: none !important; }
+::selection { background: var(--azul); color: var(--tinta); }
 .sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 .serif { font-family: var(--serif); font-weight: 600; letter-spacing: -.012em; font-optical-sizing: auto; }

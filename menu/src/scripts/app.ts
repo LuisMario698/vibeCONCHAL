@@ -18,10 +18,11 @@ import { diaDePromo, promoDelDia } from './logica/promo.ts';
 import { totalComanda, contarPlatillos, formatoPrecio, sanearComanda, MAX_CANTIDAD, MAX_NOTA, type Comanda } from './logica/comanda.ts';
 import { saludoBurbuja } from './logica/enlace.ts';
 import { cortar } from './logica/texto.ts';
+import { cuadrosGiro } from './logica/giro.ts';
 import { resolverMesa, CLAVE_MESA } from './logica/mesa.ts';
 import { resolverNumeroPrueba, numeroWa, CLAVE_WA_PRUEBA } from './logica/numero.ts';
 import { coincide } from './logica/busqueda.ts';
-import { abrirCapa, cerrarCapa, deslizarParaCerrar, moverOla, contador, cifra, numero, alAgregar, brotar, latir, reducido, calentar, recienAbierta, entrarBurbuja, saltito } from './movimiento.ts';
+import { abrirCapa, cerrarCapa, deslizarParaCerrar, moverOla, contador, cifra, numero, alAgregar, brotar, latir, reducido, calentar, recienAbierta, entrarBurbuja, saltito, ligero } from './movimiento.ts';
 import type { UI, Ctx, Paso, Datos } from './pedido-tipos.ts';
 
 type Platillo = Datos['platillos'][number];
@@ -311,13 +312,13 @@ function ctlPedido(id: string): string {
     `<button type="button" data-act="inc" aria-label="${esc(`${t('incPre')} ${nm}`)}">+</button></div></div>`;
 }
 /** Las etiquetas del renglón: la promo de hoy, los avisos en rojo (crudo, picante) y las de la comanda (por encargo). */
-function etiquetasPedido(id: string): string[] {
+function etiquetasPedido(id: string, L: Idioma = S.lang): string[] {
   const out: string[] = [];
-  if (esPromo(id) && promo) out.push(`<span class="tag tag--promo">${esc(promo.etiqueta[S.lang])}</span>`);
+  if (esPromo(id) && promo) out.push(`<span class="tag tag--promo">${esc(promo.etiqueta[L])}</span>`);
   for (const k of plat(id).etiquetas) {
     const e = D.etiquetas[k];
-    if (e?.comanda) out.push(`<span class="tag${e.alerta ? ' tag--alerta' : ''}">${esc(e.comanda[S.lang])}</span>`);
-    else if (e?.alerta && e.enLista) out.push(`<span class="tag tag--alerta">${esc(e.texto[S.lang])}</span>`);
+    if (e?.comanda) out.push(`<span class="tag${e.alerta ? ' tag--alerta' : ''}">${esc(e.comanda[L])}</span>`);
+    else if (e?.alerta && e.enLista) out.push(`<span class="tag tag--alerta">${esc(e.texto[L])}</span>`);
   }
   return out;
 }
@@ -563,41 +564,206 @@ async function abrirDesdeBurbuja(opener: HTMLElement): Promise<void> {
   else void cargarUI().then(() => { if (isOpen('pedido') && S.paso === 1) void irAPaso(2, true); }, () => undefined);
 }
 
+/* ================= vista para el mesero ================= */
+/*
+ * Pantalla completa que el cliente le enseña al mesero: lo del mesero siempre en español y en grande (lo que toca el
+ * cliente, «Girar» y «Volver», en su idioma). Va en el JS inicial porque tiene que servir sin señal.
+ * - Palomear: el mesero toca cada renglón al anotarlo. Se recuerda mientras la página vive, por platillo, cantidad y
+ *   nota: si cambia la cantidad o la nota, ese renglón vuelve solo a «sin anotar».
+ * - Girar: el cliente voltea la pantalla 180° para que el mesero la lea de frente (la hoja gira como una tarjeta
+ *   sobre la mesa: se encoge a medio giro para caber acostada). Solo transform; un toque a medio giro lo regresa
+ *   desde donde va. Al cerrar, vuelve derecha.
+ * - Pantalla encendida (wake lock) mientras está abierta, si el teléfono lo permite; si no, nada (sin avisos).
+ */
+type DatosMesero = ReturnType<UI['mesero']>;
+const anotados = new Set<string>();
+let girada = false;
+let pantalla: WakeLockSentinel | null = null;
+let giro: Animation | null = null;
+let entradaMesero: Animation[] = [];
+const ICO = (d: string, w = 2) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICO_OK = (w = 3) => ICO('<path d="m5 12.5 4.5 4.5L19 7.5"/>', w);
+const ICO_GIRAR = ICO('<path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18.6 3v4.3h-4.3M5.4 21v-4.3h4.3"/>');
+const ICO_MANO = ICO('<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.8-2.4l-3-4a1.6 1.6 0 0 1 2.4-2L9 15"/>');
+const esM = (k: ClaveTexto, v?: Record<string, string | number>) => t(k, v, 'es');
+/** La clave de un renglón palomeado: platillo, cantidad y nota. */
+function claveAnotado(id: string): string {
+  const it = S.c.items[id];
+  return `${id}|${it?.q ?? 0}|${it?.note ?? ''}`;
+}
+
 function renderMesero(): void {
   const n = count();
   const tot = total();
-  const es = (k: ClaveTexto, v?: Record<string, string | number>) => t(k, v, 'es');
-  // si el pedido es para comer aquí, la mesa y el nombre del paso 2; si no, la del QR
-  const datos = ui?.mesero() ?? null;
-  const mesa = datos ? datos.mesa : S.mesa;
-  const titulo = mesa ? `Mesa ${mesa}` : es('waiterTitle');
-  const logo = $opt('.band .logo');
-  let h = `<div class="mesero-band"><div class="mesero-band-txt"><p class="kicker" lang="es">${esc(es('waiterK'))}</p>` +
-    `<h2 class="mesero-h serif" id="meseroTitulo" lang="es" tabindex="-1">${esc(titulo)}</h2>` +
-    (datos?.nombre ? `<p class="mesero-quien" lang="es">Nombre: ${esc(datos.nombre)}</p>` : '') +
-    (t('waiterNote') ? `<p class="mesero-note">${esc(t('waiterNote'))}</p>` : '') +
-    `</div>${logo ? logo.outerHTML.replace(/alt="[^"]*"/, 'alt="" aria-hidden="true"') : ''}</div>`;
-  h += '<div class="mesero-body"><ol class="mesero-list" lang="es">';
+  const datos: DatosMesero | null = ui?.mesero() ?? null;
+  const tipo = datos?.tipo ?? null;
+  // comer aquí: la mesa y el nombre del paso 2; si no, la del QR
+  const mesa = tipo === 'aqui' ? datos?.mesa ?? null : S.mesa;
+  const quien = datos?.nombre ?? '';
+  // (sin el paso 2 bajado, el folio que ya tenga la comanda guardada: sanearComanda ya lo revisó)
+  const folio = datos ? datos.folio : S.c.folio ?? null;
+  const enviado = datos?.enviado ?? 'no';
+  const aqui = esM('tipoAqui');
+  const tipoTxt = tipo === 'aqui' ? aqui : tipo === 'llevar' ? esM('tipoLlevar') : tipo === 'domicilio' ? esM('tipoDom') : S.mesa ? aqui : '';
+  const titulo = quien || (mesa ? aqui : esM('waiterTitle'));
+  // abajo del nombre: el tipo (si no es ya el título) y el folio (o «Sin mesa»; si el cuadro ya dice el folio, nada)
+  const meta = [tipoTxt !== titulo ? tipoTxt : '', mesa && folio ? `${esM('waiterFolio')} ${folio}` : !mesa && tipoTxt === aqui ? esM('waiterSinMesa') : '']
+    // (el «·» va dentro del span que le sigue: si ese baja de renglón, el punto baja con él y no se queda colgado)
+    .filter(Boolean).map((x, i) => `<span>${i ? '· ' : ''}${esc(x)}</span>`).join(' ');
+  const cuadro = mesa ? `<span class="kicker">${esc(esM('waiterMesa'))}</span><b>${esc(mesa)}</b>`
+    : folio ? `<span class="kicker">${esc(esM('waiterFolio'))}</span><b class="mz-fol">${esc(folio)}</b>`
+    : document.getElementById('i-ostra') ? '<svg focusable="false"><use href="#i-ostra"/></svg>' : '';
+
+  // el título para el lector de pantalla: «Mesa 7. Nombre: Ana» (lo visible es solo «Ana»; la mesa va en el cuadro)
+  const mesaSr = mesa ? `${esM('waiterMesa')} ${mesa}. ` : '';
+  const h2 = quien ? `<span class="sr">${esc(`${mesaSr}Nombre: ${quien}`)}</span><span aria-hidden="true">${esc(quien)}</span>`
+    : `${mesaSr ? `<span class="sr">${esc(mesaSr)}</span>` : ''}${esc(titulo)}`;
+  let h = `<header class="mz-cab"><div class="mz-fila"><div class="mz-mesa${mesa?.length === 3 ? ' mz-mesa--3' : ''}" aria-hidden="true">${cuadro}</div>` +
+    `<div class="mz-txt" lang="es"><p class="kicker">${esc(esM('waiterK'))}</p>` +
+    `<h2 class="serif" id="meseroTitulo" lang="es" tabindex="-1">${h2}</h2>` +
+    (meta ? `<p class="mz-meta">${meta}</p>` : '') + '</div>' +
+    `<button type="button" class="mz-girar" data-act="waiter-flip" aria-pressed="${girada}" aria-label="${esc(t('waiterFlipAria'))}">${ICO_GIRAR}` +
+    `<span class="mz-girar-t" aria-hidden="true">${esc(t(girada ? 'waiterUnflip' : 'waiterFlip'))}</span></button></div>` +
+    '<div class="mz-avance" lang="es"><span class="mz-avance-t"></span><span class="mz-barra"><i></i></span></div>' +
+    (t('waiterNote') ? `<p class="mz-en">${esc(t('waiterNote'))}</p>` : '') + '</header>';
+
+  h += '<div class="mz-cuerpo"><div class="mz-hoja" lang="es">';
+  if (enviado !== 'no') {
+    const igual = enviado === 'igual';
+    h += `<div class="mz-aviso${igual ? '' : ' mz-aviso--cambio'}"><span class="mz-disco" aria-hidden="true">${igual ? ICO_OK(2.8) : '!'}</span>` +
+      `<p><b>${esc(esM(igual ? 'waiterEnviadoT' : 'waiterCambioT'))}</b> ${esc(esM(igual ? 'waiterEnviado' : 'waiterCambio', { f: folio ?? '' }))}</p></div>`;
+  }
+  h += `<p class="mz-pista">${ICO_MANO}<span class="mz-pista-t"><span>${esc(esM('waiterPista'))}</span><span>${esc(esM('waiterPista2'))}</span></span></p><ol class="mz-lista">`;
+  const vivas = new Set<string>();
   for (const id of S.c.order) {
     const it = S.c.items[id];
     if (!it) continue;
     const p = plat(id);
-    h += `<li><span class="mesero-q">${it.q}</span><span class="mesero-n serif">${esc(p.nombre.es)}` +
-      (p.precio !== null ? `<span class="mesero-x">${esc(formatoPrecio(p.precio))} c/u</span>` : '') +
-      (it.note ? `<span class="mesero-x nota">${esc(es('noteLabel'))}: ${esc(it.note)}</span>` : '') +
-      '</span></li>';
+    const k = claveAnotado(id);
+    vivas.add(k);
+    const m = etiquetasPedido(id, 'es');
+    if (p.precio !== null) m.push(`<span>${esc(formatoPrecio(p.precio))} c/u</span>`);
+    // (la foto es un <span>: un <div> no va dentro de un botón)
+    const foto = fotoPedido(id, '(max-width: 359px) 44px, 52px', 'mz-foto').replace(/^<div/, '<span').replace(/<\/div>$/, '</span>');
+    h += `<li><button type="button" class="mz-ren" data-i="${esc(id)}" aria-pressed="${anotados.has(k)}">` +
+      `<span class="mz-q${it.q > 1 ? ' mas' : ''}" aria-hidden="true">${it.q}<small>×</small></span>${foto}` +
+      `<span class="mz-c"><span class="mz-n serif"><span class="sr">${it.q} × </span>${esc(p.nombre.es)}</span>` +
+      (m.length ? `<span class="mz-m">${m.join('')}</span>` : '') +
+      (it.note ? `<span class="mz-nota"><span class="kicker">${esc(esM('waiterNota'))}</span> ${esc(it.note)}</span>` : '') +
+      `</span><span class="mz-ok" aria-hidden="true"><i>${ICO_OK()}</i></span></button></li>`;
   }
+  for (const k of anotados) if (!vivas.has(k)) anotados.delete(k);
   h += '</ol>';
   if (promo && S.c.order.some(esPromo)) {
-    h += `<p class="mesero-promo" lang="es"><span class="tag tag--promo">2×1</span><span><strong>${esc(es('waiterPromo'))}</strong> ${esc(promo.mesero)}</span></p>`;
+    h += `<p class="mz-promo"><span class="tag tag--promo">2×1</span><span><strong>${esc(esM('waiterPromo'))}</strong> ${esc(promo.mesero)} ${esc(esM('waiterPromoFin'))}</span></p>`;
   }
-  h += '</div><div class="mesero-foot">';
+  // ¿nadie viene? en el paso 2 (y si no se mandó ya tal cual), la otra salida: mandarlo por WhatsApp
+  if (ui && !S.sinPaso2 && isOpen('pedido') && S.paso === 2 && enviado !== 'igual') {
+    h += `<div class="mz-wa" lang="${S.lang}"><p>${esc(t('waiterOtraP'))}</p><button type="button" class="btn btn--linea" data-act="waiter-wa">` +
+      `<svg aria-hidden="true" focusable="false"><use href="#i-wa"/></svg>${esc(t('waiterOtra'))}</button></div>`;
+  }
+  h += '</div></div><footer class="mz-pie"><div class="mz-suma" lang="es">';
   h += tot !== null
-    ? `<div class="sum" lang="es"><span>${esc(es('total'))}</span><strong>${esc(formatoPrecio(tot))}</strong></div>`
-    : `<div class="sum" lang="es"><span>${esc(es('waiterCount', { n: articulos(n, 'es') }))}</span></div>`;
-  if (D.demo) h += `<p class="fine" lang="es">${esc(es('waiterDemo'))}</p>`;
-  h += `<button type="button" class="btn" data-close>${esc(t('back'))}</button></div>`;
-  $('#meseroIn').innerHTML = h;
+    ? `<span class="kicker">${esc(esM('total'))}</span><strong>${esc(formatoPrecio(tot))}</strong><small>${esc(articulos(n, 'es'))}</small>`
+    : `<strong class="mz-cuenta">${esc(esM('waiterCount', { n: articulos(n, 'es') }))}</strong>`;
+  if (D.demo) h += `<small>${esc(esM('waiterDemo'))}</small>`;
+  h += `</div><button type="button" class="btn" data-close>${esc(t('back'))}</button></footer>`;
+  const el = $('#meseroIn');
+  el.innerHTML = h;
+  el.classList.toggle('girada', girada);
+  wireImages(el);
+  pintarAvance();
+}
+/** «Anotados 2 de 3», la barra y la pista (sin volver a pintar los renglones: sus transiciones siguen). */
+function pintarAvance(): { a: number; n: number } {
+  const el = $('#meseroIn');
+  const rens = $$('.mz-ren', el);
+  const n = rens.length;
+  const a = rens.filter((r) => r.getAttribute('aria-pressed') === 'true').length;
+  const txt = $opt('.mz-avance-t', el);
+  if (txt) txt.innerHTML = n && a === n ? `${ICO_OK()}${esc(esM('waiterTodo'))}` : esc(esM('waiterAnotados', { a, n }));
+  const barra = $opt('.mz-barra i', el);
+  if (barra) barra.style.transform = `scaleX(${n ? a / n : 0})`;
+  const pista = $$('.mz-pista-t > span', el);
+  // (aria-hidden="true" explícito: un aria-hidden vacío no oculta nada y el lector leería las dos frases)
+  pista.forEach((s, i) => { if ((i === 1) !== a > 0) s.setAttribute('aria-hidden', 'true'); else s.removeAttribute('aria-hidden'); });
+  $opt('.mz-pista', el)?.classList.toggle('ya', a > 0);
+  return { a, n };
+}
+function palomear(ren: HTMLElement): void {
+  const k = claveAnotado(ren.dataset['i'] ?? '');
+  const on = !anotados.has(k);
+  if (on) anotados.add(k);
+  else anotados.delete(k);
+  ren.setAttribute('aria-pressed', String(on));
+  const { a, n } = pintarAvance();
+  navigator.vibrate?.(8);
+  const live = $opt('[data-live]', dialogo('mesero'));
+  if (live) {
+    live.lang = 'es';
+    live.textContent = a === n ? esM('waiterLiveTodo') : esM('waiterLive', { a, n });
+  }
+}
+function pintarGiro(): void {
+  const b = $opt('#meseroIn .mz-girar');
+  if (!b) return;
+  b.setAttribute('aria-pressed', String(girada));
+  const txt = $opt('.mz-girar-t', b);
+  if (txt) txt.textContent = t(girada ? 'waiterUnflip' : 'waiterFlip');
+}
+/** Gira 180° (o endereza). A medio giro, otro toque lo regresa desde donde va; al terminar queda la clase .girada. */
+function girar(): void {
+  const el = $('#meseroIn');
+  if (giro?.playState === 'running') { giro.reverse(); girada = !girada; pintarGiro(); return; }
+  const r0 = girada ? 180 : 0;
+  girada = !girada;
+  pintarGiro();
+  if (reducido() || ligero || typeof el.animate !== 'function') { el.classList.toggle('girada', girada); return; }
+  const a = el.animate(cuadrosGiro(el.offsetWidth, el.offsetHeight, r0), { duration: 520, easing: 'cubic-bezier(.45,0,.25,1)' });
+  giro = a;
+  a.onfinish = () => { el.classList.toggle('girada', girada); a.cancel(); if (giro === a) giro = null; };
+}
+/** Vuelve derecha (al cerrar). */
+function enderezar(): void {
+  giro?.cancel();
+  giro = null;
+  girada = false;
+  $('#meseroIn').classList.remove('girada');
+}
+/** Que la pantalla no se apague mientras el mesero lee (si el teléfono lo permite; si no, nada). */
+async function pedirPantalla(): Promise<void> {
+  if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || (pantalla && !pantalla.released)) return;
+  try { pantalla = await navigator.wakeLock.request('screen'); } catch { pantalla = null; }
+  // (se cerró mientras contestaba)
+  if (pantalla && !isOpen('mesero')) soltarPantalla();
+}
+function soltarPantalla(): void {
+  void pantalla?.release().catch(() => undefined);
+  pantalla = null;
+}
+function abrirMesero(opener: HTMLElement): void {
+  renderMesero();
+  openLayer('mesero', opener, '#meseroTitulo');
+  void pedirPantalla();
+  // entrada: el papel sale de abajo del troquel y el cuadro de la mesa aparece con un saltito (solo transform y opacity)
+  entradaMesero.forEach((x) => x.cancel());
+  entradaMesero = [];
+  const hoja = $opt('#meseroIn .mz-hoja');
+  const caja = $opt('#meseroIn .mz-mesa');
+  if (!hoja || !caja || reducido() || ligero || typeof hoja.animate !== 'function') return;
+  entradaMesero = [
+    hoja.animate([{ transform: 'translateY(-40px)', opacity: 0 }, { opacity: 1, offset: 0.35 }, { transform: 'none', opacity: 1 }],
+      { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }),
+    caja.animate([{ transform: 'scale(.86)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+      { duration: 320, delay: 60, easing: 'cubic-bezier(.34,1.4,.64,1)', fill: 'backwards' }),
+  ];
+}
+/** «Mejor mandarlo por WhatsApp»: cierra la vista (como «Volver») y deja el foco en «Enviar por WhatsApp»; no envía. */
+function meseroAWhatsApp(): void {
+  const arriba = stack[stack.length - 1];
+  const wa = $opt('#waEnviar');
+  if (arriba?.id === 'mesero' && wa) arriba.opener = wa;
+  requestClose();
 }
 
 /* ================= burbuja de WhatsApp ================= */
@@ -720,6 +886,8 @@ function renderFicha(): void {
       : `<p class="ficha-otro" lang="en">${esc(p.nombre.en)}</p>`;
   }
   if (p.precio !== null) h += `<p class="ficha-precio price" id="fichaPrecio">${esc(formatoPrecio(p.precio))}</p>`;
+  // (junto al precio, a la vista sin deslizar: «Ya tienes 2 en tu pedido» en la píldora azul claro)
+  h += '<p class="ficha-ya" id="fichaYa" aria-live="polite"></p>';
   const tags: string[] = [];
   if (esPromo(id) && promo) tags.push(`<li class="tag tag--promo">${esc(promo.etiqueta[L])}</li>`);
   for (const k of p.etiquetas) {
@@ -735,7 +903,6 @@ function renderFicha(): void {
     if (e) avisos.push(`<li class="${e.alerta ? 'alerta' : ''}"><b>${esc(e.aviso.titulo[L])}</b>${esc(e.aviso.texto[L])}</li>`);
   }
   if (avisos.length) h += `<ul class="avisos">${avisos.join('')}</ul>`;
-  h += '<p class="ficha-ya" id="fichaYa" aria-live="polite"></p>';
   $('#fichaBody').innerHTML = h;
   $('#fichaFoot').innerHTML =
     `<div class="paso" role="group" aria-label="${esc(t('fichaQty'))}">` +
@@ -746,6 +913,8 @@ function renderFicha(): void {
   wireImages($('#fichaMedia'));
   renderFichaEstado();
 }
+/** La palomita blanca del disco ostra de «Ya tienes n en tu pedido». */
+const PALOMITA = '<svg viewBox="0 0 24 24" focusable="false"><path d="m6 12.5 4 4 8-9"/></svg>';
 /** Lo que cambia sin volver a pintar la ficha: la cantidad elegida, el botón «Agregar · $» y cuántos ya lleva. */
 function renderFichaEstado(): void {
   const id = S.ficha.id;
@@ -758,7 +927,10 @@ function renderFichaEstado(): void {
   $<HTMLButtonElement>('[data-act="f-dec"]', $('#fichaFoot')).disabled = S.ficha.n <= 1;
   $<HTMLButtonElement>('[data-act="f-inc"]', $('#fichaFoot')).disabled = S.ficha.n >= max;
   $('#fichaAdd').textContent = p.precio !== null ? `${t('fichaAdd')} · ${formatoPrecio(p.precio * S.ficha.n)}` : t('fichaAdd');
-  $('#fichaYa').textContent = ya ? t('fichaHave', { n: ya }) : '';
+  const yaEl = $('#fichaYa');
+  const yaTexto = ya ? t('fichaHave', { n: ya }) : '';
+  if (yaEl.textContent !== yaTexto) yaEl.innerHTML = ya ? `<span class="ficha-ya-ok" aria-hidden="true">${PALOMITA}</span>${esc(yaTexto)}` : '';
+  dialogo('ficha').toggleAttribute('data-en-pedido', ya > 0);
 }
 /** La ficha que ya quedó pintada (cerrada) desde que el dedo tocó su foto o su nombre. */
 let fichaPreparada: string | null = null;
@@ -829,6 +1001,7 @@ function closeTop(instantaneo = false): void {
   const fichaId = S.ficha.id;
   if (L.id === 'pedido') { S.confirmClear = false; S.editing = null; S.notaAntes = ''; hacia = null; ui?.alCerrar(); }
   if (L.id === 'ficha') S.ficha = { id: null, n: 1 };
+  if (L.id === 'mesero') { soltarPantalla(); entradaMesero.forEach((x) => x.cancel()); entradaMesero = []; }
   if (!stack.length) root.classList.remove('locked');
   esconderBurbuja();
   $('#bar').setAttribute('aria-expanded', isOpen('pedido') ? 'true' : 'false');
@@ -836,6 +1009,8 @@ function closeTop(instantaneo = false): void {
   const origen = L.id === 'ficha' && fichaId ? fotoDe(fichaId, L.opener) ?? (L.opener instanceof Element ? L.opener.closest('.dish') : null) : null;
   const agrego = L.id === 'ficha' && dlg.dataset['salida'] === 'agregar';
   cerrarCapa(dlg, () => {
+    // (la vista del mesero vuelve derecha ya cerrada: girarla de regreso durante el fundido se vería)
+    if (L.id === 'mesero' && !isOpen('mesero')) enderezar();
     // el foco regresa cuando la capa ya cerró (mientras está abierta, lo de abajo está inerte)
     const o = L.opener;
     const bar = $('#bar');
@@ -1184,6 +1359,17 @@ function setup(): void {
     });
     if (id !== 'mesero') deslizarParaCerrar(dlg, requestClose);
   });
+  // la vista del mesero: palomear un renglón, girar y «Mejor mandarlo por WhatsApp»
+  dialogo('mesero').addEventListener('click', (e) => {
+    const tgt = e.target instanceof Element ? e.target : null;
+    const ren = tgt?.closest<HTMLElement>('.mz-ren');
+    if (ren) { palomear(ren); return; }
+    const act = tgt?.closest<HTMLElement>('[data-act]')?.dataset['act'];
+    if (act === 'waiter-flip') girar();
+    else if (act === 'waiter-wa') meseroAWhatsApp();
+  });
+  // la pantalla encendida se suelta sola al cambiar de app: al volver, se pide otra vez
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && isOpen('mesero')) void pedirPantalla(); });
   // Escape cierra la capa de arriba (las hojas no son modales: el navegador no manda «cancel»). La nota del pedido
   // y el buscador usan su propio Escape (preventDefault)
   document.addEventListener('keydown', (e) => {
@@ -1217,7 +1403,7 @@ function setup(): void {
     else if (act === 'dec') sumar(id, -1);
     else if (act === 'note') { S.editing = id; S.notaAntes = S.c.items[id]?.note ?? ''; renderPedido(); }
     else if (act === 'save-note') saveNote();
-    else if (act === 'waiter') { renderMesero(); openLayer('mesero', b, '#meseroTitulo'); }
+    else if (act === 'waiter') abrirMesero(b);
     else if (act === 'continuar') void irAPaso(2, true);
     else if (act === 'ver' || act === 'cambiar') pasoAtras();
     else if (act === 'clear') { S.confirmClear = true; renderPedido(); }
@@ -1227,6 +1413,7 @@ function setup(): void {
       S.c = { items: {}, order: [] };
       S.confirmClear = false;
       S.editing = null;
+      anotados.clear();
       save();
       ids.forEach((x) => updateCtl(x));
       // desde el paso 2 o «listo»: la hoja vuelve al paso 1 (vacía) y se quitan sus pasos del historial

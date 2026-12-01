@@ -25,7 +25,9 @@
 .circ:active { transform: scale(.92); background: var(--hueso-2); }
 .pasos { display: flex; align-items: center; gap: 6px; color: var(--piel); margin-bottom: 3px; }
 .raya { position: relative; width: 16px; height: 4px; border-radius: 4px; background: var(--ostra); }
-.raya-2 { background: var(--hueso-2); margin-right: 6px; }
+.raya-2 { background: var(--azul); margin-right: 6px; }
+/* (la agarradera del pedido en azul claro: decorativa, junto al texto «Paso 1 de 2») */
+.pedido .grab { background: var(--azul); }
 .raya-2 i { position: absolute; inset: 0; border-radius: inherit; background: var(--ostra); opacity: 0; transition: opacity 200ms var(--ease); }
 .pedido[data-paso="2"] .raya-2 i { opacity: 1; }
 .pedido:is([data-paso="listo"], .vacio) .pasos { display: none; }
@@ -36,8 +38,9 @@
 
 /* ---------- paso 1: los platillos con su foto ---------- */
 .lns { display: flex; flex-direction: column; gap: 10px; }
-.ln { display: grid; grid-template-columns: 88px minmax(0, 1fr); column-gap: 14px; row-gap: 4px; padding: 12px; border-radius: 20px; background: var(--hueso); --tag-bg: #fff; }
-.ln-foto { position: relative; width: 88px; height: 88px; border-radius: 14px; overflow: hidden; }
+/* cada platillo del pedido es «lo tuyo»: tarjeta bruma (tinta 14.4:1, «Nota:» en piel 5.3:1, «Cambiar» en ostra 7.9:1) */
+.ln { display: grid; grid-template-columns: 88px minmax(0, 1fr); column-gap: 14px; row-gap: 4px; padding: 12px; border-radius: 20px; background: var(--azul-bruma); --tag-bg: #fff; }
+.ln-foto { position: relative; width: 88px; height: 88px; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 2.5px #fff; }
 .ln-foto.sinfoto { display: grid; place-items: center; background-color: var(--madera); background-image: var(--listones); color: #fff; }
 .ln-foto.sinfoto svg { width: 66%; height: auto; fill: var(--azul); }
 .ln-foto.sinfoto b { font-family: var(--serif); font-weight: 600; font-size: 34px; line-height: 1; }
@@ -111,7 +114,8 @@ legend { padding: 0; }
   font: 400 17px/1.3 var(--sans); -webkit-appearance: none; appearance: none; scroll-margin-bottom: calc(var(--pie-alto, 160px) + 16px); scroll-margin-top: 16px;
 }
 .campo-in::placeholder { color: var(--piel); opacity: 1; } /* (piel sólido: 5.3:1 sobre hueso; el ejemplo de la calle es ayuda de verdad) */
-.campo-in:focus-visible { outline: none; background: #fff; box-shadow: inset 0 0 0 2px var(--ostra); }
+/* el campo en el que escribes: filo ostra (el indicador) y halo azul claro */
+.campo-in:focus-visible { outline: none; background: #fff; box-shadow: inset 0 0 0 2px var(--ostra), 0 0 0 4px var(--azul); }
 .campo-in[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--rojo); }
 textarea.campo-in { height: auto; min-height: 52px; max-height: calc(3lh + 28px); padding-block: 14px; resize: none; field-sizing: content; overflow-wrap: anywhere; }
 select.campo-in {
@@ -129,7 +133,8 @@ select.campo-in {
 .mesa-bloque { display: grid; grid-template-columns: auto 76px minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--azul); }
 .mesa-bloque .lbl { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 22px; letter-spacing: -.012em; }
 .mesa-in { width: 76px; height: 56px; padding: 0 6px; border: 0; border-radius: 14px; background: #fff; color: var(--tinta); text-align: center; font: 800 24px/1 var(--sans); font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; scroll-margin-bottom: calc(var(--pie-alto, 160px) + 16px); }
-.mesa-in:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ostra); }
+/* (la mesa va sobre el bloque azul claro: ahí el halo es blanco) */
+.mesa-in:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ostra), 0 0 0 4px #fff; }
 .mesa-in[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--rojo); }
 .mesa-bloque p { font-size: 14px; line-height: 1.3; }
 /* (el error de la mesa va debajo del bloque, sobre blanco: el rojo sobre el azul no llega a 4.5:1) */
@@ -169,8 +174,8 @@ select.campo-in {
 /* el pie del paso 2: resumen, el renglón de contexto (o de error) y «Enviar pedido por WhatsApp» */
 .resumen { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .minis { display: flex; flex: none; }
-.mini { position: relative; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #fff; background: var(--foto); }
-.mini + .mini { margin-left: -10px; }
+.mini { position: relative; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--azul); background: var(--foto); }
+.mini + .mini { margin-left: -8px; }
 .mini .ph { position: absolute; inset: 0; }
 .mini.sinfoto { background-color: var(--madera); background-image: var(--listones); }
 .res-n { font-size: 14px; color: var(--piel); white-space: nowrap; }
@@ -200,7 +205,8 @@ select.campo-in {
 .listo h2 { font-size: 28px; line-height: 1.1; text-wrap: balance; }
 .listo-sub { margin-top: 10px; font-size: 16px; line-height: 1.45; color: var(--piel); text-wrap: balance; }
 .listo-sub b { color: var(--tinta); }
-.folio { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 8px; margin-top: 18px; padding: 9px 16px; border-radius: 999px; background: var(--hueso); font-size: 15px; color: var(--piel); }
+/* el folio en azul claro: la etiqueta en ostra-2 (7.7:1) y el número en tinta (11.1:1) */
+.folio { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 8px; margin-top: 18px; padding: 9px 16px; border-radius: 999px; background: var(--azul); font-size: 15px; color: var(--ostra-2); }
 .folio .kicker { font-size: 11px; letter-spacing: .14em; }
 .folio b { font-size: 18px; font-weight: 800; letter-spacing: .08em; color: var(--tinta); }
 .no-abrio { align-self: stretch; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--hueso-2); text-align: left; }
@@ -208,12 +214,16 @@ select.campo-in {
 .dos { display: flex; gap: 8px; margin-top: 10px; }
 .dos .btn { flex: 1 1 0; min-width: 0; min-height: 52px; width: auto; padding-inline: 12px; white-space: nowrap; font-size: 16px; }
 .dos .corto { display: none; }
+/* «Reintentar» y «Copiar»: cortos para que quepan lado a lado. Los largos («Intentar de nuevo», «Copiar el pedido»)
+   con el ícono no caben ni en la columna más ancha (430): a 390 el ícono pisaba el borde. */
+@media (max-width: 429px) { .dos .largo { display: none; } .dos .corto { display: inline; } }
 .dos .btn svg { width: 20px; height: 20px; flex: none; }
 .dos .btn .wa-g { fill: currentColor; }
 .dos .btn .i-copiar { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .no-abrio .ayuda { margin-top: 8px; }
 .copia-a-mano { margin-top: 10px; }
 .copia-a-mano textarea { width: 100%; min-height: 160px; padding: 12px; border: 0; border-radius: 14px; background: var(--hueso); font: 16px/1.45 var(--sans); color: var(--tinta); }
+.copia-a-mano textarea:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ostra), 0 0 0 4px var(--azul); }
 .vista { align-self: stretch; margin-top: 18px; border-radius: 18px; background: var(--hueso); text-align: left; }
 .vista summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 0 16px; font-weight: 700; color: var(--ostra); cursor: pointer; list-style: none; }
 .vista summary::-webkit-details-marker { display: none; }
@@ -284,9 +294,6 @@ select.campo-in {
   /* «Seguir viendo la carta» y «Vaciar pedido» no caben lado a lado: uno debajo del otro, cada uno en un renglón */
   .fin-lista { flex-direction: column; align-items: center; gap: 0; }
   .fin-lista .txtbtn { white-space: nowrap; }
-  /* «Reintentar» y «Copiar»: cortos para que quepan lado a lado */
-  .dos .largo { display: none; }
-  .dos .corto { display: inline; }
 }
 /* letra al 200 %: los tipos en renglones */
 @media (max-width: 300px) {

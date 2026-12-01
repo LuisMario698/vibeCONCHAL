@@ -810,7 +810,16 @@ export function crear(ctx: Ctx): UI {
       h?.focus({ preventScroll: true });
     },
     mesero() {
-      return S.tipo === 'aqui' ? { mesa: /^\d{1,3}$/.test(S.datos.mesa.trim()) ? S.datos.mesa.trim() : null, nombre: S.datos.nombre.trim().slice(0, MAX_CLIENTE.nombre) } : null;
+      const aqui = S.tipo === 'aqui';
+      const mesa = S.datos.mesa.trim();
+      return {
+        mesa: aqui && /^\d{1,3}$/.test(mesa) ? mesa : null,
+        nombre: aqui ? S.datos.nombre.trim().slice(0, MAX_CLIENTE.nombre) : '',
+        tipo: S.tipo,
+        // (sanearFolio y no folio(): enseñar la lista no crea un folio)
+        folio: sanearFolio(ctx.comanda().folio),
+        enviado: !S.enviado ? 'no' : S.enviado.firma === firmaActual() ? 'igual' : 'cambio',
+      };
     },
     vaciado() {
       S.enviado = null;

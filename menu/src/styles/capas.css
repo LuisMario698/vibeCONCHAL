@@ -41,11 +41,20 @@ dialog { color: var(--tinta); padding: 0; border: 0; max-width: 100%; max-height
    de abajo (nombre, precio…) y la foto aterriza justo encima */
 .hoja-in:has(.ficha-media > .ph.espera) { background: transparent; }
 .ficha-body { background: #fff; }
-/* el acento azul de la ostra por la orilla de la foto de la ficha: una capa que solo cambia de opacidad */
-.acento {
-  position: absolute; z-index: 1; inset: 0; pointer-events: none; opacity: 0; border-radius: 26px 26px 0 0;
-  box-shadow: inset 0 0 0 2.5px var(--azul), inset 0 0 0 5px rgba(34,59,89,.38);
-}
+/* el aro azul claro (el trazo de la ostra) por la orilla de la foto de la ficha: un <svg> chico encima de la foto
+   (debajo de la agarradera y de la ✕) con dos mitades que salen juntas de arriba al centro, bajan por las esquinas
+   redondas de la hoja (26 px) y se encuentran abajo al centro (abajo es recto: ahí la foto toca lo blanco). Dos
+   trazos por mitad: el filo ostra (8 px, --azul-filo) que lo hace leerse sobre fotos claras y la línea azul claro
+   (4 px). Se dibuja cuando la foto aterriza y se queda (.fijo) mientras la ficha está abierta. Lo único que anima
+   es el stroke-dashoffset de sus cuatro <path> (y la opacidad del <svg> al apagarse): movimiento.ts → aro().
+   Puntas rectas a propósito: con puntas redondas las mitades se enciman en las costuras y el filo deja un punto. */
+.aro { position: absolute; z-index: 1; inset: 0; pointer-events: none; overflow: visible; }
+.aro path { fill: none; stroke-linecap: butt; stroke-linejoin: round; stroke-dasharray: 1 2; stroke-dashoffset: 1; }
+.aro .aro-filo { stroke: var(--azul-filo); stroke-width: 8; }
+.aro .aro-linea { stroke: var(--azul); stroke-width: 4; }
+/* ya dibujado, el trazo va completo y sin guion: con pathLength=1 el guion normalizado acaba un pelo antes del final
+   (redondeo) y abajo, donde se encuentran las mitades, dejaba una rendija clara de 1–2 px */
+.aro.fijo path { stroke-dashoffset: 0; stroke-dasharray: none; }
 .grab { width: 40px; height: 5px; border-radius: 9px; background: #D8CABD; margin: 10px auto 0; flex: none; }
 /* zonas para deslizar hacia abajo y cerrar (la lista de adentro sigue haciendo scroll) */
 [data-arrastre] { touch-action: none; }
@@ -61,7 +70,7 @@ dialog { color: var(--tinta); padding: 0; border: 0; max-width: 100%; max-height
 .note-edit label { font-weight: 700; font-size: 14px; color: var(--piel); }
 .note-edit .row { display: flex; gap: 8px; }
 .note-edit input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px #D8CABD; font-size: 16px; }
-.note-edit input:focus-visible { outline: 3px solid var(--ostra); outline-offset: 0; }
+.note-edit input:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ostra), 0 0 0 4px var(--azul); }
 .note-edit .btn { width: auto; min-height: 44px; padding: 0 16px; font-size: 15px; border-radius: 12px; }
 .promo-note { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: var(--sol-claro); font-size: 14px; line-height: 1.35; }
 .promo-note .tag { flex: none; margin-top: 1px; }
@@ -91,7 +100,7 @@ dialog { color: var(--tinta); padding: 0; border: 0; max-width: 100%; max-height
 .ficha-media { position: relative; flex: none; }
 /* 4:3; las fotos panorámicas (el taco) hasta 2:1, para que se vean completas (--ficha-ar lo pone app.ts) */
 .ficha-media .ph { aspect-ratio: var(--ficha-ar, 4 / 3); }
-.ficha-media .grab { position: absolute; z-index: 2; left: 50%; top: 0; margin-left: -20px; background: rgba(255,255,255,.85); box-shadow: 0 1px 4px rgba(0,0,0,.25); transition: opacity 160ms ease-out; }
+.ficha-media .grab { position: absolute; z-index: 3; left: 50%; top: 0; margin-left: -20px; background: rgba(255,255,255,.85); box-shadow: 0 1px 4px rgba(0,0,0,.25); transition: opacity 160ms ease-out; }
 /* (mientras la foto vuela, la agarradera espera; aparece con un fundido cuando la foto aterriza) */
 .ficha-media .ph.espera ~ .grab { opacity: 0; transition-duration: 80ms; }
 /* platillo sin foto: bloque de madera con el nombre grande (sin dibujos) */
@@ -124,7 +133,15 @@ dialog { color: var(--tinta); padding: 0; border: 0; max-width: 100%; max-height
 .avisos li b { display: block; font-size: 15px; }
 .avisos li.alerta b { color: var(--rojo); }
 .avisos li.promo-a { background: var(--sol-claro); }
-.ficha-ya { margin-top: 16px; font-weight: 700; color: var(--ostra); font-size: 15px; }
+/* «Ya tienes 2 en tu pedido», junto al precio: píldora azul claro (tinta encima, 11.1:1) con la palomita en un disco
+   ostra (el indicador que acompaña al azul) */
+.ficha-ya {
+  display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 7px 14px 7px 8px; border-radius: 999px;
+  background: var(--azul); color: var(--tinta); font-weight: 700; font-size: 15px; line-height: 1.2;
+}
+.ficha-ya:empty { display: none; }
+.ficha-ya-ok { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ostra); }
+.ficha-ya-ok svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .ficha-foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -1px 0 var(--hueso-2); background: #fff; }
 .paso { display: flex; align-items: center; flex: none; height: 54px; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--ostra); color: var(--ostra); }
 .paso button { width: 48px; height: 54px; border-radius: 999px; display: grid; place-items: center; font-size: 24px; font-weight: 500; }
@@ -132,30 +149,224 @@ dialog { color: var(--tinta); padding: 0; border: 0; max-width: 100%; max-height
 .paso output { min-width: 22px; text-align: center; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
 .ficha-foot .btn { flex: 1; min-width: 0; }
 
-/* ---------- vista para el mesero: pantalla completa, letra grande, siempre en español ---------- */
-.mesero { width: var(--col); height: 100dvh; max-height: 100dvh; margin: auto; opacity: 0; transition: opacity 200ms var(--ease); }
+/* ---------- vista para el mesero: pantalla completa, letra grande, siempre en español ----------
+   Arriba, la cabecera de madera (la fachada) con la mesa en un cuadro azul claro, el nombre, «Girar» y el avance
+   («Anotados 2 de 3» y su barra); su orilla de abajo es un troquel (dientes de madera sobre el papel). En medio, el
+   papel blanco con los platillos: cada renglón es un botón que el mesero palomea al anotarlo (fondo --azul-2, disco
+   ostra con palomita, el número y la foto se apagan; la nota NO se apaga). Abajo, el total y «Volver».
+   Contraste: tinta/azul-2 14.2:1 · piel/azul-2 5.3:1 · ostra/azul-2 7.8:1 · tinta/azul 11.1:1 · ostra/azul 6.1:1 ·
+   azul/madera 7.3:1 · blanco/ostra 9.1:1 · rojo/hueso 5.3:1. Nunca texto piel sobre --azul (4.1:1).
+   #meseroIn es lo que gira (app.ts → girar(): WAAPI, solo transform); lo que asoma detrás es la madera del <dialog>.
+   Todo lo que se mueve: transform y opacity. */
+.mesero {
+  width: var(--col); height: 100dvh; max-height: 100dvh; margin: auto; opacity: 0; transition: opacity 200ms var(--ease);
+  background-color: var(--madera); background-image: var(--listones); overflow: hidden;
+}
 .mesero.open { opacity: 1; }
 .mesero::backdrop { background: var(--tinta); }
-.mesero-in { display: flex; flex-direction: column; min-height: 100%; }
-.mesero-band { display: flex; align-items: center; gap: 12px; background-color: var(--madera); background-image: var(--listones); color: #fff; padding: 16px 16px 18px 20px; padding-top: max(16px, env(safe-area-inset-top)); }
-.mesero-band-txt { flex: 1; min-width: 0; }
-.mesero-band .kicker { color: var(--azul); }
-.mesero-band .logo { --s: .56; margin: 0; flex: none; }
-.mesero-h { font-size: 34px; line-height: 1.05; margin-top: 4px; }
-.mesero-quien { margin-top: 6px; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
-.mesero-note { margin-top: 8px; font-size: 14px; color: var(--hueso); }
-.mesero-body { flex: 1; padding: 12px 20px 20px; }
-.mesero-list li { display: flex; align-items: center; gap: 16px; padding: 10px 0; }
-.mesero-q { display: grid; place-items: center; flex: none; min-width: 56px; height: 56px; padding: 0 10px; border-radius: 999px; background: var(--hueso); font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.mesero-n { font-size: 28px; line-height: 1.1; overflow-wrap: anywhere; min-width: 0; }
-.mesero-x { display: block; font-family: var(--sans); font-size: 15px; color: var(--piel); margin-top: 3px; letter-spacing: 0; font-weight: 500; }
-.mesero-x.nota { color: var(--tinta); font-size: 18px; font-weight: 600; }
-.mesero-x .tag { margin-left: 6px; vertical-align: 2px; }
-.mesero-promo { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 14px 16px; border-radius: 18px; background: var(--sol-claro); font-size: 17px; line-height: 1.3; }
-.mesero-promo .tag { flex: none; font-size: 12px; }
-.mesero-foot { padding: 16px 20px calc(20px + env(safe-area-inset-bottom)); background: var(--hueso); }
-.mesero-foot .sum strong { font-size: 34px; }
-.mesero-foot .btn { margin-top: 14px; }
+.mesero-in { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; transform-origin: 50% 50%; background: #fff; }
+.mesero-in.girada { transform: rotate(180deg); }
+
+/* cabecera */
+.mz-cab {
+  position: relative; z-index: 2; color: #fff; background-color: var(--madera); background-image: var(--listones);
+  padding: max(14px, env(safe-area-inset-top)) 16px 14px;
+}
+/* el troquel: dientes de madera sobre el papel (estático) */
+.mz-cab::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 9px; pointer-events: none;
+  background: linear-gradient(135deg, var(--madera) 6px, transparent 0) 0 0 / 14px 9px repeat-x,
+    linear-gradient(-135deg, var(--madera) 6px, transparent 0) 0 0 / 14px 9px repeat-x;
+}
+.mz-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+/* la mesa: un cuadro azul claro, como la ostra del letrero (el halo es una sombra fija) */
+.mz-mesa {
+  display: grid; place-content: center; justify-items: center; text-align: center; width: 92px; height: 92px; border-radius: 22px;
+  background: var(--azul); color: var(--tinta); box-shadow: 0 0 0 3px rgba(189,214,245,.2);
+}
+.mz-mesa .kicker { font-size: 11px; font-weight: 800; letter-spacing: .16em; color: var(--ostra); }
+.mz-mesa b { font-family: var(--serif); font-weight: 600; font-size: 56px; line-height: .92; letter-spacing: -.03em; color: var(--tinta); font-variant-numeric: tabular-nums lining-nums; }
+.mz-mesa--3 b { font-size: 40px; }
+.mz-mesa b.mz-fol { font-family: var(--sans); font-weight: 800; font-size: 24px; line-height: 1.15; letter-spacing: .06em; }
+.mz-mesa svg { width: 58px; height: 47px; fill: var(--ostra); }
+.mz-txt { min-width: 0; }
+.mz-txt .kicker { color: var(--azul); }
+.mz-txt h2 {
+  margin-top: 3px; font-size: 28px; line-height: 1.08; letter-spacing: -.015em; color: #fff; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.mz-meta { margin-top: 4px; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--azul); }
+.mz-meta span { white-space: nowrap; }
+/* girar: lo toca el cliente (en su idioma) */
+.mz-girar { align-self: start; min-width: 56px; padding: 6px 4px 4px; display: grid; justify-items: center; gap: 2px; background: none; color: var(--azul); }
+.mz-girar svg {
+  box-sizing: border-box; width: 44px; height: 44px; padding: 11px; border-radius: 50%; color: #fff;
+  background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1.5px rgba(189,214,245,.55); transition: transform 380ms var(--ease);
+}
+.mz-girar[aria-pressed="true"] svg { background: var(--azul); color: var(--ostra); box-shadow: none; transform: rotate(180deg); }
+/* el foco sobre la madera: azul claro (azul/madera 7.3:1; el ostra global quedaría en 1.19:1), como en la banda */
+.mz-cab :focus-visible { outline-color: var(--azul); outline-offset: 2px; }
+.mz-girar-t { font-size: 12px; font-weight: 700; line-height: 1.2; color: var(--azul); white-space: nowrap; }
+@media (hover: hover) { .mz-girar:hover svg { background-color: rgba(255,255,255,.2); } .mz-girar[aria-pressed="true"]:hover svg { background-color: var(--azul); } }
+/* avance */
+.mz-avance { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.mz-avance-t { display: flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 700; line-height: 1.3; color: var(--azul); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mz-avance-t svg { width: 14px; height: 14px; }
+.mz-barra { flex: 1; height: 6px; border-radius: 9px; background: rgba(255,255,255,.16); overflow: hidden; }
+.mz-barra i { display: block; height: 100%; background: var(--azul); transform-origin: 0 50%; transform: scaleX(0); transition: transform 280ms var(--ease); }
+.mz-en { margin-top: 10px; font-size: 13.5px; line-height: 1.35; color: var(--hueso); }
+
+/* el papel con los platillos */
+.mz-cuerpo { position: relative; z-index: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; background: #fff; }
+.mz-hoja { padding: 9px 0 20px; }
+.mz-aviso {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: start; margin: 14px 16px 4px; padding: 12px 14px;
+  border-radius: 16px; background: var(--azul); color: var(--tinta); font-size: 15px; line-height: 1.35;
+}
+.mz-aviso b { display: block; font-size: 16px; }
+.mz-disco { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--ostra); color: #fff; font-weight: 800; font-size: 18px; line-height: 1; }
+.mz-disco svg { width: 17px; height: 17px; }
+.mz-aviso--cambio { background: var(--hueso); box-shadow: inset 0 0 0 2px var(--rojo); }
+.mz-aviso--cambio .mz-disco { background: var(--rojo); }
+.mz-aviso--cambio b { color: var(--rojo); }
+.mz-pista { display: flex; align-items: center; gap: 8px; padding: 12px 16px 4px; font-size: 14px; line-height: 1.35; color: var(--piel); }
+.mz-pista > svg { flex: none; width: 18px; height: 18px; color: var(--ostra); }
+.mz-pista-t { display: grid; min-width: 0; }
+.mz-pista-t > span { grid-area: 1 / 1; transition: opacity 180ms var(--ease); }
+.mz-pista-t > span + span, .mz-pista.ya .mz-pista-t > span:first-child { opacity: 0; }
+.mz-pista.ya .mz-pista-t > span + span { opacity: 1; }
+.mz-lista { isolation: isolate; }
+/* cada renglón es un botón: el mesero lo toca al anotarlo */
+.mz-ren {
+  position: relative; display: grid; grid-template-columns: 52px 52px minmax(0, 1fr) 30px; column-gap: 11px; align-items: center;
+  width: 100%; min-height: 84px; padding: 12px 16px; text-align: left; color: inherit; background: none; box-shadow: inset 0 -1px 0 var(--hueso-2);
+}
+/* el fondo de anotado: una capa que solo cambia de opacidad (al desmarcar, más rápido) */
+.mz-ren::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--azul-2); opacity: 0; transition: opacity 140ms var(--ease); }
+.mz-q {
+  display: grid; grid-auto-flow: column; place-content: center; align-items: baseline; height: 44px; min-width: 52px; padding: 0 6px; border-radius: 999px;
+  background: var(--azul); color: var(--tinta); font-weight: 800; font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums;
+  transition: opacity 140ms var(--ease);
+}
+.mz-q small { font-size: 15px; font-weight: 700; margin-left: 1px; }
+/* 2 o más: ostra lleno (la cifra y el «×» dicen la cantidad; el color solo ayuda) */
+.mz-q.mas { background: var(--ostra); color: #fff; }
+.mz-foto { display: block; width: 52px; height: 52px; border-radius: 14px; overflow: hidden; transition: opacity 140ms var(--ease); }
+.mz-foto.sinfoto { display: grid; place-items: center; background-color: var(--madera); background-image: var(--listones); }
+.mz-foto.sinfoto svg { width: 66%; height: auto; fill: var(--azul); }
+.mz-foto.sinfoto b { font-family: var(--serif); font-weight: 600; font-size: 24px; line-height: 1; color: #fff; }
+.mz-c { min-width: 0; }
+.mz-n { display: block; font-size: 22px; line-height: 1.08; letter-spacing: -.015em; color: var(--tinta); overflow-wrap: anywhere; }
+.mz-m { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; margin-top: 4px; font-size: 14px; line-height: 1.3; color: var(--piel); }
+.mz-m .tag { font-size: 10px; padding: 5px 7px 4px; }
+/* la nota: lo crítico (no se apaga al anotar) */
+.mz-nota {
+  display: block; margin-top: 8px; padding: 6px 10px 7px 12px; border-radius: 10px; background: var(--azul); box-shadow: inset 3px 0 0 var(--ostra);
+  font-size: 17px; font-weight: 700; line-height: 1.25; color: var(--tinta); overflow-wrap: anywhere;
+}
+.mz-nota .kicker { display: block; margin-bottom: 1px; font-size: 10px; font-weight: 800; letter-spacing: .14em; color: var(--ostra); }
+.mz-ok { position: relative; justify-self: end; width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--ostra); }
+.mz-ok i {
+  position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; background: var(--ostra); color: #fff;
+  opacity: 0; transform: scale(.5); transition: opacity 140ms var(--ease), transform 140ms var(--ease);
+}
+.mz-ok svg { width: 17px; height: 17px; }
+/* anotado */
+.mz-ren[aria-pressed="true"]::before { opacity: 1; transition-duration: 180ms; }
+/* anotado: la foto se apaga; la cantidad apenas (es la cifra que el mesero relee al confirmar). Con .8 sobre --azul-2,
+   blanco/ostra queda en 5.3:1 y tinta/azul en 8:1 (a .55 la píldora 2× quedaba en un gris pizarra de 2.9:1). */
+.mz-ren[aria-pressed="true"] .mz-foto { opacity: .55; transition-duration: 180ms; }
+.mz-ren[aria-pressed="true"] .mz-q { opacity: .8; transition-duration: 180ms; }
+.mz-ren[aria-pressed="true"] .mz-n { color: var(--piel); }
+.mz-ren[aria-pressed="true"] .mz-ok i { opacity: 1; transform: scale(1); transition: opacity 140ms var(--ease), transform 220ms cubic-bezier(.34,1.56,.64,1); }
+@media (hover: hover) { .mz-ren:hover::before { opacity: .45; } .mz-ren[aria-pressed="true"]:hover::before { opacity: 1; } }
+.mz-ren:focus-visible { outline: 3px solid var(--ostra); outline-offset: -3px; }
+.mz-promo {
+  display: flex; align-items: flex-start; gap: 12px; margin: 16px 16px 0; padding: 14px 16px; border-radius: 16px;
+  background: var(--sol-claro); font-size: 16px; line-height: 1.35;
+}
+.mz-promo .tag { flex: none; margin-top: 1px; font-size: 12px; }
+/* «¿Nadie viene?»: la otra salida, por WhatsApp (en el idioma del cliente) */
+.mz-wa { margin: 20px 16px 0; padding-top: 16px; border-top: 1px solid var(--hueso-2); text-align: center; }
+.mz-wa p { font-size: 14px; line-height: 1.4; color: var(--piel); }
+.mz-wa .btn { min-height: 50px; margin-top: 10px; gap: 10px; font-size: 16px; }
+.mz-wa .btn svg { width: 22px; height: 22px; fill: var(--wa); flex: none; }
+
+/* pie: el total y «Volver», siempre a la vista */
+.mz-pie {
+  position: relative; z-index: 2; display: flex; align-items: center; gap: 14px; background: var(--hueso); box-shadow: 0 -1px 0 var(--hueso-2);
+  padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+}
+.mz-suma { flex: 1; min-width: 0; line-height: 1.1; }
+.mz-suma .kicker { display: block; color: var(--piel); font-size: 11px; }
+.mz-suma strong { display: block; margin-top: 1px; font-weight: 800; font-size: 32px; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.mz-suma strong.mz-cuenta { font-size: 18px; letter-spacing: 0; }
+.mz-suma small { display: block; margin-top: 3px; font-size: 13px; color: var(--piel); }
+.mz-suma small + small { margin-top: 1px; font-size: 12px; }
+.mz-pie .btn { flex: none; width: auto; min-height: 54px; padding: 0 22px; white-space: nowrap; }
+/* girada: los márgenes del notch y de la barra de inicio se intercambian */
+.mesero-in.girada .mz-cab { padding-top: max(14px, env(safe-area-inset-bottom)); }
+.mesero-in.girada .mz-pie { padding-bottom: calc(14px + env(safe-area-inset-top)); }
+/* modo ligero: sin transiciones (con «reducir movimiento» ya duran 1 ms, global.css) */
+html.ligero .mesero :is(.mz-q, .mz-foto, .mz-ok i, .mz-barra i, .mz-pista-t > span, .mz-girar svg) { transition: none; }
+html.ligero .mesero .mz-ren::before { transition: none; }
+
+@media (max-width: 359px), (max-height: 600px) {
+  .mz-cab { padding-bottom: 12px; }
+  .mz-fila { gap: 12px; }
+  .mz-mesa { width: 72px; height: 72px; border-radius: 18px; }
+  .mz-mesa b { font-size: 44px; }
+  .mz-mesa--3 b { font-size: 32px; }
+  .mz-mesa b.mz-fol { font-size: 19px; }
+  .mz-mesa svg { width: 46px; height: 37px; }
+  .mz-txt h2 { font-size: 23px; }
+  .mz-meta { font-size: 13.5px; }
+  .mz-avance { margin-top: 11px; }
+}
+@media (max-width: 359px) {
+  .mz-girar-t { display: none; }
+  .mz-ren { grid-template-columns: 44px 44px minmax(0, 1fr) 28px; column-gap: 9px; min-height: 72px; padding: 10px 12px; }
+  .mz-q { height: 40px; min-width: 44px; font-size: 21px; }
+  .mz-q small { font-size: 13px; }
+  .mz-foto { width: 44px; height: 44px; border-radius: 12px; }
+  .mz-n { font-size: 19px; }
+  .mz-ok { width: 26px; height: 26px; }
+  .mz-nota { font-size: 16px; }
+  .mz-suma strong { font-size: 27px; }
+  .mz-pie { gap: 10px; padding-inline: 12px; }
+  .mz-pie .btn { min-height: 50px; padding: 0 14px; font-size: 16px; }
+  /* «Mejor mandarlo por WhatsApp» en un renglón */
+  .mz-wa .btn { gap: 8px; padding-inline: 12px; font-size: 15px; }
+}
+@media (max-height: 600px) {
+  .mz-avance { margin-top: 10px; }
+  .mz-pie { padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .mesero-in.girada .mz-pie { padding-bottom: calc(10px + env(safe-area-inset-top)); }
+  .mz-pie .btn { min-height: 50px; }
+}
+/* teléfono en horizontal: la cabecera y el pie se compactan para que quepan dos renglones de la lista */
+@media (max-height: 500px) {
+  .mz-cab { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 10px; }
+  .mesero-in.girada .mz-cab { padding-top: max(8px, env(safe-area-inset-bottom)); }
+  .mz-mesa { width: 58px; height: 58px; border-radius: 15px; }
+  .mz-mesa .kicker { font-size: 9px; }
+  .mz-mesa b { font-size: 34px; }
+  .mz-mesa--3 b { font-size: 26px; }
+  .mz-mesa b.mz-fol { font-size: 15px; }
+  .mz-mesa svg { width: 38px; height: 31px; }
+  .mz-txt h2 { font-size: 21px; -webkit-line-clamp: 1; }
+  .mz-girar { padding-top: 0; }
+  .mz-avance { margin-top: 8px; }
+  .mz-pie { padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .mesero-in.girada .mz-pie { padding-bottom: calc(8px + env(safe-area-inset-top)); }
+  .mz-suma strong { display: inline; font-size: 24px; }
+  .mz-suma small { display: inline; margin-left: 6px; }
+  .mz-suma small + small { display: block; margin-left: 0; }
+  .mz-pie .btn { min-height: 46px; }
+  /* la pista se va (el avance y el renglón palomeado ya lo dicen) y los renglones se compactan: caben dos completos */
+  .mz-pista { display: none; }
+  .mz-ren { min-height: 64px; padding: 8px 16px; }
+}
 
 /* pantallas bajitas (teléfono en horizontal, o con la letra al 200 %): que quepan el nombre y los platillos */
 @media (max-height: 500px) {
