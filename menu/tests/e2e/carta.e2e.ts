@@ -89,7 +89,7 @@ async function cerrar(page: Page): Promise<void> {
   assert.deepEqual(lista, [], 'errores en la consola');
 }
 const comandaGuardada = (page: Page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('conchal-comanda-v1') ?? 'null') as { items: Record<string, { q: number; note: string }> });
+  page.evaluate(() => JSON.parse(localStorage.getItem('conchal-comanda-v1') ?? 'null') as { items: Record<string, { id: string; sel: string[]; q: number; note: string }> });
 const abierta = (page: Page, id: string) => page.evaluate((i) => (document.getElementById(i) as HTMLDialogElement).open, id);
 const enfocado = (page: Page) => page.evaluate(() => {
   const a = document.activeElement as HTMLElement | null;
@@ -99,6 +99,14 @@ async function cerrada(page: Page, id: string): Promise<void> {
   await page.waitForFunction((i) => !(document.getElementById(i) as HTMLDialogElement).open, id, { timeout: 2000 });
 }
 
+/** Las alitas piden la salsa: «Agregar» abre la ficha; se elige BBQ y se agregan. */
+async function agregarAlitas(page: Page): Promise<void> {
+  await page.locator('#d-alitas .ctl-add').click();
+  await page.locator('#ficha.open').waitFor();
+  await page.locator('label.md:has(input[value="alitas-salsa:bbq"])').click();
+  await page.locator('#fichaAdd').click();
+  await cerrada(page, 'ficha');
+}
 /** Un iPhone 13 (Safari) con los enlaces a WhatsApp interceptados: se lee el mensaje sin salir a internet. */
 async function iphone(b: Browser, opciones: Parameters<Browser['newContext']>[0] = {}): Promise<Page> {
   const page = await telefono(b, { ...devices['iPhone 13'], ...opciones });
@@ -228,6 +236,63 @@ try {
     await cerrar(page);
   });
 
+  await prueba('modificadores: se eligen en la ficha, van en renglones aparte, se cambian y salen en WhatsApp y al mesero', async () => {
+    const page = await iphone(b);
+    await page.goto(`${BASE}/?mesa=7&dia=martes`);
+    // coctel con opciones: grande + pulpo + sin cebolla
+    await page.locator('#d-coctel button.abrir').click();
+    await page.locator('#ficha.open').waitFor();
+    assert.ok(await page.locator('#fichaOps .md-ej').isVisible(), 'falta «Opciones de ejemplo»');
+    assert.ok(await page.locator('input[value="tamano:mediano"]').isChecked(), 'el tamaño por defecto debió venir elegido');
+    await page.locator('label.md:has(input[value="tamano:grande"])').click();
+    await page.locator('label.md:has(input[value="extras-coctel:pulpo"])').click();
+    await page.locator('label.md:has(input[value="quitar:cebolla"])').click();
+    assert.equal(await page.locator('#fichaAdd').innerText(), 'Agregar · $269');
+    await page.locator('#fichaAdd').click();
+    await cerrada(page, 'ficha');
+    // y otro con las opciones de siempre: va en otro renglón (la ficha vuelve a las de por defecto)
+    await page.locator('#d-coctel button.abrir').click();
+    await page.locator('#ficha.open').waitFor();
+    assert.equal(await page.locator('#fichaAdd').innerText(), 'Agregar · $189');
+    await page.locator('#fichaAdd').click();
+    await cerrada(page, 'ficha');
+    // alitas: la salsa es obligatoria, «Agregar» abre la ficha y no deja agregar sin elegir
+    await page.locator('#d-alitas .ctl-add').click();
+    await page.locator('#ficha.open').waitFor();
+    await page.locator('#fichaAdd').click();
+    await page.locator('.md-g[data-g="alitas-salsa"][data-falta]').waitFor();
+    assert.ok(await page.locator('#ficha.open').isVisible(), 'la ficha no debió cerrarse sin salsa');
+    await page.locator('label.md:has(input[value="alitas-salsa:bbq"])').click();
+    await page.locator('#fichaAdd').click();
+    await cerrada(page, 'ficha');
+    await page.locator('#bar').click();
+    await page.locator('#pedido.open').waitFor();
+    assert.equal(await page.locator('#pedido [data-line]').count(), 3);
+    assert.match(await page.locator('#pedido [data-line] .ln-opc').first().innerText(), /Grande\s*Con pulpo\s*Sin cebolla/);
+    // «Cambiar» el normal a grande sin extras… y queda igual que otro: se edita en su lugar
+    await page.locator('#pedido [data-line="coctel~tamano:mediano"] [data-act="opc"]').click();
+    await page.locator('#ficha.open').waitFor();
+    assert.match(await page.locator('#fichaAdd').innerText(), /^Guardar/);
+    await page.locator('label.md:has(input[value="extras-coctel:aguacate"])').click();
+    await page.locator('#fichaAdd').click();
+    await cerrada(page, 'ficha');
+    await page.locator('#pedido [data-line="coctel~tamano:mediano,extras-coctel:aguacate"]').waitFor();
+    assert.equal(await page.locator('#barT').innerText(), '$643');
+    await page.locator('[data-act="continuar"]').click();
+    await page.locator('#pedido[data-paso="2"] #waEnviar').waitFor();
+    await page.locator('input[name="tipo"][value="aqui"]').check();
+    await page.locator('#pedido [data-act="waiter"]').click();
+    await page.locator('#mesero.open').waitFor();
+    assert.match(await page.locator('#mesero .mz-opc').first().innerText(), /Grande\s*Con pulpo\s*Sin cebolla/);
+    await page.keyboard.press('Escape');
+    await cerrada(page, 'mesero');
+    const { url, texto } = await enviar(page);
+    assert.match(texto, /• Grande · Con pulpo · Sin cebolla/, url);
+    assert.match(texto, /• Mediano · Aguacate/);
+    assert.match(texto, /• 10 piezas · BBQ · Ranch/);
+    await cerrar(page);
+  });
+
   await prueba('un platillo sin foto abre su ficha con el bloque de madera y el nombre grande', async () => {
     const page = await telefono(b);
     // hoy todos tienen foto; se le quita a uno en los datos de la página, como pasaría con un platillo nuevo
@@ -278,10 +343,10 @@ try {
     await page.locator('#d-atun .ctl-add').click();
     await page.locator('#bar').click();
     await page.locator('#pedido.open').waitFor();
-    await page.locator('[data-line="gobernador"] [data-act="note"]').click();
+    await page.locator('[data-line^="gobernador~"] [data-act="note"]').click();
     await page.locator('#noteIn').fill('sin cebolla');
-    await page.locator('[data-line="atun"] [data-act="inc"]').click();
-    assert.equal((await comandaGuardada(page)).items['gobernador']?.note, 'sin cebolla', 'la nota se perdió al tocar +');
+    await page.locator('[data-line^="atun~"] [data-act="inc"]').click();
+    assert.equal(Object.values((await comandaGuardada(page)).items).find((it) => it.id === 'gobernador')?.note, 'sin cebolla', 'la nota se perdió al tocar +');
     assert.equal(await page.locator('#noteIn').inputValue(), 'sin cebolla');
     // «Continuar» con la nota abierta tampoco la pierde: el mesero (paso 2, comer aquí con la mesa del QR) la ve
     await page.locator('[data-act="continuar"]').click();
@@ -296,13 +361,13 @@ try {
     await cerrada(page, 'mesero');
     // Atrás regresa al paso 1; al volver a editar, Escape regresa la nota como estaba (y no cierra el pedido)
     await page.goBack();
-    await page.locator('#pedido[data-paso="1"] [data-line="gobernador"]').waitFor();
-    assert.match(await page.locator('[data-line="gobernador"]').innerText(), /sin cebolla/);
-    await page.locator('[data-line="gobernador"] [data-act="note"]').click();
+    await page.locator('#pedido[data-paso="1"] [data-line^="gobernador~"]').waitFor();
+    assert.match(await page.locator('[data-line^="gobernador~"]').innerText(), /sin cebolla/);
+    await page.locator('[data-line^="gobernador~"] [data-act="note"]').click();
     await page.locator('#noteIn').fill('sin cebolla y sin chile');
     await page.locator('#noteIn').press('Escape');
-    assert.equal((await comandaGuardada(page)).items['gobernador']?.note, 'sin cebolla');
-    assert.match(await page.locator('[data-line="gobernador"]').innerText(), /sin cebolla/);
+    assert.equal(Object.values((await comandaGuardada(page)).items).find((it) => it.id === 'gobernador')?.note, 'sin cebolla');
+    assert.match(await page.locator('[data-line^="gobernador~"]').innerText(), /sin cebolla/);
     assert.ok(await abierta(page, 'pedido'), 'Escape en la nota no debe cerrar el pedido');
     await cerrar(page);
   });
@@ -397,7 +462,7 @@ try {
     await page.reload();
     assert.equal(await page.evaluate(() => document.documentElement.lang), 'en', 'no recordó el idioma');
     assert.match(await page.locator('#d-alitas .ctl-add').innerText(), /Add/);
-    await page.locator('#d-alitas .ctl-add').click();
+    await agregarAlitas(page);
     await page.locator('#bar').click();
     assert.match(await page.locator('#pedidoBody').innerText(), /Today 2-for-1 wings/);
     await page.locator('[data-act="continuar"]').click();
@@ -617,7 +682,7 @@ try {
     const page = await telefono(b);
     await page.goto(`${BASE}/?dia=martes`);
     await page.locator('#d-hamburguesa').evaluate((el) => el.scrollIntoView({ block: 'center' }));
-    const boton = await page.locator('#d-alitas .ctl-add').boundingBox();
+    const boton = await page.locator('#d-pizza .ctl-add').boundingBox();
     assert.ok(boton);
     await page.locator('#d-hamburguesa .dish-media .ph').click();
     await page.locator('#ficha.open').waitFor();
@@ -658,18 +723,18 @@ try {
     await page.locator('#d-gobernador .ctl-add').click();
     await page.locator('#bar').click();
     await page.locator('#pedido.open').waitFor();
-    await page.locator('[data-line="gobernador"] [data-act="inc"]').click();
+    await page.locator('[data-line^="gobernador~"] [data-act="inc"]').click();
     await page.waitForFunction(() => /Taco gobernador: 2 en tu pedido/.test(document.querySelector('#pedido [data-live]')?.textContent ?? ''));
     await page.locator('[data-act="clear"]').click();
     await page.locator('[data-act="clear-yes"]').click();
     await page.waitForFunction(() => /Pedido vac/.test(document.querySelector('#pedido [data-live]')?.textContent ?? ''));
     await page.keyboard.press('Escape');
     await cerrada(page, 'pedido');
-    await page.locator('#n-alitas .abrir').click();
+    await page.locator('#n-hamburguesa .abrir').click();
     await page.locator('#ficha.open').waitFor();
     await page.locator('#fichaAdd').click();
     await cerrada(page, 'ficha');
-    await page.waitForFunction(() => /Alitas: 1 en tu pedido/.test(document.getElementById('live')?.textContent ?? ''));
+    await page.waitForFunction(() => /Hamburguesa crujiente: 1 en tu pedido/.test(document.getElementById('live')?.textContent ?? ''));
     await cerrar(page);
   });
 
@@ -1267,7 +1332,7 @@ try {
     const page = await iphone(b, { permissions: ['geolocation'], geolocation: { latitude: 31.3172, longitude: -113.5374 } });
     await page.goto(`${BASE}/?dia=lunes`);
     await page.locator('#d-aguachile .ctl-add').click();
-    await page.locator('#d-alitas .ctl-add').click();
+    await agregarAlitas(page);
     await alPaso2(page);
     await page.locator('input[name="tipo"][value="domicilio"]').check();
     await page.locator('#pd-nombre').fill('Ana Peña');
@@ -1544,7 +1609,8 @@ try {
     });
     await page.goto(`${BASE}/?dia=lunes`);
     await burbujaLista(page);
-    for (const id of ['atun', 'aguachile', 'alitas']) await page.locator(`#d-${id} .ctl-add`).click();
+    for (const id of ['atun', 'aguachile']) await page.locator(`#d-${id} .ctl-add`).click();
+    await agregarAlitas(page);
     await page.waitForTimeout(700);
     await page.locator('#bar').click();
     await page.locator('#pedido.open').waitFor();
@@ -1581,7 +1647,8 @@ try {
       const page = await iphone(b, { viewport: { width: ancho, height: ancho === 320 ? 568 : 664 } });
       await page.clock.setFixedTime(new Date('2026-11-30T17:00:00Z'));
       await page.goto(`${BASE}/?mesa=12&dia=lunes`);
-      for (const id of ['atun', 'aguachile', 'alitas']) await page.locator(`#d-${id} .ctl-add`).click();
+      for (const id of ['atun', 'aguachile']) await page.locator(`#d-${id} .ctl-add`).click();
+    await agregarAlitas(page);
       const revisar = async (pantalla: string) => {
         await page.waitForTimeout(450);
         const r = await page.evaluate(() => {
@@ -1872,7 +1939,7 @@ try {
     await page.locator('#pedido[data-paso="2"]').waitFor();
     await page.locator('[data-act="ver"]').click();
     await page.locator('#pedido[data-paso="1"]').waitFor();
-    await page.locator('#pedidoBody [data-line="atun"] [data-act="inc"]').click();
+    await page.locator('#pedidoBody [data-line^="atun~"] [data-act="inc"]').click();
     await page.locator('[data-act="continuar"]').click();
     await page.locator('#pedido[data-paso="2"] #waEnviar').waitFor();
     const dos = await enviar(page);
@@ -2101,7 +2168,7 @@ try {
     await page.locator('#pedido [data-act="waiter"]').click();
     await page.locator('#mesero.open').waitFor();
   }
-  const pulsado = (page: Page, id: string) => page.locator(`.mz-ren[data-i="${id}"]`).getAttribute('aria-pressed');
+  const pulsado = (page: Page, id: string) => page.locator(`.mz-ren[data-i^="${id}~"]`).getAttribute('aria-pressed');
   const avance = (page: Page) => page.locator('.mz-avance-t').innerText();
   const vivoMesero = (page: Page) => page.locator('#mesero [data-live]').textContent();
   const TAMANOS: [string, Parameters<Browser['newContext']>[0]][] = [
@@ -2117,11 +2184,11 @@ try {
       assert.match(t, /Mesa 7/);
       assert.equal(await page.locator('#meseroTitulo').getAttribute('lang'), 'es');
       // 1× y 2×: la cifra y el «×» (2 o más, además, en ostra)
-      assert.match((await page.locator('.mz-ren[data-i="atun"] .mz-q').getAttribute('class')) ?? '', /\bmas\b/);
-      assert.doesNotMatch((await page.locator('.mz-ren[data-i="gobernador"] .mz-q').getAttribute('class')) ?? '', /\bmas\b/);
-      assert.match(await page.locator('.mz-ren[data-i="atun"]').innerText(), /2\s*×/);
+      assert.match((await page.locator('.mz-ren[data-i^="atun~"] .mz-q').getAttribute('class')) ?? '', /\bmas\b/);
+      assert.doesNotMatch((await page.locator('.mz-ren[data-i^="gobernador~"] .mz-q').getAttribute('class')) ?? '', /\bmas\b/);
+      assert.match(await page.locator('.mz-ren[data-i^="atun~"]').innerText(), /2\s*×/);
       assert.equal(await avance(page), 'Anotados 0 de 3');
-      await page.locator('.mz-ren[data-i="gobernador"]').click();
+      await page.locator('.mz-ren[data-i^="gobernador~"]').click();
       assert.equal(await pulsado(page, 'gobernador'), 'true');
       assert.equal(await avance(page), 'Anotados 1 de 3');
       assert.equal(await vivoMesero(page), '1 de 3 anotados.');
@@ -2136,10 +2203,10 @@ try {
         assert.doesNotMatch(aria, /al anotarlo/, `se leen las dos pistas: ${aria}`);
       }
       // tocar otra vez lo desmarca
-      await page.locator('.mz-ren[data-i="gobernador"]').click();
+      await page.locator('.mz-ren[data-i^="gobernador~"]').click();
       assert.equal(await pulsado(page, 'gobernador'), 'false');
       assert.equal(await avance(page), 'Anotados 0 de 3');
-      for (const id of ['gobernador', 'atun', 'coctel']) await page.locator(`.mz-ren[data-i="${id}"]`).click();
+      for (const id of ['gobernador', 'atun', 'coctel']) await page.locator(`.mz-ren[data-i^="${id}~"]`).click();
       assert.equal(await avance(page), 'Todo anotado');
       assert.equal(await vivoMesero(page), 'Todo anotado.');
       await page.waitForFunction(() => getComputedStyle(document.querySelector('.mz-barra i') as Element).transform === 'matrix(1, 0, 0, 1, 0, 0)');
@@ -2153,7 +2220,7 @@ try {
       await cerrada(page, 'mesero');
       await page.locator('[data-act="ver"]').click();
       await page.locator('#pedido[data-paso="1"]').waitFor();
-      await page.locator('#pedidoBody [data-line="gobernador"] [data-act="inc"]').click();
+      await page.locator('#pedidoBody [data-line^="gobernador~"] [data-act="inc"]').click();
       await page.locator('[data-act="continuar"]').click();
       await page.locator('#pedido[data-paso="2"] [data-act="waiter"]').click();
       await page.locator('#mesero.open').waitFor();
@@ -2161,7 +2228,7 @@ try {
       assert.equal(await pulsado(page, 'atun'), 'true');
       assert.equal(await pulsado(page, 'coctel'), 'true');
       assert.equal(await avance(page), 'Anotados 2 de 3');
-      assert.match((await page.locator('.mz-ren[data-i="gobernador"] .mz-q').getAttribute('class')) ?? '', /\bmas\b/);
+      assert.match((await page.locator('.mz-ren[data-i^="gobernador~"] .mz-q').getAttribute('class')) ?? '', /\bmas\b/);
       await cerrar(page);
     });
 
@@ -2361,7 +2428,7 @@ try {
     });
     await alMesero(page);
     await page.waitForTimeout(450);
-    for (const id of ['gobernador', 'atun', 'gobernador']) { await page.locator(`.mz-ren[data-i="${id}"]`).click(); await page.waitForTimeout(120); }
+    for (const id of ['gobernador', 'atun', 'gobernador']) { await page.locator(`.mz-ren[data-i^="${id}~"]`).click(); await page.waitForTimeout(120); }
     await page.locator('.mz-girar').click();
     await page.waitForTimeout(250);
     await page.locator('.mz-girar').click();
@@ -2450,7 +2517,7 @@ try {
     // una nota nueva: ahora «luego cambió»
     await page.locator('[data-act="ver"]').click();
     await page.locator('#pedido[data-paso="1"]').waitFor();
-    await page.locator('[data-line="gobernador"] [data-act="note"]').click();
+    await page.locator('[data-line^="gobernador~"] [data-act="note"]').click();
     await page.locator('#noteIn').fill('sin chile');
     await page.locator('[data-act="save-note"]').click();
     await page.locator('[data-act="continuar"]').click();

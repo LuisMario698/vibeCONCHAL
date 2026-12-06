@@ -17,7 +17,8 @@ export const CLAVES_TEXTO = [
   'waiterMesa', 'waiterFolio', 'waiterSinMesa', 'waiterNota', 'waiterAnotados', 'waiterTodo', 'waiterLive', 'waiterLiveTodo',
   'waiterPista', 'waiterPista2', 'waiterEnviadoT', 'waiterEnviado', 'waiterCambioT', 'waiterCambio', 'waiterPromoFin',
   'waiterFlip', 'waiterUnflip', 'waiterFlipAria', 'waiterOtraP', 'waiterOtra',
-  'fichaAdd', 'fichaHave', 'fichaQty', 'inSpanish', 'added', 'addedTotal', 'removed', 'removedAll',
+  'fichaAdd', 'fichaHave', 'fichaQty', 'fichaGuardar', 'opcEjemplo', 'opcElige', 'opcObligatorio', 'opcOpcional', 'opcHasta',
+  'opcFalta', 'opcCambiar', 'opcFaltaLn', 'opcActualizado', 'inSpanish', 'added', 'addedTotal', 'removed', 'removedAll',
   'visitTitle', 'hoursT', 'closedDay', 'hoursRange', 'payT', 'whereT', 'phoneT', 'wifiT', 'wifiNet', 'wifiPass',
   'socialT', 'copyAddr', 'copyPhone', 'copied', 'copyFail', 'legal', 'directions',
   'paso1de2', 'paso2de2', 'tuPedido', 'comoLoQuieres', 'pedAtras', 'continuar', 'seguirViendo', 'ejemplo',
@@ -61,6 +62,32 @@ const etiqueta = z.strictObject({
   comanda: bilingue.optional(),
 });
 
+/** Una opción de un modificador: «Grande» (+$50), «Sin cebolla». */
+const opcionMod = z.strictObject({
+  id,
+  nombre: bilingue,
+  /** lo que suma al precio del platillo (o resta, con signo menos: «Media orden» −110); sin "precio", no cambia */
+  precio: z
+    .number({ error: 'El precio de la opción va como número: lo que suma (20) o resta (-40) al platillo' })
+    .refine((n) => n !== 0, 'Si la opción no cambia el precio, quita "precio"')
+    .optional(),
+});
+/**
+ * Un grupo de modificadores (README → «Modificadores»):
+ * - "uno": se elige una sola (tamaño, tortilla, salsa). Con "def", va esa si el cliente no cambia nada; sin "def",
+ *   el cliente tiene que elegir antes de agregarlo.
+ * - "varios": extras opcionales; "max" dice cuántos a la vez (si no, todos).
+ * - "quitar": ingredientes que se pueden quitar, sin precio («Sin cebolla»).
+ */
+const grupoMod = z.strictObject({
+  tipo: z.enum(['uno', 'varios', 'quitar'], { error: 'El tipo de grupo es "uno", "varios" o "quitar"' }),
+  /** el título del grupo en la ficha: «Tamaño», «Extras», «Quitar» */
+  nombre: bilingue,
+  def: id.optional(),
+  max: z.number().int().min(1).optional(),
+  opciones: z.array(opcionMod).min(1, 'El grupo necesita al menos una opción').max(8, 'Máximo 8 opciones por grupo: que se lea rápido'),
+});
+
 const platillo = z.strictObject({
   id,
   seccion: id,
@@ -71,6 +98,8 @@ const platillo = z.strictObject({
   precio: precio.nullable(),
   nombre: bilingue,
   descripcion: bilingue,
+  /** los grupos de "modificadores" que lleva, en el orden en que salen en la ficha (máximo 3) */
+  modificadores: z.array(id).max(3, 'Máximo 3 grupos de modificadores por platillo').optional(),
 });
 
 const promo = z.strictObject({
@@ -138,6 +167,14 @@ export const esquemaMenu = z
     /** foto del bloque «Te esperamos en Conchal» */
     fotoVisita: foto.nullable(),
     etiquetas: z.record(id, etiqueta),
+    /**
+     * Opciones para pedir cada platillo a su gusto. "ejemplo": true mientras no sean las del restaurante (la ficha
+     * dice «Opciones de ejemplo»).
+     */
+    modificadores: z.strictObject({
+      ejemplo: z.boolean({ error: '"ejemplo" va como true o false' }),
+      grupos: z.record(id, grupoMod),
+    }),
     promos: z.array(promo),
     textos: z.strictObject({ es: textos, en: textos }),
   })
@@ -158,12 +195,29 @@ export const esquemaMenu = z
       p.etiquetas.forEach((e, j) => {
         if (!m.etiquetas[e]) problema(['platillos', i, 'etiquetas', j], `La etiqueta "${e}" no está definida en "etiquetas"`);
       });
+      (p.modificadores ?? []).forEach((g, j) => {
+        if (!m.modificadores.grupos[g]) problema(['platillos', i, 'modificadores', j], `El grupo "${g}" no está en "modificadores"`);
+        if (p.modificadores?.indexOf(g) !== j) problema(['platillos', i, 'modificadores', j], `El grupo "${g}" está repetido`);
+      });
     });
     m.secciones.forEach((s, i) => {
       if (!m.platillos.some((p) => p.seccion === s.id)) problema(['secciones', i], `La sección "${s.id}" no tiene platillos`);
       conFoto(s.foto, ['secciones', i, 'foto']);
     });
     conFoto(m.fotoVisita, ['fotoVisita']);
+    for (const [g, grupo] of Object.entries(m.modificadores.grupos)) {
+      const donde = ['modificadores', 'grupos', g];
+      const opciones = new Set(grupo.opciones.map((o) => o.id));
+      if (opciones.size !== grupo.opciones.length) problema([...donde, 'opciones'], `Hay dos opciones con el mismo id en "${g}"`);
+      if (grupo.def !== undefined && grupo.tipo !== 'uno') problema([...donde, 'def'], '"def" solo va en los grupos "uno"');
+      if (grupo.def !== undefined && !opciones.has(grupo.def)) problema([...donde, 'def'], `La opción "${grupo.def}" no está en el grupo`);
+      if (grupo.max !== undefined && grupo.tipo !== 'varios') problema([...donde, 'max'], '"max" solo va en los grupos "varios"');
+      if (grupo.max !== undefined && grupo.max > grupo.opciones.length) problema([...donde, 'max'], '"max" no puede ser mayor que las opciones');
+      if (grupo.tipo === 'uno' && grupo.opciones.length < 2) problema([...donde, 'opciones'], 'Un grupo "uno" necesita al menos dos opciones');
+      grupo.opciones.forEach((o, k) => {
+        if (grupo.tipo === 'quitar' && o.precio !== undefined) problema([...donde, 'opciones', k, 'precio'], 'Quitar un ingrediente no lleva precio');
+      });
+    }
     // una foto de ejemplo debe decir de quién es y con qué licencia (las CC BY y BY-SA lo exigen)
     for (const [archivo, f] of Object.entries(m.fotos)) {
       if (!f.ejemplo) continue;

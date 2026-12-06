@@ -16,6 +16,8 @@ export interface LineaMensaje {
   cantidad: number;
   /** el nombre en español */
   nombre: string;
+  /** las opciones elegidas, en español («Grande», «Con pulpo», «Sin cebolla») */
+  opciones?: readonly string[];
   precio: number | null;
   nota: string;
   /** es «por encargo» */
@@ -81,6 +83,9 @@ export function armarMensaje(m: DatosMensaje): string {
   for (const l of m.lineas) {
     const precio = l.precio !== null ? formatoPrecio(l.cantidad * l.precio) : l.encargo ? 'por encargo' : 'precio por confirmar';
     r.push(`${l.cantidad} × ${limpiarCampo(l.nombre, 80)} — ${precio}`);
+    // (las opciones van en su renglón, antes de la nota: «• Grande · Con pulpo · Sin cebolla»)
+    const opc = (l.opciones ?? []).map((o) => limpiarCampo(o, 40)).filter(Boolean);
+    if (opc.length) r.push(`   • ${opc.join(' · ')}`);
     const nota = lim.nota > 0 ? limpiarCampo(l.nota, lim.nota) : '';
     if (nota) r.push(`   ↳ ${nota}`);
   }

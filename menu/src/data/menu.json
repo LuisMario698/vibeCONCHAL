@@ -28,87 +28,104 @@
     {
       "id": "gobernador", "seccion": "mar", "foto": "taco-camaron.jpg", "etiquetas": [], "precio": null,
       "nombre": { "es": "Taco gobernador", "en": "Taco gobernador" },
-      "descripcion": { "es": "Camarón con queso, la receta de la casa desde la palapa.", "en": "Shrimp and melted cheese, the house recipe since the palapa days." }
+      "descripcion": { "es": "Camarón con queso, la receta de la casa desde la palapa.", "en": "Shrimp and melted cheese, the house recipe since the palapa days." },
+      "modificadores": ["gobernador-de", "gobernador-estilo", "quitar"]
     },
     {
       "id": "coctel", "seccion": "mar", "foto": "coctel.jpg", "etiquetas": [], "precio": null,
       "nombre": { "es": "Coctel de camarón", "en": "Shrimp cocktail" },
-      "descripcion": { "es": "Camarón en su caldo rojo de coctel.", "en": "Shrimp in a red Mexican-style cocktail broth." }
+      "descripcion": { "es": "Camarón en su caldo rojo de coctel.", "en": "Shrimp in a red Mexican-style cocktail broth." },
+      "modificadores": ["tamano", "extras-coctel", "quitar"]
     },
     {
       "id": "atun", "seccion": "mar", "foto": "atun.jpg", "etiquetas": ["crudo"], "precio": null,
       "nombre": { "es": "Tostada de atún", "en": "Tuna tostada" },
-      "descripcion": { "es": "Atún fresco sobre tostada.", "en": "Fresh tuna on a crispy tostada." }
+      "descripcion": { "es": "Atún fresco sobre tostada.", "en": "Fresh tuna on a crispy tostada." },
+      "modificadores": ["picor", "extras-aguacate", "quitar"]
     },
     {
       "id": "aguachile", "seccion": "mar", "foto": "aguachile.jpg", "etiquetas": ["crudo", "picante"], "precio": null,
       "nombre": { "es": "Aguachile de camarón", "en": "Shrimp aguachile" },
-      "descripcion": { "es": "Camarón curado en limón y chile.", "en": "Raw shrimp cured in lime and chile." }
+      "descripcion": { "es": "Camarón curado en limón y chile.", "en": "Raw shrimp cured in lime and chile." },
+      "modificadores": ["aguachile-salsa", "tamano", "quitar-aguachile"]
     },
     {
       "id": "ceviche", "seccion": "mar", "foto": "ceviche.jpg", "etiquetas": ["crudo"], "precio": null,
       "nombre": { "es": "Ceviche", "en": "Ceviche" },
-      "descripcion": { "es": "De camarón o de sierra, curado en limón.", "en": "Shrimp or sierra fish, cured in lime." }
+      "descripcion": { "es": "De camarón o de sierra, curado en limón.", "en": "Shrimp or sierra fish, cured in lime." },
+      "modificadores": ["ceviche-de", "ceviche-porcion", "acompanante-mar"]
     },
     {
       "id": "manitas", "seccion": "mar", "foto": "manitas.jpg", "etiquetas": [], "precio": null,
       "nombre": { "es": "Manitas de jaiba", "en": "Crab claws" },
-      "descripcion": { "es": "Pinzas de jaiba con salsa.", "en": "Crab claws served with sauce." }
+      "descripcion": { "es": "Pinzas de jaiba con salsa.", "en": "Crab claws served with sauce." },
+      "modificadores": ["porcion", "manitas-salsa"]
     },
     {
       "id": "burrito", "seccion": "mar", "foto": "burrito.jpg", "etiquetas": [], "precio": null,
       "nombre": { "es": "Burrito de camarón", "en": "Shrimp burrito" },
-      "descripcion": { "es": "Tortilla de harina rellena de camarón.", "en": "Flour tortilla filled with shrimp." }
+      "descripcion": { "es": "Tortilla de harina rellena de camarón.", "en": "Flour tortilla filled with shrimp." },
+      "modificadores": ["extras-taco", "picor", "quitar"]
     },
     {
       "id": "rollo", "seccion": "sushi", "foto": "sushi.jpg", "destacado": true, "etiquetas": [], "precio": null,
       "nombre": { "es": "Rollo de la casa", "en": "House roll" },
-      "descripcion": { "es": "Bañado en salsa, con rodajas de jalapeño.", "en": "Topped with sauce and jalapeño slices." }
+      "descripcion": { "es": "Bañado en salsa, con rodajas de jalapeño.", "en": "Topped with sauce and jalapeño slices." },
+      "modificadores": ["rollo-estilo", "salsas-aparte", "quitar-sushi"]
     },
     {
       "id": "sushi-aguachile", "seccion": "sushi", "foto": "sushi-aguachile.jpg", "etiquetas": ["picante"], "precio": null,
       "nombre": { "es": "Sushi con aguachile", "en": "Sushi with aguachile" },
-      "descripcion": { "es": "El toque fresco del aguachile con tu sushi favorito.", "en": "The fresh kick of aguachile on your favorite sushi." }
+      "descripcion": { "es": "El toque fresco del aguachile con tu sushi favorito.", "en": "The fresh kick of aguachile on your favorite sushi." },
+      "modificadores": ["picor", "quitar-sushi"]
     },
     {
       "id": "pizza", "seccion": "pizza", "foto": "pizza.jpg", "destacado": true, "etiquetas": [], "precio": null,
       "nombre": { "es": "Pizza", "en": "Pizza" },
-      "descripcion": { "es": "Varios sabores: pregunta por los de hoy.", "en": "Several flavors: ask for today’s." }
+      "descripcion": { "es": "Varios sabores: pregunta por los de hoy.", "en": "Several flavors: ask for today’s." },
+      "modificadores": ["pizza-tamano", "extras-pizza"]
     },
     {
       "id": "hamburguesa", "seccion": "pizza", "foto": "burger.jpg", "etiquetas": [], "precio": null,
       "nombre": { "es": "Hamburguesa crujiente", "en": "Crispy chicken burger" },
-      "descripcion": { "es": "Pollo empanizado, con papas gajo.", "en": "Breaded chicken, with potato wedges." }
+      "descripcion": { "es": "Pollo empanizado, con papas gajo.", "en": "Breaded chicken, with potato wedges." },
+      "modificadores": ["guarnicion", "extras-hamburguesa", "quitar-hamburguesa"]
     },
     {
       "id": "alitas", "seccion": "pizza", "foto": "alitas-dos.jpg", "etiquetas": [], "precio": null,
       "nombre": { "es": "Alitas", "en": "Wings" },
-      "descripcion": { "es": "BBQ o buffalo, con apio y zanahoria.", "en": "BBQ or buffalo, with celery and carrots." }
+      "descripcion": { "es": "BBQ o buffalo, con apio y zanahoria.", "en": "BBQ or buffalo, with celery and carrots." },
+      "modificadores": ["alitas-piezas", "alitas-salsa", "alitas-dip"]
     },
     {
       "id": "cocteles", "seccion": "tomar", "foto": "brindis.jpg", "destacado": true, "etiquetas": [], "precio": null,
       "nombre": { "es": "Cocteles de la casa", "en": "House cocktails" },
-      "descripcion": { "es": "Frutales: de fresa, naranja o limón.", "en": "Fruity: strawberry, orange or lime." }
+      "descripcion": { "es": "Frutales: de fresa, naranja o limón.", "en": "Fruity: strawberry, orange or lime." },
+      "modificadores": ["coctel-sabor", "escarchado"]
     },
     {
       "id": "margarita", "seccion": "tomar", "foto": "margarita.jpg", "etiquetas": ["alcohol"], "precio": null,
       "nombre": { "es": "Margarita", "en": "Margarita" },
-      "descripcion": { "es": "La de la casa, bien cargada.", "en": "The house margarita, on the strong side." }
+      "descripcion": { "es": "La de la casa, bien cargada.", "en": "The house margarita, on the strong side." },
+      "modificadores": ["margarita-sabor", "margarita-estilo", "escarchado"]
     },
     {
       "id": "michelada", "seccion": "tomar", "foto": "michelada.jpg", "etiquetas": ["alcohol"], "precio": null,
       "nombre": { "es": "Michelada cuata", "en": "Michelada" },
-      "descripcion": { "es": "Cerveza preparada, con mucho limón.", "en": "Mexican-style prepared beer with plenty of lime." }
+      "descripcion": { "es": "Cerveza preparada, con mucho limón.", "en": "Mexican-style prepared beer with plenty of lime." },
+      "modificadores": ["cerveza", "escarchado", "preparada"]
     },
     {
       "id": "caguama", "seccion": "tomar", "foto": "caguama.jpg", "etiquetas": ["alcohol"], "precio": null,
       "nombre": { "es": "Caguama preparada", "en": "Prepared caguama" },
-      "descripcion": { "es": "La cerveza grande, preparada para compartir.", "en": "The big bottle of beer, prepared to share." }
+      "descripcion": { "es": "La cerveza grande, preparada para compartir.", "en": "The big bottle of beer, prepared to share." },
+      "modificadores": ["cerveza", "escarchado", "preparada"]
     },
     {
       "id": "limonada", "seccion": "tomar", "foto": "limonada.jpg", "etiquetas": [], "precio": null,
       "nombre": { "es": "Limonada", "en": "Lemonade" },
-      "descripcion": { "es": "Natural o mineral.", "en": "Still or sparkling." }
+      "descripcion": { "es": "Natural o mineral.", "en": "Still or sparkling." },
+      "modificadores": ["agua", "vaso-jarra"]
     }
   ],
   "fotos": {
@@ -189,6 +206,274 @@
       "texto": { "es": "Por encargo", "en": "Pre-order" }, "alerta": false, "enLista": true,
       "aviso": { "titulo": { "es": "Por encargo", "en": "Pre-order" }, "texto": { "es": "Se pide con anticipación. Pregunta con cuánto tiempo.", "en": "Needs to be ordered ahead. Ask how much notice they need." } },
       "comanda": { "es": "Por encargo: pídelo con anticipación", "en": "Pre-order: order it ahead" }
+    }
+  },
+  "modificadores": {
+    "ejemplo": true,
+    "grupos": {
+      "gobernador-de": {
+        "tipo": "uno", "nombre": { "es": "¿De qué?", "en": "Made with" }, "def": "camaron",
+        "opciones": [
+          { "id": "camaron", "nombre": { "es": "Camarón", "en": "Shrimp" } },
+          { "id": "marlin", "nombre": { "es": "Marlín", "en": "Marlin" } },
+          { "id": "pescado", "nombre": { "es": "Pescado", "en": "Fish" } },
+          { "id": "pulpo", "nombre": { "es": "Pulpo", "en": "Octopus" }, "precio": 10 }
+        ]
+      },
+      "gobernador-estilo": {
+        "tipo": "uno", "nombre": { "es": "Estilo", "en": "Style" }, "def": "normal",
+        "opciones": [
+          { "id": "normal", "nombre": { "es": "Normal", "en": "Classic" } },
+          { "id": "enchilado", "nombre": { "es": "Enchilado", "en": "Spicy (enchilado)" } }
+        ]
+      },
+      "tamano": {
+        "tipo": "uno", "nombre": { "es": "Tamaño", "en": "Size" }, "def": "mediano",
+        "opciones": [
+          { "id": "mediano", "nombre": { "es": "Mediano", "en": "Medium" } },
+          { "id": "grande", "nombre": { "es": "Grande", "en": "Large" }, "precio": 30 }
+        ]
+      },
+      "picor": {
+        "tipo": "uno", "nombre": { "es": "¿Qué tan picoso?", "en": "How spicy?" }, "def": "normal",
+        "opciones": [
+          { "id": "sin-chile", "nombre": { "es": "Sin chile", "en": "No heat" } },
+          { "id": "normal", "nombre": { "es": "Normal", "en": "Regular" } },
+          { "id": "bien-picoso", "nombre": { "es": "Bien picoso", "en": "Extra hot" } }
+        ]
+      },
+      "quitar": {
+        "tipo": "quitar", "nombre": { "es": "Quitar", "en": "Leave out" },
+        "opciones": [
+          { "id": "cebolla", "nombre": { "es": "Sin cebolla", "en": "No onion" } },
+          { "id": "cilantro", "nombre": { "es": "Sin cilantro", "en": "No cilantro" } }
+        ]
+      },
+      "extras-taco": {
+        "tipo": "varios", "nombre": { "es": "Extras", "en": "Extras" },
+        "opciones": [
+          { "id": "queso", "nombre": { "es": "Queso extra", "en": "Extra cheese" }, "precio": 15 },
+          { "id": "aguacate", "nombre": { "es": "Aguacate", "en": "Avocado" }, "precio": 20 }
+        ]
+      },
+      "extras-coctel": {
+        "tipo": "varios", "nombre": { "es": "Extras", "en": "Extras" },
+        "opciones": [
+          { "id": "aguacate", "nombre": { "es": "Aguacate", "en": "Avocado" }, "precio": 20 },
+          { "id": "pulpo", "nombre": { "es": "Con pulpo", "en": "Add octopus" }, "precio": 50 },
+          { "id": "ostion", "nombre": { "es": "Con ostión", "en": "Add oysters" }, "precio": 40 }
+        ]
+      },
+      "extras-aguacate": {
+        "tipo": "varios", "nombre": { "es": "Extras", "en": "Extras" },
+        "opciones": [
+          { "id": "aguacate", "nombre": { "es": "Aguacate extra", "en": "Extra avocado" }, "precio": 20 }
+        ]
+      },
+      "aguachile-salsa": {
+        "tipo": "uno", "nombre": { "es": "Salsa", "en": "Sauce" }, "def": "verde",
+        "opciones": [
+          { "id": "verde", "nombre": { "es": "Verde", "en": "Green" } },
+          { "id": "roja", "nombre": { "es": "Roja", "en": "Red" } }
+        ]
+      },
+      "quitar-aguachile": {
+        "tipo": "quitar", "nombre": { "es": "Quitar", "en": "Leave out" },
+        "opciones": [
+          { "id": "cebolla", "nombre": { "es": "Sin cebolla morada", "en": "No red onion" } },
+          { "id": "pepino", "nombre": { "es": "Sin pepino", "en": "No cucumber" } }
+        ]
+      },
+      "ceviche-de": {
+        "tipo": "uno", "nombre": { "es": "¿De qué?", "en": "Made with" }, "def": "camaron",
+        "opciones": [
+          { "id": "camaron", "nombre": { "es": "Camarón", "en": "Shrimp" } },
+          { "id": "sierra", "nombre": { "es": "Sierra", "en": "Sierra fish" }, "precio": -40 },
+          { "id": "cochito", "nombre": { "es": "Cochito", "en": "Cochito fish" }, "precio": -40 }
+        ]
+      },
+      "ceviche-porcion": {
+        "tipo": "uno", "nombre": { "es": "Porción", "en": "Portion" }, "def": "orden",
+        "opciones": [
+          { "id": "media", "nombre": { "es": "Media orden", "en": "Half order" }, "precio": -50 },
+          { "id": "orden", "nombre": { "es": "Orden", "en": "Order" } },
+          { "id": "litro", "nombre": { "es": "Litro", "en": "Liter" }, "precio": 50 }
+        ]
+      },
+      "acompanante-mar": {
+        "tipo": "uno", "nombre": { "es": "Para acompañar", "en": "Served with" }, "def": "tostadas",
+        "opciones": [
+          { "id": "tostadas", "nombre": { "es": "Tostadas", "en": "Tostadas" } },
+          { "id": "galletas", "nombre": { "es": "Galletas saladas", "en": "Saltine crackers" } }
+        ]
+      },
+      "porcion": {
+        "tipo": "uno", "nombre": { "es": "Porción", "en": "Portion" }, "def": "orden",
+        "opciones": [
+          { "id": "media", "nombre": { "es": "Media orden", "en": "Half order" }, "precio": -110 },
+          { "id": "orden", "nombre": { "es": "Orden completa", "en": "Full order" } }
+        ]
+      },
+      "manitas-salsa": {
+        "tipo": "uno", "nombre": { "es": "Salsa", "en": "Sauce" }, "def": "casa",
+        "opciones": [
+          { "id": "casa", "nombre": { "es": "De la casa", "en": "House sauce" } },
+          { "id": "ajo", "nombre": { "es": "Mantequilla y ajo", "en": "Garlic butter" } },
+          { "id": "diabla", "nombre": { "es": "A la diabla", "en": "Diabla (spicy)" } }
+        ]
+      },
+      "rollo-estilo": {
+        "tipo": "uno", "nombre": { "es": "Estilo", "en": "Style" }, "def": "natural",
+        "opciones": [
+          { "id": "natural", "nombre": { "es": "Natural", "en": "Fresh" } },
+          { "id": "empanizado", "nombre": { "es": "Empanizado", "en": "Tempura-fried" }, "precio": 20 }
+        ]
+      },
+      "quitar-sushi": {
+        "tipo": "quitar", "nombre": { "es": "Quitar", "en": "Leave out" },
+        "opciones": [
+          { "id": "queso-crema", "nombre": { "es": "Sin queso crema", "en": "No cream cheese" } },
+          { "id": "jalapeno", "nombre": { "es": "Sin jalapeño", "en": "No jalapeño" } },
+          { "id": "cebolla", "nombre": { "es": "Sin cebolla morada", "en": "No red onion" } }
+        ]
+      },
+      "salsas-aparte": {
+        "tipo": "varios", "nombre": { "es": "Salsas aparte", "en": "Sauces on the side" }, "max": 2,
+        "opciones": [
+          { "id": "anguila", "nombre": { "es": "Anguila", "en": "Eel sauce" } },
+          { "id": "chipotle", "nombre": { "es": "Chipotle", "en": "Chipotle mayo" } },
+          { "id": "siracha", "nombre": { "es": "Siracha", "en": "Sriracha" } }
+        ]
+      },
+      "pizza-tamano": {
+        "tipo": "uno", "nombre": { "es": "Tamaño", "en": "Size" }, "def": "mediana",
+        "opciones": [
+          { "id": "mediana", "nombre": { "es": "Mediana", "en": "Medium" } },
+          { "id": "grande", "nombre": { "es": "Grande", "en": "Large" }, "precio": 80 }
+        ]
+      },
+      "extras-pizza": {
+        "tipo": "varios", "nombre": { "es": "Ingredientes extra", "en": "Extra toppings" }, "max": 3,
+        "opciones": [
+          { "id": "camaron", "nombre": { "es": "Camarón", "en": "Shrimp" }, "precio": 60 },
+          { "id": "pepperoni", "nombre": { "es": "Pepperoni", "en": "Pepperoni" }, "precio": 30 },
+          { "id": "champinones", "nombre": { "es": "Champiñones", "en": "Mushrooms" }, "precio": 25 },
+          { "id": "jalapeno", "nombre": { "es": "Jalapeño", "en": "Jalapeño" }, "precio": 15 }
+        ]
+      },
+      "guarnicion": {
+        "tipo": "uno", "nombre": { "es": "Acompañante", "en": "Side" }, "def": "papas",
+        "opciones": [
+          { "id": "papas", "nombre": { "es": "Papas gajo", "en": "Potato wedges" } },
+          { "id": "aros", "nombre": { "es": "Aros de cebolla", "en": "Onion rings" }, "precio": 20 },
+          { "id": "ensalada", "nombre": { "es": "Ensalada", "en": "Side salad" } }
+        ]
+      },
+      "extras-hamburguesa": {
+        "tipo": "varios", "nombre": { "es": "Extras", "en": "Extras" },
+        "opciones": [
+          { "id": "tocino", "nombre": { "es": "Tocino", "en": "Bacon" }, "precio": 25 },
+          { "id": "queso", "nombre": { "es": "Queso extra", "en": "Extra cheese" }, "precio": 15 },
+          { "id": "jalapenos", "nombre": { "es": "Jalapeños", "en": "Jalapeños" }, "precio": 10 }
+        ]
+      },
+      "quitar-hamburguesa": {
+        "tipo": "quitar", "nombre": { "es": "Quitar", "en": "Leave out" },
+        "opciones": [
+          { "id": "cebolla", "nombre": { "es": "Sin cebolla", "en": "No onion" } },
+          { "id": "jitomate", "nombre": { "es": "Sin jitomate", "en": "No tomato" } },
+          { "id": "pepinillos", "nombre": { "es": "Sin pepinillos", "en": "No pickles" } }
+        ]
+      },
+      "alitas-piezas": {
+        "tipo": "uno", "nombre": { "es": "Piezas", "en": "Pieces" }, "def": "10",
+        "opciones": [
+          { "id": "6", "nombre": { "es": "6 piezas", "en": "6 pieces" }, "precio": -50 },
+          { "id": "10", "nombre": { "es": "10 piezas", "en": "10 pieces" } },
+          { "id": "20", "nombre": { "es": "20 piezas", "en": "20 pieces" }, "precio": 150 }
+        ]
+      },
+      "alitas-salsa": {
+        "tipo": "uno", "nombre": { "es": "Salsa", "en": "Sauce" },
+        "opciones": [
+          { "id": "bufalo", "nombre": { "es": "Búfalo", "en": "Buffalo" } },
+          { "id": "bbq", "nombre": { "es": "BBQ", "en": "BBQ" } },
+          { "id": "mango", "nombre": { "es": "Mango habanero", "en": "Mango habanero" } },
+          { "id": "mitad", "nombre": { "es": "Mitad y mitad", "en": "Half and half" } }
+        ]
+      },
+      "alitas-dip": {
+        "tipo": "uno", "nombre": { "es": "Para dipear", "en": "Dip" }, "def": "ranch",
+        "opciones": [
+          { "id": "ranch", "nombre": { "es": "Ranch", "en": "Ranch" } },
+          { "id": "queso-azul", "nombre": { "es": "Queso azul", "en": "Blue cheese" } }
+        ]
+      },
+      "coctel-sabor": {
+        "tipo": "uno", "nombre": { "es": "Sabor", "en": "Flavor" },
+        "opciones": [
+          { "id": "fresa", "nombre": { "es": "Fresa", "en": "Strawberry" } },
+          { "id": "naranja", "nombre": { "es": "Naranja", "en": "Orange" } },
+          { "id": "limon", "nombre": { "es": "Limón", "en": "Lime" } }
+        ]
+      },
+      "margarita-sabor": {
+        "tipo": "uno", "nombre": { "es": "Sabor", "en": "Flavor" }, "def": "limon",
+        "opciones": [
+          { "id": "limon", "nombre": { "es": "Limón", "en": "Lime" } },
+          { "id": "fresa", "nombre": { "es": "Fresa", "en": "Strawberry" } },
+          { "id": "mango", "nombre": { "es": "Mango", "en": "Mango" } },
+          { "id": "tamarindo", "nombre": { "es": "Tamarindo", "en": "Tamarind" } }
+        ]
+      },
+      "margarita-estilo": {
+        "tipo": "uno", "nombre": { "es": "Estilo", "en": "Style" }, "def": "rocas",
+        "opciones": [
+          { "id": "rocas", "nombre": { "es": "En las rocas", "en": "On the rocks" } },
+          { "id": "frappe", "nombre": { "es": "Frappé", "en": "Frozen" } }
+        ]
+      },
+      "escarchado": {
+        "tipo": "uno", "nombre": { "es": "Escarchado", "en": "Rim" }, "def": "sal",
+        "opciones": [
+          { "id": "sal", "nombre": { "es": "Sal", "en": "Salt" } },
+          { "id": "chamoy", "nombre": { "es": "Chamoy", "en": "Chamoy" } },
+          { "id": "tajin", "nombre": { "es": "Tajín", "en": "Tajín" } },
+          { "id": "sin", "nombre": { "es": "Sin escarchar", "en": "No rim" } }
+        ]
+      },
+      "cerveza": {
+        "tipo": "uno", "nombre": { "es": "Cerveza", "en": "Beer" }, "def": "pacifico",
+        "opciones": [
+          { "id": "pacifico", "nombre": { "es": "Pacífico", "en": "Pacífico" } },
+          { "id": "modelo", "nombre": { "es": "Modelo Especial", "en": "Modelo Especial" } },
+          { "id": "negra", "nombre": { "es": "Negra Modelo", "en": "Negra Modelo" } },
+          { "id": "victoria", "nombre": { "es": "Victoria", "en": "Victoria" } },
+          { "id": "bud-light", "nombre": { "es": "Bud Light", "en": "Bud Light" } },
+          { "id": "ultra", "nombre": { "es": "Michelob Ultra", "en": "Michelob Ultra" } }
+        ]
+      },
+      "preparada": {
+        "tipo": "varios", "nombre": { "es": "Preparada con", "en": "Add" },
+        "opciones": [
+          { "id": "clamato", "nombre": { "es": "Clamato", "en": "Clamato" }, "precio": 20 },
+          { "id": "camarones", "nombre": { "es": "Camarones", "en": "Shrimp on top" }, "precio": 45 }
+        ]
+      },
+      "agua": {
+        "tipo": "uno", "nombre": { "es": "Agua", "en": "Water" }, "def": "natural",
+        "opciones": [
+          { "id": "natural", "nombre": { "es": "Natural", "en": "Still" } },
+          { "id": "mineral", "nombre": { "es": "Mineral", "en": "Sparkling" }, "precio": 5 }
+        ]
+      },
+      "vaso-jarra": {
+        "tipo": "uno", "nombre": { "es": "¿Vaso o jarra?", "en": "Glass or pitcher" }, "def": "vaso",
+        "opciones": [
+          { "id": "vaso", "nombre": { "es": "Vaso", "en": "Glass" } },
+          { "id": "jarra", "nombre": { "es": "Jarra", "en": "Pitcher" }, "precio": 65 }
+        ]
+      }
     }
   },
   "promos": [
@@ -301,6 +586,16 @@
       "back": "Volver a mi pedido",
       "fichaAdd": "Agregar",
       "fichaHave": "Ya tienes {n} en tu pedido.",
+      "fichaGuardar": "Guardar",
+      "opcEjemplo": "Opciones de ejemplo",
+      "opcElige": "Elige una",
+      "opcObligatorio": "Obligatorio",
+      "opcOpcional": "Opcional",
+      "opcHasta": "Opcional · hasta {n}",
+      "opcFalta": "Elige una: {g}.",
+      "opcCambiar": "Cambiar",
+      "opcFaltaLn": "Falta elegir: {g}",
+      "opcActualizado": "Listo, cambiaste {d}.",
       "fichaQty": "Cantidad",
       "inSpanish": "",
       "added": "{d}: {n} en tu pedido.",
@@ -547,6 +842,16 @@
       "back": "Back to my order",
       "fichaAdd": "Add",
       "fichaHave": "You have {n} in your order.",
+      "fichaGuardar": "Save",
+      "opcEjemplo": "Sample options",
+      "opcElige": "Choose one",
+      "opcObligatorio": "Required",
+      "opcOpcional": "Optional",
+      "opcHasta": "Optional · up to {n}",
+      "opcFalta": "Pick one: {g}.",
+      "opcCambiar": "Change",
+      "opcFaltaLn": "Still to choose: {g}",
+      "opcActualizado": "Done, {d} updated.",
       "fichaQty": "Quantity",
       "inSpanish": "(in Spanish)",
       "added": "{d}: {n} in your order.",

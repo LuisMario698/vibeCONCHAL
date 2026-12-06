@@ -20,7 +20,10 @@ export interface Ctx {
   lang(): Idioma;
   comanda(): Comanda;
   guardar(): void;
-  lineas(): { id: string; cantidad: number; precio: number | null; nota: string }[];
+  /** los renglones: `clave` (platillo y opciones), `sel` (lo elegido) y el precio de una pieza con sus opciones */
+  lineas(): { clave: string; id: string; sel: readonly string[]; cantidad: number; precio: number | null; nota: string }[];
+  /** los nombres de lo elegido en un renglón («Grande», «Sin cebolla») */
+  opciones(sel: readonly string[], lang?: Idioma): string[];
   total(): number | null;
   count(): number;
   articulos(n: number): string;

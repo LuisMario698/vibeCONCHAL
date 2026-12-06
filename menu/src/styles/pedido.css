@@ -48,6 +48,13 @@
 .ln-h { font-size: 19px; line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ln-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; color: var(--piel); font-size: 14px; }
 .ln-meta .tag { padding: 5px 7px 4px; }
+/* las opciones del renglón («Grande · Con pulpo · Sin cebolla», tinta 14.4:1) y «Cambiar» (ostra 7.9:1) */
+.ln-opc { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; margin-top: 3px; }
+.ln-opc p { min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--tinta); overflow-wrap: anywhere; }
+.ln-opc p > span + span::before { content: " · "; color: var(--piel); }
+.ln-opc .ln-falta { display: block; color: var(--rojo); }
+.ln-opc p > .ln-falta::before { content: none; }
+.ln-opc .txtbtn { min-height: 44px; margin: -12px 0 -12px -4px; padding: 0 4px; font-size: 14px; }
 .ln-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 8px; }
 .ln-sub { font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ln .ctl { width: 116px; }

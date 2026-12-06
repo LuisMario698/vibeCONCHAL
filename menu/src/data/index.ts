@@ -58,8 +58,11 @@ export function datosCliente() {
   return {
     platillos: menu.platillos.map((p) => ({
       id: p.id, seccion: p.seccion, foto: p.foto, etiquetas: p.etiquetas, precio: precioDe(p),
-      nombre: p.nombre, descripcion: p.descripcion,
+      nombre: p.nombre, descripcion: p.descripcion, mods: p.modificadores ?? [],
     })),
+    /** los grupos de modificadores que usa algún platillo (los que no usa ninguno no se mandan) */
+    grupos: Object.fromEntries(Object.entries(menu.modificadores.grupos).filter(([g]) => menu.platillos.some((p) => p.modificadores?.includes(g)))),
+    opcionesEjemplo: menu.modificadores.ejemplo,
     secciones: menu.secciones.map((s) => ({ id: s.id, nombre: s.nombre })),
     etiquetas: menu.etiquetas,
     promos: menu.promos,

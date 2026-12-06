@@ -1,13 +1,16 @@
 /** Cuentas de la comanda. Los precios pueden ser null mientras el negocio no los confirme. */
 import { cortar } from './texto.ts';
+import { normalizar, clave, type Grupos } from './opciones.ts';
 
-export interface Renglon { q: number; note: string }
+/** Un renglón: el platillo, lo elegido (logica/opciones.ts: «grupo:opcion» en orden), la cantidad y la nota. */
+export interface Renglon { id: string; sel: string[]; q: number; note: string }
 /**
  * `folio`: el del pedido que se manda por WhatsApp (logica/pedido.ts); se crea en el paso 2 y cambia al vaciar.
  * `enviado`: la firma de lo que se mandó con ese folio (así, aunque el teléfono recargue la página al volver de
  * WhatsApp, un cambio después sale «actualizado» y la burbuja sabe si ya se mandó tal cual).
  */
 export interface Comanda { items: Record<string, Renglon>; order: string[]; folio?: string; enviado?: string }
+// (items y order van por la clave del renglón, opciones.ts → clave: «coctel~coctel-tamano:grande»)
 
 export const MAX_CANTIDAD = 99;
 export const MAX_NOTA = 80;
@@ -45,19 +48,33 @@ function esObjeto(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
-/** Limpia lo que venga de localStorage: solo platillos que existen, cantidades válidas, sin repetidos. */
-export function sanearComanda(raw: unknown, idsValidos: ReadonlySet<string>): Comanda {
+/**
+ * Limpia lo que venga de localStorage: solo platillos que existen, cantidades válidas y opciones que existen (los
+ * «uno» sin elegir llevan su opción por defecto). `mods`: los grupos de cada platillo (id → ids de grupos).
+ * El formato de antes (sin opciones: items[id] = {q, note}) se lee igual. Si dos renglones quedan con lo mismo
+ * (por ejemplo, el dueño quitó una opción), se juntan: se suman las cantidades y queda la primera nota.
+ */
+export function sanearComanda(raw: unknown, mods: ReadonlyMap<string, readonly string[]>, G: Grupos): Comanda {
   const limpia: Comanda = { items: {}, order: [] };
   if (!esObjeto(raw) || !esObjeto(raw['items']) || !Array.isArray(raw['order'])) return limpia;
   const items = raw['items'];
-  for (const id of raw['order']) {
-    if (typeof id !== 'string' || !idsValidos.has(id) || limpia.items[id]) continue;
-    const it = items[id];
+  const vistas = new Set<string>();
+  for (const k of raw['order']) {
+    if (typeof k !== 'string' || vistas.has(k) || !Object.hasOwn(items, k)) continue;
+    vistas.add(k);
+    const it = items[k];
     if (!esObjeto(it)) continue;
+    const id = typeof it['id'] === 'string' ? it['id'] : k;
+    const grupos = mods.get(id);
+    if (!grupos) continue;
     const q = Math.min(MAX_CANTIDAD, Math.floor(Number(it['q'])));
     if (!Number.isFinite(q) || q < 1) continue;
-    limpia.items[id] = { q, note: cortar(String(it['note'] ?? ''), MAX_NOTA) };
-    limpia.order.push(id);
+    const sel = normalizar(Array.isArray(it['sel']) ? it['sel'] : [], grupos, G);
+    const nueva = clave(id, sel);
+    const ya = limpia.items[nueva];
+    if (ya) { ya.q = Math.min(MAX_CANTIDAD, ya.q + q); continue; }
+    limpia.items[nueva] = { id, sel, q, note: cortar(String(it['note'] ?? ''), MAX_NOTA) };
+    limpia.order.push(nueva);
   }
   const folio = raw['folio'];
   if (limpia.order.length && typeof folio === 'string' && /^[ACDEFHJKMNPRTUVWXY3479]{4}$/.test(folio)) {

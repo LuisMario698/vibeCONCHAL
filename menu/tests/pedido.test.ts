@@ -125,11 +125,11 @@ test('folio: 4 caracteres del alfabeto sin letras que se confunden', () => {
 });
 
 test('el folio viaja en la comanda guardada y se descarta si no vale', () => {
-  const ids = new Set(['atun']);
+  const ids = new Map([['atun', [] as string[]]]);
   const items = { atun: { q: 1, note: '' } };
-  assert.equal(sanearComanda({ items, order: ['atun'], folio: 'K7TR' }, ids).folio, 'K7TR');
-  assert.equal(sanearComanda({ items, order: ['atun'], folio: 'K0TR' }, ids).folio, undefined);
-  assert.equal(sanearComanda({ items: {}, order: [], folio: 'K7TR' }, ids).folio, undefined);
+  assert.equal(sanearComanda({ items, order: ['atun'], folio: 'K7TR' }, ids, {}).folio, 'K7TR');
+  assert.equal(sanearComanda({ items, order: ['atun'], folio: 'K0TR' }, ids, {}).folio, undefined);
+  assert.equal(sanearComanda({ items: {}, order: [], folio: 'K7TR' }, ids, {}).folio, undefined);
 });
 
 test('firma: cambia si cambia el pedido o los datos', () => {
@@ -167,10 +167,10 @@ test('cercaDelCierre: si lo que se pide ahora queda listo al cierre o después, 
 });
 
 test('la firma de lo enviado viaja con el folio en la comanda guardada (y se descarta si no vale)', () => {
-  const ids = new Set(['atun']);
-  const c = (extra: Record<string, unknown>) => sanearComanda({ items: { atun: { q: 1, note: '' } }, order: ['atun'], folio: 'K7R4', ...extra }, ids);
+  const ids = new Map([['atun', [] as string[]]]);
+  const c = (extra: Record<string, unknown>) => sanearComanda({ items: { atun: { q: 1, note: '' } }, order: ['atun'], folio: 'K7R4', ...extra }, ids, {});
   assert.equal(c({ enviado: '1x9kq0' }).enviado, '1x9kq0');
   assert.equal(c({ enviado: 'NO VALE' }).enviado, undefined);
   assert.equal(c({ enviado: 'a'.repeat(9) }).enviado, undefined);
-  assert.equal(sanearComanda({ items: { atun: { q: 1, note: '' } }, order: ['atun'], enviado: 'abc' }, ids).enviado, undefined, 'sin folio no hay enviado');
+  assert.equal(sanearComanda({ items: { atun: { q: 1, note: '' } }, order: ['atun'], enviado: 'abc' }, ids, {}).enviado, undefined, 'sin folio no hay enviado');
 });

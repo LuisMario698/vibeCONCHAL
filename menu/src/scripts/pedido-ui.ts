@@ -128,7 +128,7 @@ export function crear(ctx: Ctx): UI {
   function firmaActual(): string {
     const d = S.datos;
     const datos = S.tipo === 'aqui' ? [d.mesa, d.nombre] : S.tipo === 'llevar' ? [d.nombre, d.cuando, d.hora] : [d.nombre, d.calle, d.colonia, d.refs, pagoElegido(), d.cambio];
-    return firma([ctx.lineas().map((l) => [l.id, l.cantidad, l.nota]), S.tipo, datos, S.tipo === 'domicilio' ? S.ubic : null]);
+    return firma([ctx.lineas().map((l) => [l.clave, l.cantidad, l.nota]), S.tipo, datos, S.tipo === 'domicilio' ? S.ubic : null]);
   }
   /** «alitas» (o «wings»): el nombre de la promo sin el «2×1». */
   function nombrePromo(p: Promo, l: 'es' | 'en'): string {
@@ -142,7 +142,8 @@ export function crear(ctx: Ctx): UI {
     const h = horario();
     const promo = hayPromo();
     const lineas = ctx.lineas().map((l) => ({
-      cantidad: l.cantidad, nombre: ctx.nombre(l.id, 'es'), precio: l.precio, nota: l.nota, encargo: (etiquetasDe.get(l.id) ?? []).includes('encargo'),
+      cantidad: l.cantidad, nombre: ctx.nombre(l.id, 'es'), opciones: ctx.opciones(l.sel, 'es'), precio: l.precio, nota: l.nota,
+      encargo: (etiquetasDe.get(l.id) ?? []).includes('encargo'),
     }));
     const m: DatosMensaje = {
       folio: folio(),

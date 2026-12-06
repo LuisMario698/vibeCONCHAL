@@ -133,6 +133,45 @@ dialog { color: var(--tinta); padding: 0; border: 0; max-width: 100%; max-height
 .avisos li b { display: block; font-size: 15px; }
 .avisos li.alerta b { color: var(--rojo); }
 .avisos li.promo-a { background: var(--sol-claro); }
+
+/* Modificadores (app.ts → opcionesFicha): un grupo por fieldset; cada opción es un chip con su radio o casilla de
+   verdad encima (invisible). Elegido = azul claro con filo ostra (lo tuyo, como en la carta); el texto sigue en tinta
+   (12.4:1 sobre el azul). Fondo y filo entran con opacity: nada de transiciones de color. */
+.mods { display: flex; flex-direction: column; gap: 20px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--hueso-2); }
+.md-g { min-width: 0; margin: 0; padding: 0; border: 0; }
+.md-g legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; width: 100%; margin-bottom: 10px; padding: 0; }
+.md-t { font-family: var(--serif); font-size: 19px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; color: var(--tinta); }
+.md-h { font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--piel); }
+/* obligatorio (sin opción por defecto): píldora bruma con texto ostra (8.2:1); si se tocó «Agregar» sin elegir, en rojo */
+.md-g[data-obligatorio] .md-h { padding: 4px 10px 3px; border-radius: 999px; background: var(--azul-bruma); color: var(--ostra); font-weight: 700; }
+.md-g[data-falta] .md-h { background: #FBE9E4; color: var(--rojo); }
+.md-err { margin: -4px 0 10px; font-size: 14px; font-weight: 700; line-height: 1.3; color: var(--rojo); }
+.md-err:empty { display: none; }
+.md-ls { display: flex; flex-wrap: wrap; gap: 8px; }
+.md {
+  position: relative; isolation: isolate; display: inline-flex; align-items: baseline; gap: 6px; min-height: 44px; max-width: 100%;
+  padding: 11px 15px 10px; border-radius: 999px; background: var(--hueso); font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--tinta); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.md::before, .md::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; transition: opacity 140ms var(--ease); pointer-events: none; }
+.md::before { background: var(--azul); }
+.md::after { box-shadow: inset 0 0 0 2px var(--ostra); }
+.md:has(:checked)::before, .md:has(:checked)::after { opacity: 1; }
+.md input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.md-n { overflow-wrap: anywhere; }
+.md-p { flex: none; font-size: 13px; font-weight: 600; color: var(--piel); font-variant-numeric: tabular-nums; }
+.md:has(:checked) .md-p { color: var(--ostra); }
+.md:has(:disabled) { opacity: .45; cursor: default; }
+.md:has(:disabled) input { cursor: default; }
+.md:has(:focus-visible) { outline: 3px solid var(--ostra); outline-offset: 2px; }
+.md:active:not(:has(:disabled)) { transform: scale(.97); }
+.md-g[data-falta] .md::after { opacity: 1; box-shadow: inset 0 0 0 2px var(--rojo); }
+.md-g.pulse { animation: md-sacude 300ms var(--ease) 1; }
+@keyframes md-sacude { 25% { transform: translateX(-5px); } 60% { transform: translateX(4px); } }
+.md-ej { font-size: 12px; font-style: italic; line-height: 1.3; color: var(--piel); }
+@media (hover: hover) { .md:hover:not(:has(:checked)):not(:has(:disabled))::before { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .md-g.pulse { animation: none; } .md::before, .md::after { transition: none; } }
+html.ligero .md::before, html.ligero .md::after { transition: none; }
 /* «Ya tienes 2 en tu pedido», junto al precio: píldora azul claro (tinta encima, 11.1:1) con la palomita en un disco
    ostra (el indicador que acompaña al azul) */
 .ficha-ya {
@@ -259,6 +298,11 @@ dialog { color: var(--tinta); padding: 0; border: 0; max-width: 100%; max-height
 .mz-n { display: block; font-size: 22px; line-height: 1.08; letter-spacing: -.015em; color: var(--tinta); overflow-wrap: anywhere; }
 .mz-m { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; margin-top: 4px; font-size: 14px; line-height: 1.3; color: var(--piel); }
 .mz-m .tag { font-size: 10px; padding: 5px 7px 4px; }
+/* las opciones: en ostra y bien legibles (ostra 9.8:1 sobre blanco, 8.9:1 sobre el azul de anotado); lo de quitar
+   («Sin cebolla»), en rojo: es lo que más se le pasa a la cocina */
+.mz-opc { display: block; margin-top: 4px; font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--ostra); overflow-wrap: anywhere; }
+.mz-opc > * + *::before { content: " · "; color: var(--piel); font-weight: 600; }
+.mz-opc b { color: var(--rojo); }
 /* la nota: lo crítico (no se apaga al anotar) */
 .mz-nota {
   display: block; margin-top: 8px; padding: 6px 10px 7px 12px; border-radius: 10px; background: var(--azul); box-shadow: inset 3px 0 0 var(--ostra);
@@ -365,7 +409,8 @@ html.ligero .mesero .mz-ren::before { transition: none; }
   .mz-pie .btn { min-height: 46px; }
   /* la pista se va (el avance y el renglón palomeado ya lo dicen) y los renglones se compactan: caben dos completos */
   .mz-pista { display: none; }
-  .mz-ren { min-height: 64px; padding: 8px 16px; }
+  .mz-ren { min-height: 64px; padding: 4px 16px; }
+  .mz-opc { margin-top: 1px; font-size: 15px; line-height: 1.2; }
 }
 
 /* pantallas bajitas (teléfono en horizontal, o con la letra al 200 %): que quepan el nombre y los platillos */

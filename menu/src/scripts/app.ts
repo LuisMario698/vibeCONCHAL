@@ -16,6 +16,7 @@ import { sizesCubrir } from './logica/cubrir.ts';
 import { horaEnZona, estadoHorario, textoEstadoCorto, type Idioma } from './logica/tiempo.ts';
 import { diaDePromo, promoDelDia } from './logica/promo.ts';
 import { totalComanda, contarPlatillos, formatoPrecio, sanearComanda, MAX_CANTIDAD, MAX_NOTA, type Comanda } from './logica/comanda.ts';
+import { normalizar, faltan, hayQueElegir, extra, nombres, clave, deltaTexto, type Grupos } from './logica/opciones.ts';
 import { saludoBurbuja } from './logica/enlace.ts';
 import { cortar } from './logica/texto.ts';
 import { cuadrosGiro } from './logica/giro.ts';
@@ -31,6 +32,8 @@ type Promo = Datos['promos'][number];
 /* ================= datos ================= */
 const D = JSON.parse(document.getElementById('datos')?.textContent ?? '{}') as Datos;
 const PLAT = new Map<string, Platillo>(D.platillos.map((p) => [p.id, p]));
+/** los grupos de modificadores (logica/opciones.ts) */
+const G: Grupos = D.grupos;
 const KEY = 'conchal-comanda-v1';
 const PREFS = 'conchal-prefs-v1'; // también lo lee el script del <head> en Base.astro
 const root = document.documentElement;
@@ -48,7 +51,11 @@ const S = {
   confirmClear: false,
   dia: diaDePromo(new Date(), D.zona, diaForzado),
   mesa: null as string | null,
-  ficha: { id: null as string | null, n: 1 },
+  /**
+   * La ficha abierta: el platillo, cuántos, lo elegido (logica/opciones.ts) y, si se abrió con «Cambiar» desde
+   * «Mi pedido», la clave del renglón que se está cambiando. `falta`: se tocó «Agregar» sin elegir un obligatorio.
+   */
+  ficha: { id: null as string | null, n: 1, sel: [] as string[], editar: null as string | null, falta: false },
   /** la vista de «Mi pedido»: 1 «Tu pedido», 2 «¿Cómo lo quieres?» o «listo» (dura lo que la página) */
   paso: 1 as Paso,
   /** número de WhatsApp de prueba (?wa=, solo en la demo) */
@@ -87,11 +94,43 @@ function plat(id: string): Platillo {
 function nombre(id: string, lang: Idioma = S.lang): string {
   return plat(id).nombre[lang];
 }
+/** Los grupos de modificadores del platillo. */
+function modsDe(id: string): readonly string[] {
+  return PLAT.get(id)?.mods ?? [];
+}
+/** Lo que va si no se cambia nada: la opción por defecto de cada «uno». */
+function selInicial(id: string): string[] {
+  return normalizar([], modsDe(id), G);
+}
+/** Cuántos de ese platillo hay en el pedido (sumando sus renglones, uno por cada combinación de opciones). */
 function cantidad(id: string): number {
-  return S.c.items[id]?.q ?? 0;
+  let n = 0;
+  for (const k of S.c.order) { const it = S.c.items[k]; if (it?.id === id) n += it.q; }
+  return n;
+}
+/** El último renglón de ese platillo (el «− n +» de la lista suma y resta ahí). */
+function ultimoDe(id: string): string | null {
+  for (let i = S.c.order.length - 1; i >= 0; i--) { const k = S.c.order[i]; if (k && S.c.items[k]?.id === id) return k; }
+  return null;
+}
+/** El precio de una pieza con esas opciones (null si el platillo no tiene precio). */
+function precioCon(id: string, sel: readonly string[]): number | null {
+  const base = plat(id).precio;
+  return base === null ? null : base + extra(sel, G);
+}
+/** Los nombres de lo elegido, en el idioma dado: «Grande», «Con pulpo», «Sin cebolla». */
+function opcionesTexto(sel: readonly string[], L: Idioma = S.lang): string[] {
+  return nombres(sel, G, L);
 }
 function lineas() {
-  return S.c.order.map((id) => ({ id, cantidad: cantidad(id), precio: plat(id).precio, nota: S.c.items[id]?.note ?? '' }));
+  return S.c.order.flatMap((k) => {
+    const it = S.c.items[k];
+    return it ? [{ clave: k, id: it.id, sel: it.sel, cantidad: it.q, precio: precioCon(it.id, it.sel), nota: it.note }] : [];
+  });
+}
+/** ¿El pedido trae el platillo de la promo de hoy? */
+function traePromo(): boolean {
+  return S.c.order.some((k) => esPromo(S.c.items[k]?.id ?? ''));
 }
 function count(): number {
   return contarPlatillos(lineas());
@@ -123,7 +162,7 @@ function esPromo(id: string): boolean {
 /* ================= persistencia ================= */
 function load(): void {
   try {
-    S.c = sanearComanda(JSON.parse(localStorage.getItem(KEY) ?? 'null'), new Set(PLAT.keys()));
+    S.c = sanearComanda(JSON.parse(localStorage.getItem(KEY) ?? 'null'), new Map([...PLAT].map(([id, p]) => [id, p.mods])), G);
   } catch {
     S.c = { items: {}, order: [] };
   }
@@ -246,35 +285,68 @@ function renderBar(origen: Element | null = null): void {
 }
 
 /**
- * Suma (o resta) a un platillo. `origen`: la foto desde donde vuela la miniatura a «Mi pedido» al agregar.
+ * Suma (o resta) a un renglón del platillo. `sel`: el de esas opciones (se crea si no está); sin `sel`, el último
+ * renglón del platillo o, si no hay, uno con las opciones por defecto (el «− n +» de la lista).
+ * `origen`: la foto desde donde vuela la miniatura a «Mi pedido» al agregar.
  * Devuelve lo que se anuncia al lector de pantalla (`anunciar` false: lo anuncia quien llama, más tarde).
  */
-function sumar(id: string, delta: number, origen: Element | null = null, anunciar = true): string {
-  const antes = cantidad(id);
+function sumar(id: string, delta: number, origen: Element | null = null, anunciar = true, sel?: readonly string[]): string {
+  const k = sel ? clave(id, sel) : ultimoDe(id) ?? clave(id, selInicial(id));
+  const it = S.c.items[k];
+  const antes = it?.q ?? 0;
   const q = Math.max(0, Math.min(MAX_CANTIDAD, antes + delta));
   if (q === antes) return '';
   if (q > 0) {
-    const it = S.c.items[id];
     if (it) it.q = q;
-    else { S.c.items[id] = { q, note: '' }; S.c.order.push(id); }
+    else { S.c.items[k] = { id, sel: sel ? [...sel] : selInicial(id), q, note: '' }; S.c.order.push(k); }
   } else {
-    delete S.c.items[id];
-    S.c.order = S.c.order.filter((x) => x !== id);
-    if (S.editing === id) S.editing = null;
+    delete S.c.items[k];
+    S.c.order = S.c.order.filter((x) => x !== k);
+    if (S.editing === k) S.editing = null;
   }
   save();
   updateCtl(id, true);
   renderBar(q > antes ? origen : null);
   const tot = total();
+  const n = cantidad(id);
   const msg = q > antes
-    ? (tot === null ? t('added', { d: nombre(id), n: q }) : t('addedTotal', { d: nombre(id), n: q, t: precioLeido(tot) }))
-    : (q ? t('removed', { d: nombre(id), n: q }) : t('removedAll', { d: nombre(id) }));
+    ? (tot === null ? t('added', { d: nombre(id), n }) : t('addedTotal', { d: nombre(id), n, t: precioLeido(tot) }))
+    : (n ? t('removed', { d: nombre(id), n }) : t('removedAll', { d: nombre(id) }));
   if (anunciar) announce(msg);
   if (q > antes) precalentarUI();
   if (isOpen('pedido')) renderPedido();
   // (agregar desde la ficha la cierra: no se vuelve a pintar «Ya tienes n» mientras baja)
   if (isOpen('ficha') && S.ficha.id === id && dialogo('ficha').dataset['salida'] !== 'agregar') renderFichaEstado();
   return msg;
+}
+
+/**
+ * «Guardar» en la ficha abierta con «Cambiar»: el renglón `k` queda con las opciones y la cantidad nuevas, en su
+ * mismo lugar. Si queda igual a otro renglón, se juntan (en el lugar del otro, con la nota del otro o, si no
+ * tiene, con la suya). Devuelve la clave con la que quedó.
+ */
+function cambiarRenglon(k: string, sel: readonly string[], q: number): string {
+  const it = S.c.items[k];
+  if (!it) return k;
+  const nueva = clave(it.id, sel);
+  const otro = nueva !== k ? S.c.items[nueva] : undefined;
+  if (nueva === k) it.q = q;
+  else if (otro) {
+    otro.q = Math.min(MAX_CANTIDAD, otro.q + q);
+    if (!otro.note) otro.note = it.note;
+    delete S.c.items[k];
+    S.c.order = S.c.order.filter((x) => x !== k);
+  } else {
+    S.c.items[nueva] = { id: it.id, sel: [...sel], q, note: it.note };
+    delete S.c.items[k];
+    S.c.order = S.c.order.map((x) => (x === k ? nueva : x));
+  }
+  if (S.editing === k) S.editing = null;
+  save();
+  updateCtl(it.id);
+  renderBar();
+  if (isOpen('pedido')) renderPedido();
+  return nueva;
 }
 
 /** La foto de un platillo en la lista (o en la portada): de ahí vuela a la ficha y a «Mi pedido». */
@@ -304,11 +376,11 @@ function fotoPedido(id: string, sizes: string, clase: string): string {
   return fotoHtml(f, sizesCubrir(sizes, f.w, f.h, 1), undefined, { clase, sinAlt: true });
 }
 
-function ctlPedido(id: string): string {
-  const nm = nombre(id);
-  return `<div class="ctl on" data-id="${id}"><div class="ctl-step" role="group" aria-label="${esc(nm)}">` +
+/** El «− n +» de un renglón de «Mi pedido» (`nm`: el nombre con sus opciones, para el lector de pantalla). */
+function ctlPedido(k: string, nm: string): string {
+  return `<div class="ctl on" data-k="${esc(k)}"><div class="ctl-step" role="group" aria-label="${esc(nm)}">` +
     `<button type="button" data-act="dec" aria-label="${esc(`${t('decPre')} ${nm}`)}">−</button>` +
-    `<span class="ctl-n">${cantidad(id)}</span>` +
+    `<span class="ctl-n">${S.c.items[k]?.q ?? 0}</span>` +
     `<button type="button" data-act="inc" aria-label="${esc(`${t('incPre')} ${nm}`)}">+</button></div></div>`;
 }
 /** Las etiquetas del renglón: la promo de hoy, los avisos en rojo (crudo, picante) y las de la comanda (por encargo). */
@@ -381,30 +453,41 @@ function renderPedido(completo = false): void {
   const tot = total();
   let h = S.mesa ? `<p class="mesa mesa-qr"><span class="mesa-n">${esc(t('mesa', { m: S.mesa }))}</span><small>${esc(t('mesaNote'))}</small></p>` : '';
   h += '<ul class="lns">';
-  for (const id of S.c.order) {
-    const it = S.c.items[id];
+  for (const k of S.c.order) {
+    const it = S.c.items[k];
     if (!it) continue;
-    const p = plat(id);
+    const id = it.id;
     const nm = nombre(id);
-    const meta = (p.precio !== null ? [`<span>${esc(formatoPrecio(p.precio))} ${esc(t('each'))}</span>`] : []).concat(etiquetasPedido(id));
-    h += `<li class="ln" data-line="${id}">${fotoPedido(id, '(max-width: 359px) 68px, 88px', 'ln-foto')}<div class="ln-cuerpo">` +
+    const precio = precioCon(id, it.sel);
+    const opc = opcionesTexto(it.sel);
+    // (para el lector de pantalla, el nombre lleva sus opciones: «Coctel de camarón, Grande, Con pulpo»)
+    const nmSr = [nm, ...opc].join(', ');
+    const meta = (precio !== null ? [`<span>${esc(formatoPrecio(precio))} ${esc(t('each'))}</span>`] : []).concat(etiquetasPedido(id));
+    const mods = modsDe(id);
+    const sinElegir = faltan(it.sel, mods, G).map((g) => G[g]?.nombre[S.lang] ?? '');
+    h += `<li class="ln" data-line="${esc(k)}">${fotoPedido(id, '(max-width: 359px) 68px, 88px', 'ln-foto')}<div class="ln-cuerpo">` +
       `<h3 class="ln-h serif"><span class="sr">${it.q} × </span>${esc(nm)}</h3>` +
+      (mods.length
+        ? `<div class="ln-opc"><p>${opc.map((x) => `<span>${esc(x)}</span>`).join('')}` +
+          (sinElegir.length ? `<span class="ln-falta">${esc(t('opcFaltaLn', { g: sinElegir.join(', ') }))}</span>` : '') + '</p>' +
+          `<button class="txtbtn" type="button" data-act="opc">${esc(t('opcCambiar'))}<span class="sr">: ${esc(nmSr)}</span></button></div>`
+        : '') +
       (meta.length ? `<p class="ln-meta">${meta.join('')}</p>` : '') +
-      `<div class="ln-pie"><span class="ln-sub">${p.precio !== null ? esc(formatoPrecio(p.precio * it.q)) : ''}</span>${ctlPedido(id)}</div></div>`;
-    if (S.editing === id) {
-      h += `<div class="note-edit"><label for="noteIn">${esc(t('noteLabel'))}<span class="sr">: ${esc(nm)}</span></label><div class="row">` +
+      `<div class="ln-pie"><span class="ln-sub">${precio !== null ? esc(formatoPrecio(precio * it.q)) : ''}</span>${ctlPedido(k, nmSr)}</div></div>`;
+    if (S.editing === k) {
+      h += `<div class="note-edit"><label for="noteIn">${esc(t('noteLabel'))}<span class="sr">: ${esc(nmSr)}</span></label><div class="row">` +
         `<input id="noteIn" maxlength="${MAX_NOTA}" autocomplete="off" enterkeyhint="done" placeholder="${esc(t('notePh'))}" value="${esc(it.note)}">` +
         `<button class="btn" type="button" data-act="save-note">${esc(t('save'))}</button></div></div>`;
     } else if (it.note) {
       h += `<div class="ln-nota"><p><b>${esc(t('notaCorta'))}:</b> ${esc(it.note)}</p>` +
-        `<button class="txtbtn" type="button" data-act="note">${esc(t('editNote'))}<span class="sr">: ${esc(t('noteLabel'))}, ${esc(nm)}</span></button></div>`;
+        `<button class="txtbtn" type="button" data-act="note">${esc(t('editNote'))}<span class="sr">: ${esc(t('noteLabel'))}, ${esc(nmSr)}</span></button></div>`;
     } else {
-      h += `<div class="ln-nota"><button class="txtbtn" type="button" data-act="note">+ ${esc(t('addNote'))}<span class="sr">: ${esc(nm)}</span></button></div>`;
+      h += `<div class="ln-nota"><button class="txtbtn" type="button" data-act="note">+ ${esc(t('addNote'))}<span class="sr">: ${esc(nmSr)}</span></button></div>`;
     }
     h += '</li>';
   }
   h += '</ul>';
-  if (promo && S.c.order.some(esPromo)) {
+  if (promo && traePromo()) {
     h += `<p class="promo-note"><span class="tag tag--promo">2×1</span><span>${esc(promo.pedido[S.lang])}</span></p>`;
   }
   // pantallas bajitas: «Seguir viendo» y «Vaciar» al final de la lista; el pie queda en el total y «Continuar»
@@ -429,7 +512,7 @@ function renderPedido(completo = false): void {
 
   // devolver el foco a donde estaba
   let target: HTMLElement | null = null;
-  if (fAct === 'dec' || fAct === 'inc' || fAct === 'note' || fAct === 'save-note') {
+  if (fAct === 'dec' || fAct === 'inc' || fAct === 'note' || fAct === 'save-note' || fAct === 'opc') {
     const li = focusId ? $opt(`[data-line="${focusId}"]`, body) : null;
     if (li) target = fAct === 'save-note' ? $opt('[data-act="note"]', li) : $opt(`[data-act="${fAct}"]`, li);
     if (!target && li) target = $opt('[data-act="inc"]', li);
@@ -455,6 +538,7 @@ const ctx: Ctx = {
   comanda: () => S.c,
   guardar: () => save(),
   lineas, total, count, articulos, nombre,
+  opciones: (sel, L) => opcionesTexto(sel, L),
   promo: () => promo,
   mesaQr: () => S.mesa,
   numero: numeroActual,
@@ -586,10 +670,10 @@ const ICO_OK = (w = 3) => ICO('<path d="m5 12.5 4.5 4.5L19 7.5"/>', w);
 const ICO_GIRAR = ICO('<path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18.6 3v4.3h-4.3M5.4 21v-4.3h4.3"/>');
 const ICO_MANO = ICO('<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.8-2.4l-3-4a1.6 1.6 0 0 1 2.4-2L9 15"/>');
 const esM = (k: ClaveTexto, v?: Record<string, string | number>) => t(k, v, 'es');
-/** La clave de un renglón palomeado: platillo, cantidad y nota. */
-function claveAnotado(id: string): string {
-  const it = S.c.items[id];
-  return `${id}|${it?.q ?? 0}|${it?.note ?? ''}`;
+/** La clave de un renglón palomeado: el renglón (platillo y opciones), la cantidad y la nota. */
+function claveAnotado(k: string): string {
+  const it = S.c.items[k];
+  return `${k}|${it?.q ?? 0}|${it?.note ?? ''}`;
 }
 
 function renderMesero(): void {
@@ -635,26 +719,35 @@ function renderMesero(): void {
   }
   h += `<p class="mz-pista">${ICO_MANO}<span class="mz-pista-t"><span>${esc(esM('waiterPista'))}</span><span>${esc(esM('waiterPista2'))}</span></span></p><ol class="mz-lista">`;
   const vivas = new Set<string>();
-  for (const id of S.c.order) {
-    const it = S.c.items[id];
+  for (const r of S.c.order) {
+    const it = S.c.items[r];
     if (!it) continue;
+    const id = it.id;
     const p = plat(id);
-    const k = claveAnotado(id);
+    const k = claveAnotado(r);
     vivas.add(k);
     const m = etiquetasPedido(id, 'es');
-    if (p.precio !== null) m.push(`<span>${esc(formatoPrecio(p.precio))} c/u</span>`);
+    const precio = precioCon(id, it.sel);
+    if (precio !== null) m.push(`<span>${esc(formatoPrecio(precio))} c/u</span>`);
+    // las opciones, en español y bien a la vista (lo de quitar, «Sin cebolla», en negritas: es lo que más se olvida)
+    const opc = it.sel.map((x) => {
+      const g = G[x.slice(0, x.indexOf(':'))];
+      const nm = opcionesTexto([x], 'es')[0] ?? '';
+      return g?.tipo === 'quitar' ? `<b>${esc(nm)}</b>` : `<span>${esc(nm)}</span>`;
+    });
     // (la foto es un <span>: un <div> no va dentro de un botón)
     const foto = fotoPedido(id, '(max-width: 359px) 44px, 52px', 'mz-foto').replace(/^<div/, '<span').replace(/<\/div>$/, '</span>');
-    h += `<li><button type="button" class="mz-ren" data-i="${esc(id)}" aria-pressed="${anotados.has(k)}">` +
+    h += `<li><button type="button" class="mz-ren" data-i="${esc(r)}" aria-pressed="${anotados.has(k)}">` +
       `<span class="mz-q${it.q > 1 ? ' mas' : ''}" aria-hidden="true">${it.q}<small>×</small></span>${foto}` +
       `<span class="mz-c"><span class="mz-n serif"><span class="sr">${it.q} × </span>${esc(p.nombre.es)}</span>` +
+      (opc.length ? `<span class="mz-opc">${opc.join('')}</span>` : '') +
       (m.length ? `<span class="mz-m">${m.join('')}</span>` : '') +
       (it.note ? `<span class="mz-nota"><span class="kicker">${esc(esM('waiterNota'))}</span> ${esc(it.note)}</span>` : '') +
       `</span><span class="mz-ok" aria-hidden="true"><i>${ICO_OK()}</i></span></button></li>`;
   }
   for (const k of anotados) if (!vivas.has(k)) anotados.delete(k);
   h += '</ol>';
-  if (promo && S.c.order.some(esPromo)) {
+  if (promo && traePromo()) {
     h += `<p class="mz-promo"><span class="tag tag--promo">2×1</span><span><strong>${esc(esM('waiterPromo'))}</strong> ${esc(promo.mesero)} ${esc(esM('waiterPromoFin'))}</span></p>`;
   }
   // ¿nadie viene? en el paso 2 (y si no se mandó ya tal cual), la otra salida: mandarlo por WhatsApp
@@ -896,6 +989,7 @@ function renderFicha(): void {
   }
   if (tags.length) h += `<ul class="tags">${tags.join('')}</ul>`;
   h += `<p class="ficha-desc">${esc(p.descripcion[L])}</p>`;
+  h += opcionesFicha(id);
   const avisos: string[] = [];
   if (esPromo(id) && promo) avisos.push(`<li class="promo-a"><b>${esc(promo.aviso.titulo[L])}</b>${esc(promo.aviso.texto[L])}</li>`);
   for (const k of p.etiquetas) {
@@ -913,24 +1007,83 @@ function renderFicha(): void {
   wireImages($('#fichaMedia'));
   renderFichaEstado();
 }
+/**
+ * Los modificadores en la ficha: un grupo por <fieldset>, con radios («uno») o casillas («varios», «quitar») de
+ * verdad dentro de cada chip (el teclado y el lector de pantalla los usan como siempre). Lo elegido sale de
+ * S.ficha.sel; si un «varios» llegó a su tope, las demás casillas se apagan (renderOpciones).
+ */
+function opcionesFicha(id: string): string {
+  const mods = modsDe(id);
+  if (!mods.length) return '';
+  const L = S.lang;
+  const conPrecio = plat(id).precio !== null;
+  let h = `<div class="mods" id="fichaOps">`;
+  for (const g of mods) {
+    const grupo = G[g];
+    if (!grupo) continue;
+    const uno = grupo.tipo === 'uno';
+    const pista = uno ? t(grupo.def ? 'opcElige' : 'opcObligatorio')
+      : grupo.max && grupo.max < grupo.opciones.length ? t('opcHasta', { n: grupo.max }) : t('opcOpcional');
+    h += `<fieldset class="md-g" data-g="${esc(g)}"${uno && !grupo.def ? ' data-obligatorio' : ''}>` +
+      `<legend><span class="md-t">${esc(grupo.nombre[L])}</span><span class="md-h">${esc(pista)}</span></legend>` +
+      `<p class="md-err" id="mdErr-${esc(g)}" aria-live="polite"></p><div class="md-ls">`;
+    for (const o of grupo.opciones) {
+      const v = `${g}:${o.id}`;
+      const delta = conPrecio ? deltaTexto(o.precio, formatoPrecio) : '';
+      h += `<label class="md"><input type="${uno ? 'radio' : 'checkbox'}" name="md-${esc(g)}" value="${esc(v)}"${S.ficha.sel.includes(v) ? ' checked' : ''}>` +
+        `<span class="md-n">${esc(o.nombre[L])}</span>${delta ? `<span class="md-p">${esc(delta)}</span>` : ''}</label>`;
+    }
+    h += '</div></fieldset>';
+  }
+  // (como «Foto ilustrativa»: mientras no sean las del restaurante, se dice)
+  if (D.opcionesEjemplo) h += `<p class="md-ej">${esc(t('opcEjemplo'))}</p>`;
+  return h + '</div>';
+}
+/** Lo que cambia en los grupos sin volver a pintarlos: casillas apagadas por el tope y el aviso de «Elige una». */
+function renderOpciones(): void {
+  const id = S.ficha.id;
+  const ops = $opt('#fichaOps');
+  if (!id || !ops) return;
+  const pendientes = S.ficha.falta ? faltan(S.ficha.sel, modsDe(id), G) : [];
+  for (const fs of $$<HTMLFieldSetElement>('.md-g', ops)) {
+    const g = fs.dataset['g'] ?? '';
+    const grupo = G[g];
+    if (!grupo) continue;
+    const elegidas = S.ficha.sel.filter((x) => x.startsWith(`${g}:`)).length;
+    const lleno = grupo.tipo === 'varios' && !!grupo.max && elegidas >= grupo.max;
+    for (const inp of $$<HTMLInputElement>('input', fs)) {
+      inp.checked = S.ficha.sel.includes(inp.value);
+      inp.disabled = lleno && !inp.checked;
+    }
+    const falta = pendientes.includes(g);
+    fs.toggleAttribute('data-falta', falta);
+    const err = $(`#mdErr-${g}`, fs);
+    const msg = falta ? t('opcFalta', { g: grupo.nombre[S.lang] }) : '';
+    if (err.textContent !== msg) err.textContent = msg;
+  }
+}
 /** La palomita blanca del disco ostra de «Ya tienes n en tu pedido». */
 const PALOMITA = '<svg viewBox="0 0 24 24" focusable="false"><path d="m6 12.5 4 4 8-9"/></svg>';
 /** Lo que cambia sin volver a pintar la ficha: la cantidad elegida, el botón «Agregar · $» y cuántos ya lleva. */
 function renderFichaEstado(): void {
   const id = S.ficha.id;
   if (!id) return;
-  const p = plat(id);
+  const editando = S.ficha.editar ? S.c.items[S.ficha.editar] : undefined;
   const ya = cantidad(id);
-  const max = Math.max(1, MAX_CANTIDAD - ya);
+  // (cambiando un renglón, su cantidad es la del renglón; agregando, lo que cabe en el renglón de esas opciones)
+  const max = editando ? MAX_CANTIDAD : Math.max(1, MAX_CANTIDAD - (S.c.items[clave(id, S.ficha.sel)]?.q ?? 0));
   S.ficha.n = Math.min(Math.max(1, S.ficha.n), max);
   $('#fichaN').textContent = String(S.ficha.n);
   $<HTMLButtonElement>('[data-act="f-dec"]', $('#fichaFoot')).disabled = S.ficha.n <= 1;
   $<HTMLButtonElement>('[data-act="f-inc"]', $('#fichaFoot')).disabled = S.ficha.n >= max;
-  $('#fichaAdd').textContent = p.precio !== null ? `${t('fichaAdd')} · ${formatoPrecio(p.precio * S.ficha.n)}` : t('fichaAdd');
+  const precio = precioCon(id, S.ficha.sel);
+  const accion = t(editando ? 'fichaGuardar' : 'fichaAdd');
+  $('#fichaAdd').textContent = precio !== null ? `${accion} · ${formatoPrecio(precio * S.ficha.n)}` : accion;
   const yaEl = $('#fichaYa');
-  const yaTexto = ya ? t('fichaHave', { n: ya }) : '';
-  if (yaEl.textContent !== yaTexto) yaEl.innerHTML = ya ? `<span class="ficha-ya-ok" aria-hidden="true">${PALOMITA}</span>${esc(yaTexto)}` : '';
-  dialogo('ficha').toggleAttribute('data-en-pedido', ya > 0);
+  const yaTexto = ya && !editando ? t('fichaHave', { n: ya }) : '';
+  if (yaEl.textContent !== yaTexto) yaEl.innerHTML = yaTexto ? `<span class="ficha-ya-ok" aria-hidden="true">${PALOMITA}</span>${esc(yaTexto)}` : '';
+  dialogo('ficha').toggleAttribute('data-en-pedido', ya > 0 && !editando);
+  renderOpciones();
 }
 /** La ficha que ya quedó pintada (cerrada) desde que el dedo tocó su foto o su nombre. */
 let fichaPreparada: string | null = null;
@@ -941,20 +1094,42 @@ let fichaPreparada: string | null = null;
 function prepararFicha(id: string): void {
   fotoFicha(id);
   if (!PLAT.has(id) || dialogo('ficha').open || isOpen('ficha') || fichaPreparada === id) return;
-  S.ficha = { id, n: 1 };
+  S.ficha = { id, n: 1, sel: selInicial(id), editar: null, falta: false };
   renderFicha();
   fichaPreparada = id;
 }
 function abrirFicha(id: string, opener: HTMLElement): void {
-  if (fichaPreparada === id && S.ficha.id === id && !dialogo('ficha').open) {
+  if (fichaPreparada === id && S.ficha.id === id && !S.ficha.editar && !dialogo('ficha').open) {
     S.ficha.n = 1;
+    S.ficha.sel = selInicial(id);
+    S.ficha.falta = false;
     renderFichaEstado();
   } else {
-    S.ficha = { id, n: 1 };
+    S.ficha = { id, n: 1, sel: selInicial(id), editar: null, falta: false };
     renderFicha();
   }
   fichaPreparada = null;
   openLayer('ficha', opener, '#fichaTitulo', fotoDe(id, opener) ?? opener.closest('.dish'));
+}
+/**
+ * «Cambiar» en un renglón de «Mi pedido»: la ficha abre encima con sus opciones y su cantidad, y el botón dice
+ * «Guardar». Sube como hoja (sin vuelo de foto: la foto de la lista está tapada por «Mi pedido»).
+ */
+function abrirFichaCambiar(k: string, opener: HTMLElement): void {
+  const it = S.c.items[k];
+  if (!it) return;
+  S.ficha = { id: it.id, n: it.q, sel: [...it.sel], editar: k, falta: false };
+  fichaPreparada = null;
+  renderFicha();
+  openLayer('ficha', opener, '#fichaTitulo');
+}
+/** Se tocó una opción: lo elegido sale de las casillas marcadas (normalizado: orden de la carta y topes). */
+function elegirOpcion(): void {
+  const id = S.ficha.id;
+  if (!id) return;
+  const marcadas = $$<HTMLInputElement>('#fichaOps input:checked').map((i) => i.value);
+  S.ficha.sel = normalizar(marcadas, modsDe(id), G, false);
+  renderFichaEstado();
 }
 
 /* ================= capas ================= */
@@ -999,14 +1174,15 @@ function closeTop(instantaneo = false): void {
   const L = stack.pop();
   if (!L) return;
   const fichaId = S.ficha.id;
+  const fichaCambiar = !!S.ficha.editar;
   if (L.id === 'pedido') { S.confirmClear = false; S.editing = null; S.notaAntes = ''; hacia = null; ui?.alCerrar(); }
-  if (L.id === 'ficha') S.ficha = { id: null, n: 1 };
+  if (L.id === 'ficha') S.ficha = { id: null, n: 1, sel: [], editar: null, falta: false };
   if (L.id === 'mesero') { soltarPantalla(); entradaMesero.forEach((x) => x.cancel()); entradaMesero = []; }
   if (!stack.length) root.classList.remove('locked');
   esconderBurbuja();
   $('#bar').setAttribute('aria-expanded', isOpen('pedido') ? 'true' : 'false');
   const dlg = dialogo(L.id);
-  const origen = L.id === 'ficha' && fichaId ? fotoDe(fichaId, L.opener) ?? (L.opener instanceof Element ? L.opener.closest('.dish') : null) : null;
+  const origen = L.id === 'ficha' && fichaId && !fichaCambiar ? fotoDe(fichaId, L.opener) ?? (L.opener instanceof Element ? L.opener.closest('.dish') : null) : null;
   const agrego = L.id === 'ficha' && dlg.dataset['salida'] === 'agregar';
   cerrarCapa(dlg, () => {
     // (la vista del mesero vuelve derecha ya cerrada: girarla de regreso durante el fundido se vería)
@@ -1294,7 +1470,10 @@ function setup(): void {
     if (b && ctl) {
       const id = ctl.dataset['id'] ?? '';
       const act = b.dataset['act'];
-      if (act === 'add' || act === 'inc') {
+      if (act === 'add' && hayQueElegir(modsDe(id), G)) {
+        // hay que elegir algo (la salsa de las alitas): «Agregar» abre la ficha
+        abrirFicha(id, b);
+      } else if (act === 'add' || act === 'inc') {
         sumar(id, 1, fotoDe(id, ctl));
         // «Agregar» se esconde al volverse «− n +»: el foco pasa al «+»
         if (act === 'add') $opt('[data-act="inc"]', ctl)?.focus();
@@ -1398,10 +1577,12 @@ function setup(): void {
     const b = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-act]') : null;
     if (!b) return;
     const act = b.dataset['act'];
-    const id = b.closest('[data-line]')?.getAttribute('data-line') ?? '';
-    if (act === 'inc') sumar(id, 1);
-    else if (act === 'dec') sumar(id, -1);
-    else if (act === 'note') { S.editing = id; S.notaAntes = S.c.items[id]?.note ?? ''; renderPedido(); }
+    const k = b.closest('[data-line]')?.getAttribute('data-line') ?? '';
+    const it = S.c.items[k];
+    if (act === 'inc' && it) sumar(it.id, 1, null, true, it.sel);
+    else if (act === 'dec' && it) sumar(it.id, -1, null, true, it.sel);
+    else if (act === 'opc' && it) abrirFichaCambiar(k, b);
+    else if (act === 'note') { S.editing = k; S.notaAntes = it?.note ?? ''; renderPedido(); }
     else if (act === 'save-note') saveNote();
     else if (act === 'waiter') abrirMesero(b);
     else if (act === 'continuar') void irAPaso(2, true);
@@ -1409,7 +1590,7 @@ function setup(): void {
     else if (act === 'clear') { S.confirmClear = true; renderPedido(); }
     else if (act === 'clear-no') { S.confirmClear = false; renderPedido(); }
     else if (act === 'clear-yes') {
-      const ids = S.c.order.slice();
+      const ids = [...new Set(S.c.order.map((k) => S.c.items[k]?.id ?? ''))];
       S.c = { items: {}, order: [] };
       S.confirmClear = false;
       S.editing = null;
@@ -1458,12 +1639,38 @@ function setup(): void {
     if (act === 'f-dec') { S.ficha.n--; renderFichaEstado(); }
     else if (act === 'f-inc') { S.ficha.n++; renderFichaEstado(); }
     else if (act === 'f-add') {
+      // falta un obligatorio: se marca el grupo, se lleva ahí y se dice (no se agrega)
+      const pendientes = faltan(S.ficha.sel, modsDe(id), G);
+      if (pendientes.length) {
+        S.ficha.falta = true;
+        renderOpciones();
+        const fs = $opt(`#fichaOps .md-g[data-g="${pendientes[0]}"]`);
+        fs?.scrollIntoView({ block: 'center', behavior: reducido() ? 'auto' : 'smooth' });
+        $opt<HTMLInputElement>('input', fs ?? undefined)?.focus({ preventScroll: true });
+        announce(t('opcFalta', { g: G[pendientes[0] ?? '']?.nombre[S.lang] ?? '' }));
+        if (fs) latir(fs, 'pulse');
+        return;
+      }
+      if (S.ficha.editar) {
+        // «Guardar»: el renglón cambia en su lugar y la ficha baja; el foco vuelve a su «Cambiar»
+        const nueva = cambiarRenglon(S.ficha.editar, S.ficha.sel, S.ficha.n);
+        const arriba = stack[stack.length - 1];
+        const boton = $opt(`#pedidoBody [data-line="${nueva}"] [data-act="opc"]`);
+        if (arriba?.id === 'ficha' && boton) arriba.opener = boton;
+        anuncioPendiente = t('opcActualizado', { d: nombre(id) });
+        requestClose();
+        return;
+      }
       // agregar desde la ficha la cierra: la hoja baja, la miniatura vuela a «Mi pedido» y ves el botón ya en azul;
       // el aviso para el lector de pantalla sale cuando la ficha ya cerró (dentro de ella se perdería)
       dialogo('ficha').dataset['salida'] = 'agregar';
-      anuncioPendiente = sumar(id, S.ficha.n, $opt('#fichaMedia .ph'), false);
+      anuncioPendiente = sumar(id, S.ficha.n, $opt('#fichaMedia .ph'), false, S.ficha.sel);
       requestClose();
     }
+  });
+
+  $('#fichaBody').addEventListener('change', (e) => {
+    if (e.target instanceof HTMLInputElement && e.target.closest('#fichaOps')) elegirOpcion();
   });
 
   let raf = 0;

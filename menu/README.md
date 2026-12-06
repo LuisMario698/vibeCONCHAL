@@ -163,6 +163,24 @@ Cuando el dueño dé los precios:
   muestra cuántos lleva y «Tu mesero te confirma el total». En el mensaje de WhatsApp pasa lo mismo.
 - El aviso legal (pesos mexicanos, IVA incluido, propina voluntaria, alcohol solo a mayores de 18) ya está al pie.
 
+### Modificadores (tamaño, extras, «sin cebolla»…)
+
+En `src/data/menu.json`, el bloque `"modificadores"` → `"grupos"`; cada platillo dice cuáles usa con
+`"modificadores": ["tamano", "extras-coctel", "quitar"]` (hasta 3, en el orden en que se muestran). Cada grupo es:
+
+- `"tipo": "uno"`: se elige una sola opción (tamaño, salsa, cerveza). Con `"def"` lleva esa opción si el cliente
+  no cambia nada; **sin** `"def"` es obligatorio y «Agregar» abre la ficha para que elija.
+- `"tipo": "varios"`: extras opcionales; `"max"` limita cuántos.
+- `"tipo": "quitar"`: «Sin cebolla», «Sin cilantro»; no cambian el precio.
+
+Cada opción tiene `id`, `nombre` (`es`/`en`) y, si cambia el precio, `"precio"`: lo que **suma** al platillo
+(`30` = +$30; `-50` = media orden, $50 menos). Lo elegido se ve en la ficha, en Mi pedido (con «Cambiar»), en el
+mensaje de WhatsApp y en la vista del mesero; el mismo platillo con otras opciones va en otro renglón.
+
+Las opciones actuales son **de ejemplo** (`"ejemplo": true` muestra «Opciones de ejemplo» en la ficha): siguen el
+menú real de 2020 donde coincide. Ese menú completo, con precios, está en [`docs/menu-2020.md`](docs/menu-2020.md).
+Cuando el dueño confirme las suyas, cámbialas y pon `"ejemplo": false`.
+
 ### Promos
 
 En `src/data/menu.json`, la lista `"promos"`. Cada promo dice qué día aplica (`"dia"`: `domingo`, `lunes`, `martes`,

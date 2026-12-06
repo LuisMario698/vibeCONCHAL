@@ -27,8 +27,11 @@ test('formatoPrecio en pesos', () => {
   assert.equal(formatoPrecio(89.5), '$89.50');
 });
 
+/** Platillos sin modificadores (el formato de antes): id → sin grupos. */
+const sinOpciones = (ids: string[]) => new Map(ids.map((id) => [id, [] as string[]]));
+
 test('sanearComanda descarta lo que no sirve', () => {
-  const ids = new Set(['gobernador', 'alitas']);
+  const ids = sinOpciones(['gobernador', 'alitas']);
   const raw = {
     items: {
       gobernador: { q: 2.7, note: 'sin cebolla' },
@@ -37,32 +40,34 @@ test('sanearComanda descarta lo que no sirve', () => {
     },
     order: ['gobernador', 'alitas', 'fantasma', 'gobernador'],
   };
-  assert.deepEqual(sanearComanda(raw, ids), {
-    items: { gobernador: { q: 2, note: 'sin cebolla' } },
+  assert.deepEqual(sanearComanda(raw, ids, {}), {
+    items: { gobernador: { id: 'gobernador', sel: [], q: 2, note: 'sin cebolla' } },
     order: ['gobernador'],
   });
 });
 
 test('sanearComanda acota cantidad y nota', () => {
-  const ids = new Set(['gobernador']);
-  const r = sanearComanda({ items: { gobernador: { q: 500, note: 'x'.repeat(200) } }, order: ['gobernador'] }, ids);
+  const ids = sinOpciones(['gobernador']);
+  const r = sanearComanda({ items: { gobernador: { q: 500, note: 'x'.repeat(200) } }, order: ['gobernador'] }, ids, {});
   assert.equal(r.items['gobernador']?.q, 99);
   assert.equal(r.items['gobernador']?.note.length, 80);
 });
 
 test('sanearComanda aguanta basura', () => {
   const vacia = { items: {}, order: [] };
-  assert.deepEqual(sanearComanda(null, new Set()), vacia);
-  assert.deepEqual(sanearComanda('hola', new Set()), vacia);
-  assert.deepEqual(sanearComanda({ items: [], order: 'x' }, new Set()), vacia);
+  assert.deepEqual(sanearComanda(null, new Map(), {}), vacia);
+  assert.deepEqual(sanearComanda('hola', new Map(), {}), vacia);
+  assert.deepEqual(sanearComanda({ items: [], order: 'x' }, new Map(), {}), vacia);
+  // (una clave heredada, como «constructor», no cuenta como renglón)
+  assert.deepEqual(sanearComanda({ items: {}, order: ['constructor', 'toString'] }, sinOpciones(['constructor']), {}), vacia);
 });
 
 test('sanearComanda: una nota con un emoji en el límite no se parte a la mitad', () => {
-  const ids = new Set(['atun']);
+  const ids = sinOpciones(['atun']);
   const nota = 'b'.repeat(79) + '🦐';
-  const c = sanearComanda({ items: { atun: { q: 1, note: nota } }, order: ['atun'] }, ids);
+  const c = sanearComanda({ items: { atun: { q: 1, note: nota } }, order: ['atun'] }, ids, {});
   assert.equal(c.items['atun']?.note, nota);
-  const mas = sanearComanda({ items: { atun: { q: 1, note: 'b'.repeat(80) + '🦐' } }, order: ['atun'] }, ids);
+  const mas = sanearComanda({ items: { atun: { q: 1, note: 'b'.repeat(80) + '🦐' } }, order: ['atun'] }, ids, {});
   assert.equal(mas.items['atun']?.note, 'b'.repeat(80));
   assert.doesNotThrow(() => encodeURIComponent(mas.items['atun']?.note ?? ''));
 });
